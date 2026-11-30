@@ -3,6 +3,7 @@ package com.h2football.module.match.domain.model;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.masterdata.domain.model.Team;
 import jakarta.persistence.*;
+import com.h2football.shared.persistence.AuditableEntity;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,7 +14,7 @@ import java.util.List;
         @UniqueConstraint(
             name = "uk_match_lineup_source",
             columnNames = {"match_id", "team_id", "provider"}))
-public class MatchLineup {
+public class MatchLineup extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
