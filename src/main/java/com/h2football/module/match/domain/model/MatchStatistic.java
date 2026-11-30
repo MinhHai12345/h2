@@ -2,6 +2,7 @@ package com.h2football.module.match.domain.model;
 
 import com.h2football.module.identity.domain.model.Provider;
 import jakarta.persistence.*;
+import com.h2football.shared.persistence.AuditableEntity;
 import java.math.BigDecimal;
 
 @Entity
@@ -11,7 +12,7 @@ import java.math.BigDecimal;
         @UniqueConstraint(
             name = "uk_match_statistics_source",
             columnNames = {"match_id", "provider", "period", "statistic_key"}))
-public class MatchStatistic {
+public class MatchStatistic extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
