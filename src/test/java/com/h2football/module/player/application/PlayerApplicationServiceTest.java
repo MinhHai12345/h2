@@ -24,12 +24,9 @@ class PlayerApplicationServiceTest {
     when(saved.getId()).thenReturn(55L);
     when(players.save(any(Player.class))).thenReturn(saved);
 
-    Long id =
-        service.upsertFromProvider(
-            Provider.SOFASCORE,
-            "101",
-            new PlayerApplicationService.PlayerInput(
-                "Player One", "P. One", "player-one", "F", "BR", "Brazil"));
+    Long id = service.upsertFromProvider(
+        Provider.SOFASCORE, "101",
+        new PlayerApplicationService.PlayerInput("Player One", "P. One", "player-one", "F"));
 
     assertThat(id).isEqualTo(55L);
     verify(identities).register(any(), eq(Provider.SOFASCORE), eq("101"), eq(55L));
@@ -43,36 +40,30 @@ class PlayerApplicationServiceTest {
     when(players.findById(55L)).thenReturn(Optional.of(existing));
     when(existing.getId()).thenReturn(55L);
 
-    Long id =
-        service.upsertFromProvider(
-            Provider.SOFASCORE,
-            "101",
-            new PlayerApplicationService.PlayerInput("Updated Name", null, null, "M", null, null));
+    Long id = service.upsertFromProvider(
+        Provider.SOFASCORE, "101",
+        new PlayerApplicationService.PlayerInput("Updated Name", null, null, "M"));
 
     assertThat(id).isEqualTo(55L);
-    verify(existing).updateProfile("Updated Name", null, null, "M", null, null);
+    verify(existing).updateProfile("Updated Name", null, null, "M");
     verify(players, never()).save(any());
     verify(identities, never()).register(any(), any(), any(), any());
   }
 
   @Test
-  void doesNotAutoLinkPlayerByNameAndCountryWithoutProviderIdentity() {
+  void doesNotAutoLinkPlayerByNameWithoutProviderIdentity() {
     Player existing = mock(Player.class);
     Player saved = mock(Player.class);
     when(existing.getName()).thenReturn("Alex Smith");
-    when(existing.getCountryCode()).thenReturn("GB");
     when(saved.getId()).thenReturn(89L);
     when(identities.findCanonicalId(any(), eq(Provider.UNDERSTAT), eq("player-new")))
         .thenReturn(Optional.empty());
     when(players.findAll()).thenReturn(java.util.List.of(existing));
     when(players.save(any(Player.class))).thenReturn(saved);
 
-    Long id =
-        service.upsertFromProvider(
-            Provider.UNDERSTAT,
-            "player-new",
-            new PlayerApplicationService.PlayerInput(
-                "Alex Smith", null, null, null, "GB", "England"));
+    Long id = service.upsertFromProvider(
+        Provider.UNDERSTAT, "player-new",
+        new PlayerApplicationService.PlayerInput("Alex Smith", null, null, null));
 
     assertThat(id).isEqualTo(89L);
     verify(players).save(any(Player.class));
@@ -81,15 +72,13 @@ class PlayerApplicationServiceTest {
 
   @Test
   void preservesOptionalProfileFieldsWhenProviderReturnsPartialPlayer() {
-    Player player = new Player("Player One", "P. One", "player-one", "F", "BR", "Brazil");
+    Player player = new Player("Player One", "P. One", "player-one", "F");
 
-    player.updateProfile("Player One Updated", null, null, null, null, null);
+    player.updateProfile("Player One Updated", null, null, null);
 
     assertThat(player.getName()).isEqualTo("Player One Updated");
     assertThat(player.getShortName()).isEqualTo("P. One");
     assertThat(player.getSlug()).isEqualTo("player-one");
     assertThat(player.getPosition()).isEqualTo("F");
-    assertThat(player.getCountryCode()).isEqualTo("BR");
-    assertThat(player.getCountryName()).isEqualTo("Brazil");
   }
 }
