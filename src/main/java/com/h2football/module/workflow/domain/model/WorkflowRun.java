@@ -62,9 +62,6 @@ public class WorkflowRun extends CreatedAuditableEntity {
   @Column(name = "last_error", length = 2000)
   private String lastError;
 
-  @Column(name = "created_at", nullable = false, updatable = false)
-  private Instant createdAt;
-
   @Version
   @Column(nullable = false)
   private long version;
