@@ -1,6 +1,6 @@
 package com.h2football.module.analytics.domain.model;
 
-import com.h2football.shared.persistence.CreatedAuditableEntity;
+import com.h2football.shared.persistence.AuditableEntity;
 
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.match.domain.model.Match;
@@ -35,7 +35,7 @@ import java.time.Instant;
           name = "idx_prediction_snapshot_model_version",
           columnList = "model_version, evaluated_at")
     })
-public class MatchPredictionSnapshot extends CreatedAuditableEntity {
+public class MatchPredictionSnapshot extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
