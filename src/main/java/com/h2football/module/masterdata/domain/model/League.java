@@ -1,7 +1,7 @@
 package com.h2football.module.masterdata.domain.model;
 
-import jakarta.persistence.*;
 import com.h2football.shared.persistence.AuditableEntity;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "leagues")
@@ -16,31 +16,14 @@ public class League extends AuditableEntity {
   @Column(nullable = false, length = 160)
   private String name;
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "country_id", nullable = false)
-  private Country country;
-
   protected League() {}
 
-  public League(String code, String name, Country country) {
+  public League(String code, String name) {
     this.code = code;
     this.name = name;
-    this.country = country;
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public String getCode() {
-    return code;
-  }
-
-  public String getName() {
-    return name;
-  }
-
-  public Country getCountry() {
-    return country;
-  }
+  public Long getId() { return id; }
+  public String getCode() { return code; }
+  public String getName() { return name; }
 }
