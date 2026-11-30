@@ -1,0 +1,2 @@
+ALTER TABLE countries
+    MODIFY COLUMN iso_code VARCHAR(2) NOT NULL;
