@@ -83,9 +83,7 @@ public class SofaScorePlayerMatchStatisticsIngestionService {
                   profile.name(),
                   profile.shortName(),
                   profile.slug(),
-                  profile.position(),
-                  profile.countryCode(),
-                  profile.countryName()));
+                  profile.position()));
       destination.add(
           new PlayerStatisticInput(
               playerId,

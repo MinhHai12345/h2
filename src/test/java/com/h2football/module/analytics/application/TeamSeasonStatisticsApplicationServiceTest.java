@@ -5,7 +5,6 @@ import static org.mockito.Mockito.*;
 
 import com.h2football.module.analytics.domain.repository.TeamSeasonStatisticRepository;
 import com.h2football.module.identity.domain.model.Provider;
-import com.h2football.module.masterdata.domain.model.Country;
 import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.model.Team;
 import com.h2football.module.masterdata.domain.repository.SeasonRepository;
@@ -39,7 +38,7 @@ class TeamSeasonStatisticsApplicationServiceTest {
   @Test
   void rebuildsAggregatesFromFinishedMatchStatistics() {
     Season season = mock(Season.class);
-    Team team = new Team("North FC", mock(Country.class));
+    Team team = new Team("North FC");
     TeamSeasonStatisticProjection projection = mock(TeamSeasonStatisticProjection.class);
     when(seasons.findById(5L)).thenReturn(Optional.of(season));
     when(matchStatistics.aggregateTeamStatisticsBySeason(5L, "SOFASCORE"))

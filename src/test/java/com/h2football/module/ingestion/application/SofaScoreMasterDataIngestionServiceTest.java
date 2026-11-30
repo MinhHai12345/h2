@@ -21,7 +21,7 @@ class SofaScoreMasterDataIngestionServiceTest {
   @Test
   void importsLeagueAndReturnsSeasonDiscoveryWithoutCountryDependencyOrInventingDates() {
     when(provider.fetchLeagues(List.of(17L))).thenReturn(List.of(
-        new SofaScoreLeagueSnapshot("17", "Premier League", "GB", "England",
+        new SofaScoreLeagueSnapshot("17", "Premier League",
             List.of(new SofaScoreSeasonSnapshot("52186", "2025", "2025/2026", true)))));
 
     var result = service.syncLeagues(List.of(17L));

@@ -15,8 +15,8 @@ class SofaScoreMatchMapperTest {
         new SofaScoreDtos.Event(
             991L,
             1_700_000_000L,
-            new SofaScoreDtos.Team(10L, "Home", null, null, null),
-            new SofaScoreDtos.Team(20L, "Away", null, null, null),
+            new SofaScoreDtos.Team(10L, "Home", null, null),
+            new SofaScoreDtos.Team(20L, "Away", null, null),
             new SofaScoreDtos.EventStatus("finished", "Finished", "finished"),
             new SofaScoreDtos.Score(2, null),
             new SofaScoreDtos.Score(1, null),

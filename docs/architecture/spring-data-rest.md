@@ -10,21 +10,19 @@ The regular application API remains responsible for all writes and business work
 - Repository detection: `ANNOTATED`; only repositories explicitly annotated with
   `@RepositoryRestResource` are exported.
 - Entity IDs are included in representations.
-- The current exported resources are Country, League, Season and Team.
+- The currently exported master-data resources are League, Season and Team.
 
 ## Resources
 
 | Entity | Collection endpoint | Item endpoint |
 |---|---|---|
-| Country | `GET /api/data/countries` | `GET /api/data/countries/{id}` |
 | League | `GET /api/data/leagues` | `GET /api/data/leagues/{id}` |
 | Season | `GET /api/data/seasons` | `GET /api/data/seasons/{id}` |
 | Team | `GET /api/data/teams` | `GET /api/data/teams/{id}` |
 
 Collection resources support Spring Data paging and sorting parameters such as
 `page`, `size` and `sort`. Related entities are represented through HAL association
-links; the repository fetch plans load the related Country or League when collections
-and items are read.
+links; repository fetch plans load the related League when collections and items are read.
 
 ## Write boundary
 
@@ -41,5 +39,9 @@ application rules and transaction orchestration.
 4. Hide repository mutation methods unless a reviewed use case explicitly requires
    direct writes.
 5. Add API tests for collection, item, associations and allowed HTTP methods.
+
+Country is temporarily outside the active domain model and is not exported. The legacy
+countries table is retained by database migrations for possible future restoration; it has
+no active JPA entity or API resource.
 
 Do not expose provider identity tables or internal persistence entities by default.

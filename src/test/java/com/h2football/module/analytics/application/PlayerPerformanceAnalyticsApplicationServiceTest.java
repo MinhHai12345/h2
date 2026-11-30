@@ -44,7 +44,7 @@ class PlayerPerformanceAnalyticsApplicationServiceTest {
       String name, String position, long minutes, long goals, long assists) {
     return new PlayerSeasonStatistic(
         mock(Season.class),
-        new Player(name, null, null, position, null, null),
+        new Player(name, null, null, position),
         Provider.SOFASCORE,
         new PlayerSeasonStatisticSnapshot(
             10L, minutes, goals, assists, 20L, 10L, 100L, 120L, 5L, 3L, 2L, 1L, null, null, null));

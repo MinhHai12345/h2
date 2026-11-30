@@ -24,40 +24,17 @@ public class PlayerApplicationService {
     Long canonicalId =
         identities.findCanonicalId(ResourceType.PLAYER, provider, externalId).orElse(null);
     if (canonicalId != null) {
-      Player existing =
-          players
-              .findById(canonicalId)
-              .orElseThrow(
-                  () ->
-                      new IllegalStateException(
-                          "Player identity references missing canonical ID " + canonicalId));
-      existing.updateProfile(
-          input.name(),
-          input.shortName(),
-          input.slug(),
-          input.position(),
-          input.countryCode(),
-          input.countryName());
+      Player existing = players.findById(canonicalId)
+          .orElseThrow(() -> new IllegalStateException(
+              "Player identity references missing canonical ID " + canonicalId));
+      existing.updateProfile(input.name(), input.shortName(), input.slug(), input.position());
       return existing.getId();
     }
-    Player canonical =
-        players.save(
-            new Player(
-                input.name(),
-                input.shortName(),
-                input.slug(),
-                input.position(),
-                input.countryCode(),
-                input.countryName()));
+    Player canonical = players.save(
+        new Player(input.name(), input.shortName(), input.slug(), input.position()));
     identities.register(ResourceType.PLAYER, provider, externalId, canonical.getId());
     return canonical.getId();
   }
 
-  public record PlayerInput(
-      String name,
-      String shortName,
-      String slug,
-      String position,
-      String countryCode,
-      String countryName) {}
+  public record PlayerInput(String name, String shortName, String slug, String position) {}
 }

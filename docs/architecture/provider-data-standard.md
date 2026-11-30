@@ -17,7 +17,6 @@ Repositories never receive provider DTOs.
 
 | H2 concept | Canonical name | Meaning |
 |---|---|---|
-| Country | `Country.isoCode`, `Country.name` | Country/territory identity |
 | League | `League.code`, `League.name` | Competition independent of provider |
 | Season | `Season.seasonCode`, `displayName`, `startDate`, `endDate` | One league edition and its actual date range |
 | Team | `Team.name` | Canonical club/national-team name |
@@ -30,6 +29,10 @@ Repositories never receive provider DTOs.
 | Team season statistic | `TeamSeasonStatistic` | Aggregated team metric in a season |
 | Player season statistic | `PlayerSeasonStatistic` | Aggregated player metric in a season |
 | External identity | `resourceType + provider + externalId -> canonicalId` | Stable link from a source ID to an H2 entity |
+
+Country is temporarily excluded from the active canonical model. Provider payloads may contain
+country attributes, but the current ingestion boundary ignores them; they do not participate in
+canonical entity identity or player profiles. The legacy countries table is retained but unused.
 
 ## Naming conventions
 

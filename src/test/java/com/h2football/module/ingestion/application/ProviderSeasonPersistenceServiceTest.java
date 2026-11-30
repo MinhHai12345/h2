@@ -9,8 +9,6 @@ import static org.mockito.Mockito.when;
 import com.h2football.module.identity.application.ExternalIdentityService;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
-import com.h2football.module.masterdata.domain.model.Country;
-import com.h2football.module.masterdata.domain.model.League;
 import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.model.Team;
 import com.h2football.module.masterdata.domain.repository.SeasonRepository;
@@ -37,8 +35,6 @@ class ProviderSeasonPersistenceServiceTest {
   @Mock private ExternalIdentityService identities;
   @Mock private MatchStatisticsApplicationService statistics;
   @Mock private Season season;
-  @Mock private League league;
-  @Mock private Country country;
   @Mock private Team home;
   @Mock private Team away;
   @Mock private Match savedMatch;
@@ -46,8 +42,6 @@ class ProviderSeasonPersistenceServiceTest {
   @Test
   void shouldPersistProviderMatchAndRegisterCanonicalIdentities() {
     when(seasons.findById(20L)).thenReturn(Optional.of(season));
-    when(season.getLeague()).thenReturn(league);
-    when(league.getCountry()).thenReturn(country);
     when(teams.findAll()).thenReturn(List.of());
     when(teams.save(any(Team.class))).thenReturn(home, away);
     when(home.getId()).thenReturn(101L);
@@ -95,8 +89,6 @@ class ProviderSeasonPersistenceServiceTest {
   @Test
   void shouldPersistUnderstatExpectedGoalsAsCanonicalMatchStatistics() {
     when(seasons.findById(20L)).thenReturn(Optional.of(season));
-    when(season.getLeague()).thenReturn(league);
-    when(league.getCountry()).thenReturn(country);
     when(teams.findAll()).thenReturn(List.of());
     when(teams.save(any(Team.class))).thenReturn(home, away);
     when(home.getId()).thenReturn(101L);
