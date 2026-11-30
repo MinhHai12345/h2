@@ -32,7 +32,7 @@ class SofaScorePlayerMatchStatisticsIngestionServiceTest {
         .thenReturn(Optional.of(12L));
     when(players.upsertFromProvider(eq(Provider.SOFASCORE), eq("101"), any())).thenReturn(101L);
     var player =
-        new SofaScorePlayerSnapshot("101", "Player One", "P. One", "player-one", "F", null, null);
+        new SofaScorePlayerSnapshot("101", "Player One", "P. One", "player-one", "F");
     var stats =
         new SofaScorePlayerStatisticsSnapshot(
             "{\"rating\":7.6,\"goals\":1}",
