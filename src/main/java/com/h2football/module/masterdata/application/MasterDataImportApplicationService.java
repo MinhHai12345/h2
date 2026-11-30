@@ -23,7 +23,7 @@ public class MasterDataImportApplicationService {
   private final LeagueRepository leagues;
   private final TeamRepository teams;
   private final SeasonRepository seasons;
-  private static final Pattern SEASON_RANGE = Pattern.compile("(20\\\\d{2})\\\\s*[/\\\\-]\\\\s*(20\\\\d{2}|\\\\d{2})");
+  private static final Pattern SEASON_RANGE = Pattern.compile("(20\\d{2})\\s*[/\\-]\\s*(20\\d{2}|\\d{2})");
   private final ExternalIdentityService identities;
 
   public MasterDataImportApplicationService(
