@@ -3,11 +3,12 @@ package com.h2football.module.match.domain.model;
 import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.model.Team;
 import jakarta.persistence.*;
+import com.h2football.shared.persistence.AuditableEntity;
 import java.time.Instant;
 
 @Entity
 @Table(name = "matches")
-public class Match {
+public class Match extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
@@ -39,12 +40,6 @@ public class Match {
 
   @Column(name = "round_name", length = 80)
   private String roundName;
-
-  @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
-  private Instant updatedAt;
 
   protected Match() {}
 
@@ -130,10 +125,6 @@ public class Match {
 
   public String getRoundName() {
     return roundName;
-  }
-
-  public Instant getCreatedAt() {
-    return createdAt;
   }
 
   public Instant getUpdatedAt() {
