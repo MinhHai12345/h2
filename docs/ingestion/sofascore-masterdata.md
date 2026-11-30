@@ -5,9 +5,13 @@
 The first SofaScore ingestion slice supports:
 - Discovering the regional football tournament catalogue.
 - Capturing season responses emitted by the same football page navigation.
-- Importing countries and leagues into canonical master data.
+- Importing leagues into canonical master data.
 - Discovering teams from a selected tournament-season standings page.
 - Importing teams and storing provider-to-canonical identities.
+
+Country metadata in SofaScore responses is ignored while Country is temporarily outside the
+canonical domain model. The configured catalogue region remains a provider endpoint parameter;
+it is not a canonical Country entity.
 
 The provider module owns Playwright, page specifications, response capture, transport DTOs and mapping. It never writes canonical repositories. The ingestion application service coordinates provider reads and calls the public master-data import application service.
 
@@ -43,14 +47,13 @@ Optional request body:
 }
 ```
 
-Omit the body or send an empty list to use the complete regional catalogue. This operation imports country and league records and creates identities unique by resource type, provider and external ID.
+Omit the body or send an empty list to use the complete regional catalogue. This operation imports league records and creates identities unique by resource type, provider and external ID.
 
 ### Synchronize teams
 
 `POST /api/v1/ingestion/sofascore/teams/sync?tournamentId=17&seasonId=52186`
 
 Teams are discovered from standings. If a competition does not expose standings, this first slice reports no teams; event-based fallback is a subsequent extension.
-
 
 ### Synchronize all matches for a tournament season
 
@@ -90,11 +93,10 @@ Environment variables `SOFASCORE_INGESTION_JOB_ENABLED` and `SOFASCORE_INGESTION
 ## Idempotency
 
 Canonical records are reused by their natural key when possible:
-- Country: ISO-2 code.
-- League: deterministic provider-scoped code.
-- Team: country + case-insensitive name.
+- League: deterministic provider-scoped code and provider identity.
+- Team: canonicalized name when no provider identity exists.
 
-A unique `masterdata_external_identities` row links the provider resource ID to its canonical ID. Re-running the same import reuses that mapping rather than creating another record.
+A unique `external_identities` row links the provider resource ID to its canonical ID. Re-running the same import reuses that mapping rather than creating another record.
 
 ## Season date integrity
 
@@ -105,4 +107,4 @@ SofaScore's tournament season catalogue supplies season ID, name/year and curren
 - Season-level synchronization can run as a Quartz cron job. Scheduling is disabled by default and requires explicit season identifiers in configuration.
 - Team discovery currently uses standings only.
 - Understat, football-data and football-data.uk providers are not enabled by this implementation.
-- No compilation or tests are claimed until the final verification stage.
+- Maven tests and formatting are validated by the repository CI workflow.
