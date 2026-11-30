@@ -1,6 +1,7 @@
 package com.h2football.module.masterdata.domain.model;
 
 import jakarta.persistence.*;
+import com.h2football.shared.persistence.AuditableEntity;
 import java.time.Instant;
 import java.time.LocalDate;
 
@@ -11,7 +12,7 @@ import java.time.LocalDate;
         @UniqueConstraint(
             name = "uk_seasons_league_code",
             columnNames = {"league_id", "season_code"}))
-public class Season {
+public class Season extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
@@ -31,12 +32,6 @@ public class Season {
 
   @Column(name = "end_date", nullable = false)
   private LocalDate endDate;
-
-  @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
-  private Instant updatedAt;
 
   protected Season() {}
 
@@ -75,10 +70,6 @@ public class Season {
 
   public LocalDate getEndDate() {
     return endDate;
-  }
-
-  public Instant getCreatedAt() {
-    return createdAt;
   }
 
   public Instant getUpdatedAt() {

@@ -4,6 +4,7 @@ import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.model.Team;
 import jakarta.persistence.*;
+import com.h2football.shared.persistence.AuditableEntity;
 import java.math.BigDecimal;
 
 @Entity
@@ -13,7 +14,7 @@ import java.math.BigDecimal;
         @UniqueConstraint(
             name = "uk_team_season_statistics_source",
             columnNames = {"season_id", "team_id", "provider", "period", "statistic_key"}))
-public class TeamSeasonStatistic {
+public class TeamSeasonStatistic extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;

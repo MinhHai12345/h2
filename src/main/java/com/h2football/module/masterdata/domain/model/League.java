@@ -1,11 +1,12 @@
 package com.h2football.module.masterdata.domain.model;
 
 import jakarta.persistence.*;
+import com.h2football.shared.persistence.AuditableEntity;
 import java.time.Instant;
 
 @Entity
 @Table(name = "leagues")
-public class League {
+public class League extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
@@ -19,12 +20,6 @@ public class League {
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "country_id", nullable = false)
   private Country country;
-
-  @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
-  private Instant createdAt;
-
-  @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
-  private Instant updatedAt;
 
   protected League() {}
 
@@ -48,10 +43,6 @@ public class League {
 
   public Country getCountry() {
     return country;
-  }
-
-  public Instant getCreatedAt() {
-    return createdAt;
   }
 
   public Instant getUpdatedAt() {

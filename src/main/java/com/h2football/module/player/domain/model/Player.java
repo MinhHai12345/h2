@@ -1,10 +1,11 @@
 package com.h2football.module.player.domain.model;
 
 import jakarta.persistence.*;
+import com.h2football.shared.persistence.AuditableEntity;
 
 @Entity
 @Table(name = "players")
-public class Player {
+public class Player extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
