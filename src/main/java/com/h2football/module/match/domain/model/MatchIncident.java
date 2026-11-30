@@ -3,7 +3,7 @@ package com.h2football.module.match.domain.model;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.player.domain.model.Player;
 import jakarta.persistence.*;
-import com.h2football.shared.persistence.CreatedAuditableEntity;
+import com.h2football.shared.persistence.AuditableEntity;
 
 @Entity
 @Table(
@@ -12,7 +12,7 @@ import com.h2football.shared.persistence.CreatedAuditableEntity;
         @UniqueConstraint(
             name = "uk_match_incident_source",
             columnNames = {"match_id", "provider", "external_id"}))
-public class MatchIncident extends CreatedAuditableEntity {
+public class MatchIncident extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
