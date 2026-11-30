@@ -214,20 +214,12 @@ public class ProviderSeasonPersistenceService {
                     ProviderDataStandardizer.teamMatchKey(team.getName()).equals(normalizedName))
             .toList();
     if (candidates.size() > 1) {
-      List<Team> leagueCountryCandidates =
-          candidates.stream()
-              .filter(
-                  team -> team.getCountry().getId().equals(season.getLeague().getCountry().getId()))
-              .toList();
-      if (leagueCountryCandidates.size() == 1) candidates = leagueCountryCandidates;
-    }
-    if (candidates.size() > 1) {
       throw new IllegalStateException(
           "Ambiguous team identity for provider " + provider + ": " + sourceName);
     }
     Team canonical =
         candidates.isEmpty()
-            ? teams.save(new Team(canonicalName, season.getLeague().getCountry()))
+            ? teams.save(new Team(canonicalName))
             : candidates.get(0);
     if (candidates.isEmpty()) knownTeams.add(canonical);
     identities.register(ResourceType.TEAM, provider, normalizedExternalId, canonical.getId());
