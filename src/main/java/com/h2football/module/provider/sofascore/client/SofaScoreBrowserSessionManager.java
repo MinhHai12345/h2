@@ -1,21 +1,24 @@
 package com.h2football.module.provider.sofascore.client;
 
 import com.h2football.module.provider.sofascore.SofaScoreProperties;
+import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import jakarta.annotation.PreDestroy;
-import org.springframework.stereotype.Component;
-
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 @Component
 public class SofaScoreBrowserSessionManager {
+  private static final Logger log = LoggerFactory.getLogger(SofaScoreBrowserSessionManager.class);
   private final SofaScoreProperties properties;
   private Playwright playwright;
   private BrowserContext context;
@@ -26,57 +29,95 @@ public class SofaScoreBrowserSessionManager {
 
   public synchronized <T> T withPage(Function<Page, T> action) {
     if (!properties.isEnabled()) throw new IllegalStateException("SofaScore provider is disabled");
-    ensureBrowser();
-    Page page = context.newPage();
+    for (int attempt = 1; attempt <= 2; attempt++) {
+      Page page = null;
+      try {
+        ensureBrowser();
+        page = context.newPage();
+        return action.apply(page);
+      } catch (Exception exception) {
+        if (attempt == 2) throw new SofaScoreFetchException("SofaScore browser session failed", exception);
+        log.warn("Browser session failed; rebuilding browser session before retry", exception);
+        shutdownResources();
+      } finally {
+        closePage(page);
+      }
+    }
+    throw new IllegalStateException("Unreachable browser retry state");
+  }
+
+  private void closePage(Page page) {
+    if (page == null) return;
     try {
-      return action.apply(page);
-    } finally {
       if (!page.isClosed()) page.close();
+    } catch (Exception exception) {
+      log.debug("Unable to close browser page cleanly", exception);
     }
   }
 
   private void ensureBrowser() {
-    if (playwright != null && context != null) return;
+    if (isBrowserHealthy()) return;
+    shutdownResources();
+    launchBrowser();
+  }
+
+  private boolean isBrowserHealthy() {
+    if (playwright == null || context == null) return false;
+    try {
+      Browser browser = context.browser();
+      if (browser != null && !browser.isConnected()) return false;
+      context.pages();
+      return true;
+    } catch (Exception exception) {
+      log.debug("Existing browser session is unhealthy", exception);
+      return false;
+    }
+  }
+
+  private void launchBrowser() {
     try {
       Path userDataDir = Paths.get(System.getProperty("user.dir"), properties.getProfileDirectory());
       playwright = Playwright.create();
       BrowserType.LaunchPersistentContextOptions options =
-        new BrowserType.LaunchPersistentContextOptions()
-          .setChannel(properties.getBrowserChannel())
-          .setHeadless(properties.isHeadless())
-          .setIgnoreDefaultArgs(List.of("--enable-automation"))
-          .setArgs(Arrays.asList(
-            "--disable-blink-features=AutomationControlled",
-            "--no-first-run",
-            "--no-default-browser-check",
-            "--start-maximized"
-          ))
-          .setViewportSize(null);
+          new BrowserType.LaunchPersistentContextOptions()
+              .setChannel(properties.getBrowserChannel())
+              .setHeadless(properties.isHeadless())
+              .setIgnoreDefaultArgs(List.of("--enable-automation"))
+              .setArgs(Arrays.asList("--disable-blink-features=AutomationControlled", "--no-first-run",
+                  "--no-default-browser-check", "--start-maximized"))
+              .setViewportSize(null);
       context = playwright.chromium().launchPersistentContext(userDataDir, options);
-      context.addInitScript(
-        "Object.defineProperty(navigator, 'webdriver', { get: () => undefined });");
+      context.addInitScript("Object.defineProperty(navigator, 'webdriver', { get: () => undefined });");
+      log.info("SofaScore browser session started");
     } catch (Exception exception) {
-      shutdown();
-      throw new SofaScoreFetchException(
-        "Could not initialize SofaScore browser session", exception);
+      shutdownResources();
+      throw new SofaScoreFetchException("Could not initialize SofaScore browser session", exception);
+    }
+  }
+
+  private void shutdownResources() {
+    if (context != null) {
+      try {
+        context.close();
+      } catch (Exception exception) {
+        log.debug("Browser context close failed or context already closed", exception);
+      } finally {
+        context = null;
+      }
+    }
+    if (playwright != null) {
+      try {
+        playwright.close();
+      } catch (Exception exception) {
+        log.debug("Playwright close failed", exception);
+      } finally {
+        playwright = null;
+      }
     }
   }
 
   @PreDestroy
   public synchronized void shutdown() {
-    if (context != null) {
-      try {
-        context.close();
-      } catch (Exception ignored) {
-      }
-      context = null;
-    }
-    if (playwright != null) {
-      try {
-        playwright.close();
-      } catch (Exception ignored) {
-      }
-      playwright = null;
-    }
+    shutdownResources();
   }
 }
