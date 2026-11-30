@@ -1,5 +1,7 @@
 package com.h2football.module.workflow.domain.model;
 
+import com.h2football.shared.persistence.CreatedAuditableEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -24,7 +26,7 @@ import java.time.Instant;
       @Index(name = "idx_workflow_runs_status_lease", columnList = "status, lease_expires_at"),
       @Index(name = "idx_workflow_runs_created_at", columnList = "created_at")
     })
-public class WorkflowRun {
+public class WorkflowRun extends CreatedAuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
@@ -87,7 +89,7 @@ public class WorkflowRun {
     this.workflowType = workflowType;
     this.idempotencyKey = idempotencyKey;
     this.requestPayload = requestPayload;
-    this.createdAt = createdAt;
+    setCreatedAt(createdAt);
     this.status = WorkflowRunStatus.PENDING;
   }
 
@@ -177,10 +179,6 @@ public class WorkflowRun {
 
   public String getLastError() {
     return lastError;
-  }
-
-  public Instant getCreatedAt() {
-    return createdAt;
   }
 
   public long getVersion() {
