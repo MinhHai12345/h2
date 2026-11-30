@@ -3,7 +3,9 @@ package com.h2football.module.analytics.application;
 import com.h2football.module.player.domain.model.PlayerSeasonStatistic;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import org.springframework.stereotype.Component;
 
+@Component
 public class PlayerPerformanceCalculator {
   private static final BigDecimal NINETY = BigDecimal.valueOf(90);
   private static final BigDecimal ONE_HUNDRED = BigDecimal.valueOf(100);
