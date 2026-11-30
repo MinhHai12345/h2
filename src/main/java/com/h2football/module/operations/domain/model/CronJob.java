@@ -1,5 +1,6 @@
 package com.h2football.module.operations.domain.model;
 
+import com.h2football.shared.persistence.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -19,7 +20,7 @@ import java.time.Instant;
         @UniqueConstraint(
             name = "uk_cron_jobs_name_group",
             columnNames = {"job_name", "job_group"}))
-public class CronJob {
+public class CronJob extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
