@@ -14,10 +14,7 @@ public final class SofaScoreDtos {
       @JsonProperty("uniqueTournaments") List<Tournament> uniqueTournaments) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Tournament(Long id, String name, String slug, Category category) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Category(Long id, String name, String alpha2) {}
+  public record Tournament(Long id, String name, String slug) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record SeasonsResponse(@JsonProperty("seasons") List<Season> seasons) {}
@@ -36,24 +33,15 @@ public final class SofaScoreDtos {
   public record StandingRow(Team team) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Team(Long id, String name, String slug, String shortName, Country country) {}
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Country(String alpha2, String name) {}
+  public record Team(Long id, String name, String slug, String shortName) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record EventsResponse(List<Event> events) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record Event(
-      Long id,
-      Long startTimestamp,
-      Team homeTeam,
-      Team awayTeam,
-      EventStatus status,
-      Score homeScore,
-      Score awayScore,
-      RoundInfo roundInfo) {}
+      Long id, Long startTimestamp, Team homeTeam, Team awayTeam,
+      EventStatus status, Score homeScore, Score awayScore, RoundInfo roundInfo) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record EventStatus(String code, String description, String type) {}
@@ -78,63 +66,36 @@ public final class SofaScoreDtos {
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record StatisticItem(
-      String name,
-      String key,
-      String home,
-      String away,
-      BigDecimal homeValue,
-      BigDecimal awayValue) {}
+      String name, String key, String home, String away,
+      BigDecimal homeValue, BigDecimal awayValue) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record EventLineupsResponse(Boolean confirmed, TeamLineup home, TeamLineup away) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record TeamLineup(
-      String formation,
-      List<LineupPlayer> players,
+      String formation, List<LineupPlayer> players,
       @JsonProperty("missingPlayers") List<MissingPlayer> missingPlayers) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record LineupPlayer(
-      PlayerProfile player,
-      String position,
-      String shirtNumber,
-      String jerseyNumber,
-      Boolean substitute,
-      Boolean captain,
-      JsonNode statistics) {}
+      PlayerProfile player, String position, String shirtNumber, String jerseyNumber,
+      Boolean substitute, Boolean captain, JsonNode statistics) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record MissingPlayer(PlayerProfile player, String reason) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record PlayerProfile(
-      Long id,
-      String name,
-      String shortName,
-      String slug,
-      String position,
-      String jerseyNumber,
-      Country country) {}
+      Long id, String name, String shortName, String slug, String position, String jerseyNumber) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record EventIncidentsResponse(List<Incident> incidents) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record Incident(
-      Long id,
-      Integer time,
-      Integer addedTime,
-      Boolean isHome,
-      String text,
-      String reason,
-      Integer homeScore,
-      Integer awayScore,
-      String incidentType,
-      String incidentClass,
-      Boolean rescinded,
-      PlayerProfile player,
-      PlayerProfile assist1,
-      PlayerProfile playerIn,
-      PlayerProfile playerOut) {}
+      Long id, Integer time, Integer addedTime, Boolean isHome, String text, String reason,
+      Integer homeScore, Integer awayScore, String incidentType, String incidentClass,
+      Boolean rescinded, PlayerProfile player, PlayerProfile assist1,
+      PlayerProfile playerIn, PlayerProfile playerOut) {}
 }
