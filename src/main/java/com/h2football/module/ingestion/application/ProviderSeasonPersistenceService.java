@@ -73,11 +73,9 @@ public class ProviderSeasonPersistenceService {
       }
 
       Team home =
-          resolveTeam(
-              season, provider, record.homeTeamExternalId(), record.homeTeamName(), knownTeams);
+          resolveTeam(provider, record.homeTeamExternalId(), record.homeTeamName(), knownTeams);
       Team away =
-          resolveTeam(
-              season, provider, record.awayTeamExternalId(), record.awayTeamName(), knownTeams);
+          resolveTeam(provider, record.awayTeamExternalId(), record.awayTeamName(), knownTeams);
       if (home.getId().equals(away.getId())) {
         skipped++;
         continue;
@@ -186,7 +184,6 @@ public class ProviderSeasonPersistenceService {
   }
 
   private Team resolveTeam(
-      Season season,
       Provider provider,
       String externalId,
       String sourceName,
