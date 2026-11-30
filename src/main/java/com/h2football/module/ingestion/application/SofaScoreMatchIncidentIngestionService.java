@@ -73,9 +73,7 @@ public class SofaScoreMatchIncidentIngestionService {
             player.name(),
             player.shortName(),
             player.slug(),
-            player.position(),
-            player.countryCode(),
-            player.countryName()));
+            player.position()));
   }
 
   private IncidentSide side(Boolean isHome) {
