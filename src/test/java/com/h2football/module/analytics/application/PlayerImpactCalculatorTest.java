@@ -21,7 +21,7 @@ class PlayerImpactCalculatorTest {
   @BeforeEach
   void setUp() {
     calculator = new PlayerImpactCalculator();
-    player = new Player("Test Player", null, null, "F", null, null);
+    player = new Player("Test Player", null, null, "F");
   }
 
   @Test
