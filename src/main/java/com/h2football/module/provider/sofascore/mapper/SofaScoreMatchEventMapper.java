@@ -29,24 +29,19 @@ public class SofaScoreMatchEventMapper {
       for (SofaScoreDtos.LineupPlayer item : source.players()) {
         SofaScorePlayerSnapshot player = mapPlayer(item == null ? null : item.player());
         if (player == null) continue;
-        players.add(
-            new SofaScoreLineupSnapshot.LineupPlayer(
-                player,
-                first(item.position(), item.player().position()),
-                first(item.shirtNumber(), item.jerseyNumber(), item.player().jerseyNumber()),
-                Boolean.TRUE.equals(item.substitute()),
-                Boolean.TRUE.equals(item.captain()),
-                null,
-                mapPlayerStatistics(item.statistics())));
+        players.add(new SofaScoreLineupSnapshot.LineupPlayer(
+            player, first(item.position(), item.player().position()),
+            first(item.shirtNumber(), item.jerseyNumber(), item.player().jerseyNumber()),
+            Boolean.TRUE.equals(item.substitute()), Boolean.TRUE.equals(item.captain()),
+            null, mapPlayerStatistics(item.statistics())));
       }
     }
     if (source.missingPlayers() != null) {
       for (SofaScoreDtos.MissingPlayer item : source.missingPlayers()) {
         SofaScorePlayerSnapshot player = mapPlayer(item == null ? null : item.player());
         if (player != null) {
-          players.add(
-              new SofaScoreLineupSnapshot.LineupPlayer(
-                  player, player.position(), null, false, false, item.reason(), null));
+          players.add(new SofaScoreLineupSnapshot.LineupPlayer(
+              player, player.position(), null, false, false, item.reason(), null));
         }
       }
     }
@@ -56,19 +51,13 @@ public class SofaScoreMatchEventMapper {
   private SofaScorePlayerStatisticsSnapshot mapPlayerStatistics(JsonNode source) {
     if (source == null || !source.isObject() || source.isEmpty()) return null;
     Map<String, String> values = new LinkedHashMap<>();
-    source
-        .fields()
-        .forEachRemaining(
-            entry -> {
-              JsonNode value = entry.getValue();
-              if (value != null && !value.isNull()) {
-                JsonNode normalized =
-                    value.isObject() && value.has("value") ? value.get("value") : value;
-                if (normalized.isValueNode()) {
-                  values.put(entry.getKey(), normalized.asText());
-                }
-              }
-            });
+    source.fields().forEachRemaining(entry -> {
+      JsonNode value = entry.getValue();
+      if (value != null && !value.isNull()) {
+        JsonNode normalized = value.isObject() && value.has("value") ? value.get("value") : value;
+        if (normalized.isValueNode()) values.put(entry.getKey(), normalized.asText());
+      }
+    });
     return new SofaScorePlayerStatisticsSnapshot(source.toString(), values);
   }
 
@@ -83,24 +72,12 @@ public class SofaScoreMatchEventMapper {
         continue;
       }
       String externalId = item.id() == null ? eventId + ":incident:" + order : item.id().toString();
-      result.add(
-          new SofaScoreIncidentSnapshot(
-              externalId,
-              order,
-              item.incidentType(),
-              item.incidentClass(),
-              item.time(),
-              normalizeAddedTime(item.addedTime()),
-              item.isHome(),
-              item.text(),
-              item.reason(),
-              item.homeScore(),
-              item.awayScore(),
-              Boolean.TRUE.equals(item.rescinded()),
-              mapPlayer(item.player()),
-              mapPlayer(item.assist1()),
-              mapPlayer(item.playerIn()),
-              mapPlayer(item.playerOut())));
+      result.add(new SofaScoreIncidentSnapshot(
+          externalId, order, item.incidentType(), item.incidentClass(), item.time(),
+          normalizeAddedTime(item.addedTime()), item.isHome(), item.text(), item.reason(),
+          item.homeScore(), item.awayScore(), Boolean.TRUE.equals(item.rescinded()),
+          mapPlayer(item.player()), mapPlayer(item.assist1()),
+          mapPlayer(item.playerIn()), mapPlayer(item.playerOut())));
       order++;
     }
     return List.copyOf(result);
@@ -111,19 +88,10 @@ public class SofaScoreMatchEventMapper {
   }
 
   private SofaScorePlayerSnapshot mapPlayer(SofaScoreDtos.PlayerProfile source) {
-    if (source == null
-        || source.id() == null
-        || source.id() <= 0
-        || source.name() == null
-        || source.name().isBlank()) return null;
+    if (source == null || source.id() == null || source.id() <= 0
+        || source.name() == null || source.name().isBlank()) return null;
     return new SofaScorePlayerSnapshot(
-        source.id().toString(),
-        source.name(),
-        source.shortName(),
-        source.slug(),
-        source.position(),
-        source.country() == null ? null : source.country().alpha2(),
-        source.country() == null ? null : source.country().name());
+        source.id().toString(), source.name(), source.shortName(), source.slug(), source.position());
   }
 
   private String first(String... values) {
