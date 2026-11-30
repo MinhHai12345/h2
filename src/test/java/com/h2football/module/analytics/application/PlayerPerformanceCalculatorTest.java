@@ -22,7 +22,7 @@ class PlayerPerformanceCalculatorTest {
     statistic =
         new PlayerSeasonStatistic(
             org.mockito.Mockito.mock(Season.class),
-            new Player("Test Player", null, null, "F", null, null),
+            new Player("Test Player", null, null, "F"),
             Provider.SOFASCORE,
             new PlayerSeasonStatisticSnapshot(
                 10L,
@@ -61,7 +61,7 @@ class PlayerPerformanceCalculatorTest {
     var withoutMinutes =
         new PlayerSeasonStatistic(
             org.mockito.Mockito.mock(Season.class),
-            new Player("No Minutes", null, null, "M", null, null),
+            new Player("No Minutes", null, null, "M"),
             Provider.SOFASCORE,
             new PlayerSeasonStatisticSnapshot(
                 1L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, null, null, null));
