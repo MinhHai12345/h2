@@ -63,7 +63,7 @@ class SofaScoreMatchEventMapperTest {
     assertThat(mapped.value("minutesPlayed")).isEqualTo("90");
     assertThat(mapped.value("expectedGoals")).isEqualTo("0.72");
     assertThat(mapped.value("customMetric")).isEqualTo("value");
-    assertThat(mapped.rawJson()).contains("\\\"customMetric\\\":\\\"value\\\"");
+    assertThat(mapped.rawJson()).contains("\"customMetric\":\"value\"");
   }
 
   @Test
