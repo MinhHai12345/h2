@@ -1,5 +1,6 @@
 package com.h2football.module.workflow.domain.model;
 
+import com.h2football.shared.persistence.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -22,7 +23,7 @@ import java.time.Instant;
         @UniqueConstraint(
             name = "uk_workflow_stage_execution",
             columnNames = {"workflow_run_id", "stage_key"}))
-public class WorkflowStageExecution {
+public class WorkflowStageExecution extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;

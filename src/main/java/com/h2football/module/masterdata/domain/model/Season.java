@@ -2,7 +2,6 @@ package com.h2football.module.masterdata.domain.model;
 
 import jakarta.persistence.*;
 import com.h2football.shared.persistence.AuditableEntity;
-import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
@@ -70,9 +69,5 @@ public class Season extends AuditableEntity {
 
   public LocalDate getEndDate() {
     return endDate;
-  }
-
-  public Instant getUpdatedAt() {
-    return updatedAt;
   }
 }

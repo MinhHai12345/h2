@@ -126,8 +126,4 @@ public class Match extends AuditableEntity {
   public String getRoundName() {
     return roundName;
   }
-
-  public Instant getUpdatedAt() {
-    return updatedAt;
-  }
 }

@@ -2,7 +2,6 @@ package com.h2football.module.masterdata.domain.model;
 
 import jakarta.persistence.*;
 import com.h2football.shared.persistence.AuditableEntity;
-import java.time.Instant;
 
 @Entity
 @Table(name = "countries")
@@ -34,9 +33,5 @@ public class Country extends AuditableEntity {
 
   public String getName() {
     return name;
-  }
-
-  public Instant getUpdatedAt() {
-    return updatedAt;
   }
 }

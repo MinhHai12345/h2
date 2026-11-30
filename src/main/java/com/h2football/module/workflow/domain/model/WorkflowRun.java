@@ -1,6 +1,6 @@
 package com.h2football.module.workflow.domain.model;
 
-import com.h2football.shared.persistence.CreatedAuditableEntity;
+import com.h2football.shared.persistence.AuditableEntity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,7 +26,7 @@ import java.time.Instant;
       @Index(name = "idx_workflow_runs_status_lease", columnList = "status, lease_expires_at"),
       @Index(name = "idx_workflow_runs_created_at", columnList = "created_at")
     })
-public class WorkflowRun extends CreatedAuditableEntity {
+public class WorkflowRun extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;

@@ -1,6 +1,6 @@
 package com.h2football.module.identity.domain.model;
 
-import com.h2football.shared.persistence.CreatedAuditableEntity;
+import com.h2football.shared.persistence.AuditableEntity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,7 +11,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import java.time.Instant;
 
 @Entity
 @Table(
@@ -20,7 +19,7 @@ import java.time.Instant;
         @UniqueConstraint(
             name = "uk_external_identity_source",
             columnNames = {"resource_type", "provider", "external_id"}))
-public class ExternalIdentity extends CreatedAuditableEntity {
+public class ExternalIdentity extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
@@ -67,9 +66,5 @@ public class ExternalIdentity extends CreatedAuditableEntity {
 
   public Long getCanonicalId() {
     return canonicalId;
-  }
-
-  public Instant getCreatedAt() {
-    return createdAt;
   }
 }
