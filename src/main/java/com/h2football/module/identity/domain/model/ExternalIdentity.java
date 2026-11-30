@@ -11,7 +11,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import java.time.Instant;
 
 @Entity
 @Table(
@@ -67,9 +66,5 @@ public class ExternalIdentity extends AuditableEntity {
 
   public Long getCanonicalId() {
     return canonicalId;
-  }
-
-  public Instant getCreatedAt() {
-    return getCreatedAt();
   }
 }
