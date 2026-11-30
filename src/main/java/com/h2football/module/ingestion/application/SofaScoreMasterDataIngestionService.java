@@ -28,8 +28,8 @@ public class SofaScoreMasterDataIngestionService {
     int discoveredSeasons = 0;
     for (SofaScoreLeagueSnapshot snapshot : snapshots) {
       discoveredSeasons += snapshot.seasons().size();
-      discovered.add(new DiscoveredLeague(snapshot.externalId(), snapshot.name(),
-          snapshot.countryIsoCode(), snapshot.countryName(),
+      discovered.add(new DiscoveredLeague(
+          snapshot.externalId(), snapshot.name(),
           snapshot.seasons().stream().map(season -> new DiscoveredSeason(
               season.externalId(), season.seasonCode(), season.displayName(), season.current())).toList()));
       masterData.importLeague(PROVIDER, snapshot.externalId(),
@@ -54,10 +54,14 @@ public class SofaScoreMasterDataIngestionService {
     return new TeamSyncResult(snapshots.size(), snapshots.size(), 0, List.of());
   }
 
-  public record DiscoveredSeason(String externalId, String seasonCode, String displayName, boolean current) {}
-  public record DiscoveredLeague(String externalId, String name, String countryIsoCode,
-      String countryName, List<DiscoveredSeason> seasons) {}
-  public record LeagueSyncResult(int discoveredLeagues, int importedLeagues, int skippedLeagues,
-      int discoveredSeasons, int skippedSeasons, List<DiscoveredLeague> leagues, List<String> warnings) {}
-  public record TeamSyncResult(int discoveredTeams, int importedTeams, int skippedTeams, List<String> warnings) {}
+  public record DiscoveredSeason(
+      String externalId, String seasonCode, String displayName, boolean current) {}
+  public record DiscoveredLeague(
+      String externalId, String name, List<DiscoveredSeason> seasons) {}
+  public record LeagueSyncResult(
+      int discoveredLeagues, int importedLeagues, int skippedLeagues,
+      int discoveredSeasons, int skippedSeasons,
+      List<DiscoveredLeague> leagues, List<String> warnings) {}
+  public record TeamSyncResult(
+      int discoveredTeams, int importedTeams, int skippedTeams, List<String> warnings) {}
 }
