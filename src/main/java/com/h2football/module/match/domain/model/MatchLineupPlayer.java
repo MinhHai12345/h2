@@ -1,6 +1,7 @@
 package com.h2football.module.match.domain.model;
 
 import com.h2football.module.player.domain.model.Player;
+import com.h2football.shared.persistence.AuditableEntity;
 import jakarta.persistence.*;
 
 @Entity
@@ -10,7 +11,7 @@ import jakarta.persistence.*;
         @UniqueConstraint(
             name = "uk_match_lineup_player_role",
             columnNames = {"lineup_id", "player_id", "player_role"}))
-public class MatchLineupPlayer {
+public class MatchLineupPlayer extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
