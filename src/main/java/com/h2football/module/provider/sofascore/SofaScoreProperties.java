@@ -9,7 +9,7 @@ public class SofaScoreProperties {
   private String region = "EN";
   private boolean headless = true;
   private String browserChannel = "chrome";
-  private String profileDirectory = ".runtime/sofascore-profile";
+  private String profileDirectory = "sofascore-profile";
   private int navigationTimeoutMillis = 60000;
   private int responseTimeoutMillis = 20000;
 

@@ -6,12 +6,13 @@ import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import jakarta.annotation.PreDestroy;
-import java.nio.file.Files;
+import org.springframework.stereotype.Component;
+
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
-import org.springframework.stereotype.Component;
 
 @Component
 public class SofaScoreBrowserSessionManager {
@@ -37,29 +38,27 @@ public class SofaScoreBrowserSessionManager {
   private void ensureBrowser() {
     if (playwright != null && context != null) return;
     try {
-      Path profile = Paths.get(properties.getProfileDirectory()).toAbsolutePath().normalize();
-      Files.createDirectories(profile);
+      Path userDataDir = Paths.get(System.getProperty("user.dir"), properties.getProfileDirectory());
       playwright = Playwright.create();
       BrowserType.LaunchPersistentContextOptions options =
-          new BrowserType.LaunchPersistentContextOptions()
-              .setHeadless(properties.isHeadless())
-              .setIgnoreDefaultArgs(List.of("--enable-automation"))
-              .setArgs(
-                  List.of(
-                      "--disable-blink-features=AutomationControlled",
-                      "--no-first-run",
-                      "--no-default-browser-check"));
-      String channel = properties.getBrowserChannel();
-      if (channel != null && !channel.isBlank() && !"chromium".equalsIgnoreCase(channel)) {
-        options.setChannel(channel);
-      }
-      context = playwright.chromium().launchPersistentContext(profile, options);
+        new BrowserType.LaunchPersistentContextOptions()
+          .setChannel(properties.getBrowserChannel())
+          .setHeadless(properties.isHeadless())
+          .setIgnoreDefaultArgs(List.of("--enable-automation"))
+          .setArgs(Arrays.asList(
+            "--disable-blink-features=AutomationControlled",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--start-maximized"
+          ))
+          .setViewportSize(null);
+      context = playwright.chromium().launchPersistentContext(userDataDir, options);
       context.addInitScript(
-          "Object.defineProperty(navigator, 'webdriver', { get: () => undefined });");
+        "Object.defineProperty(navigator, 'webdriver', { get: () => undefined });");
     } catch (Exception exception) {
       shutdown();
       throw new SofaScoreFetchException(
-          "Could not initialize SofaScore browser session", exception);
+        "Could not initialize SofaScore browser session", exception);
     }
   }
 

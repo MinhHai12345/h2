@@ -75,7 +75,7 @@ app:
       stale-after-hours: ${WORKFLOW_DATA_STALE_AFTER_HOURS:72}
   ingestion:
     operations:
-      api-key: ${INGESTION_ADMIN_API_KEY:}
+      api-key: ${INGESTION_ADMIN_API_KEY:hv}
     sofascore:
       job:
         enabled: ${SOFASCORE_INGESTION_JOB_ENABLED:false}
@@ -96,9 +96,9 @@ app:
       enabled: ${SOFASCORE_ENABLED:true}
       web-url: ${SOFASCORE_WEB_URL:https://www.sofascore.com}
       region: ${SOFASCORE_REGION:VN}
-      headless: ${SOFASCORE_HEADLESS:true}
+      headless: ${SOFASCORE_HEADLESS:false}
       browser-channel: ${SOFASCORE_BROWSER_CHANNEL:chrome}
-      profile-directory: ${SOFASCORE_PROFILE_DIRECTORY:.runtime/sofascore-profile}
+      profile-directory: ${SOFASCORE_PROFILE_DIRECTORY:sofascore-profile}
       navigation-timeout-millis: ${SOFASCORE_NAVIGATION_TIMEOUT_MILLIS:60000}
       response-timeout-millis: ${SOFASCORE_RESPONSE_TIMEOUT_MILLIS:20000}
     understat:

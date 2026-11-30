@@ -1,6 +1,5 @@
 package com.h2football.bootstrap.configuration;
 
-import com.h2football.module.masterdata.domain.model.Country;
 import com.h2football.module.masterdata.domain.model.League;
 import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.model.Team;
@@ -20,6 +19,6 @@ public class DataRestConfiguration implements RepositoryRestConfigurer {
     config.setBasePath("/api/data");
     config.setDefaultMediaType(MediaTypes.HAL_JSON);
     config.setRepositoryDetectionStrategy(RepositoryDetectionStrategies.ANNOTATED);
-    config.exposeIdsFor(Country.class, League.class, Season.class, Team.class);
+    config.exposeIdsFor(League.class, Season.class, Team.class);
   }
 }
