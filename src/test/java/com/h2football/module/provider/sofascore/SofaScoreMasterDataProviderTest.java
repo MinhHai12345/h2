@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import com.h2football.module.provider.sofascore.client.SofaScoreClient;
 import com.h2football.module.provider.sofascore.dto.SofaScoreDtos;
 import com.h2football.module.provider.sofascore.mapper.SofaScoreMasterDataMapper;
+import com.h2football.module.provider.sofascore.mapper.SofaScoreStandingMapper;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,7 +21,10 @@ class SofaScoreMasterDataProviderTest {
   @BeforeEach
   void setUp() {
     client = mock(SofaScoreClient.class);
-    provider = new SofaScoreMasterDataProvider(client, new SofaScoreMasterDataMapper());
+    var masterDataMapper = new SofaScoreMasterDataMapper();
+    provider =
+        new SofaScoreMasterDataProvider(
+            client, masterDataMapper, new SofaScoreStandingMapper(masterDataMapper));
   }
 
   @Test
@@ -48,6 +52,7 @@ class SofaScoreMasterDataProviderTest {
         .thenReturn(
             List.of(
                 new SofaScoreDtos.StandingGroup(
+                    7L,
                     "total",
                     "Overall",
                     List.of(
@@ -59,6 +64,28 @@ class SofaScoreMasterDataProviderTest {
     assertThat(result).extracting("externalId").containsExactly("10", "11");
     verify(client).fetchStandings(17L, 52186L);
     org.mockito.Mockito.verifyNoMoreInteractions(client);
+  }
+
+  @Test
+  void mapsStandingsRowsForSeasonPersistence() {
+    when(client.fetchStandings(17L, 96668L))
+        .thenReturn(
+            List.of(
+                new SofaScoreDtos.StandingGroup(
+                    280504L,
+                    "total",
+                    "Premier League 26/27",
+                    List.of(
+                        new SofaScoreDtos.StandingRow(
+                            1, team(17L, "Manchester City"), 9, 8, 0, 1,
+                            20, 5, 24, new SofaScoreDtos.Promotion("Champions League", 1L))))));
+
+    var result = provider.fetchStandings(17L, 96668L);
+
+    assertThat(result).hasSize(1);
+    assertThat(result.get(0).externalTeamId()).isEqualTo("17");
+    assertThat(result.get(0).position()).isEqualTo(1);
+    assertThat(result.get(0).points()).isEqualTo(24);
   }
 
   private SofaScoreDtos.Event event(
