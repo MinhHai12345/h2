@@ -13,8 +13,8 @@ import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.repository.SeasonRepository;
 import com.h2football.module.provider.sofascore.SofaScoreMasterDataProvider;
 import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
-import java.util.List;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -148,9 +148,7 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     when(league.getId()).thenReturn(10L);
     when(seasons.findAll()).thenReturn(List.of(season));
     when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
-        .thenReturn(
-            Optional.of(
-                new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L)));
+        .thenReturn(Optional.of(new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L)));
     when(identities.findExternalId(ResourceType.SEASON, Provider.SOFASCORE, 501L))
         .thenReturn(Optional.of("52186"));
 
