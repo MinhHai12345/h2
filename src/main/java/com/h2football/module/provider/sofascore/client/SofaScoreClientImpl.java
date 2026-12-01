@@ -158,9 +158,18 @@ public class SofaScoreClientImpl implements SofaScoreClient {
         SofaScoreDtos.EventIncidentsResponse.class);
   }
 
+  @Override
+  public SofaScoreDtos.TeamPlayersResponse fetchTeamPlayers(long teamId) {
+    return fetchEventEndpoint(
+        teamId,
+        SofaScorePageSpecs.teamPlayersEndpoint(teamId),
+        "team players",
+        SofaScoreDtos.TeamPlayersResponse.class);
+  }
+
   private <T> T fetchEventEndpoint(
       long eventId, String apiPath, String resource, Class<T> responseType) {
-    if (eventId <= 0) throw new IllegalArgumentException("eventId must be positive");
+    if (eventId <= 0) throw new IllegalArgumentException("resource ID must be positive");
     String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
     return browser.withPage(
         page -> {
@@ -186,7 +195,7 @@ public class SofaScoreClientImpl implements SofaScoreClient {
             }
             if (status < 200 || status >= 300) {
               throw new SofaScoreFetchException(
-                  "SofaScore event " + resource + " request failed with HTTP " + status);
+                  "SofaScore " + resource + " request failed with HTTP " + status);
             }
             return objectMapper.readValue((String) result.get("body"), responseType);
           } catch (SofaScoreFetchException exception) {

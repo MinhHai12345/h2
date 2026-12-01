@@ -18,4 +18,6 @@ public interface SofaScoreClient {
   SofaScoreDtos.EventLineupsResponse fetchEventLineups(long eventId);
 
   SofaScoreDtos.EventIncidentsResponse fetchEventIncidents(long eventId);
+
+  SofaScoreDtos.TeamPlayersResponse fetchTeamPlayers(long teamId);
 }

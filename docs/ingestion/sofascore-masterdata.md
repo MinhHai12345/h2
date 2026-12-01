@@ -37,6 +37,12 @@ Omit the body or send an empty list to use the complete regional catalogue. The 
 
 Standings are the primary team source. When no valid team can be mapped from standings, the provider traverses the `last` and `next` event windows and extracts home/away participants. Event fallback stops at the first empty page and has a 500-page safety limit per window.
 
+### Synchronize a team's player roster
+
+`POST /api/v1/ingestion/sofascore/teams/players/sync?teamId=17`
+
+The team must already have a canonical mapping from the teams synchronization endpoint. The operation fetches the current SofaScore roster and upserts player profiles using provider-scoped external identities. Repeated calls update existing canonical player profiles rather than creating duplicate players.
+
 ### Synchronize all matches for a tournament season
 
 `POST /api/v1/ingestion/sofascore/seasons/matches/sync?tournamentId=17&sofaSeasonId=52186&canonicalSeasonId=42`

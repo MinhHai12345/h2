@@ -54,6 +54,14 @@ class SofaScorePageSpecsTest {
   }
 
   @Test
+  void createsTeamPlayersEndpoint() {
+    assertThat(SofaScorePageSpecs.teamPlayersEndpoint(17L))
+        .isEqualTo("/api/v1/team/17/players");
+    assertThatThrownBy(() -> SofaScorePageSpecs.teamPlayersEndpoint(0L))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void rejectsInvalidTournamentOrSeasonIdsAndNegativePage() {
     assertThatThrownBy(() -> SofaScorePageSpecs.standings("https://www.sofascore.com", 0, 10))
         .isInstanceOf(IllegalArgumentException.class);
