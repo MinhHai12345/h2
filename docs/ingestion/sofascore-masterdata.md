@@ -8,6 +8,7 @@ The SofaScore ingestion flow supports:
 - Discovering teams from tournament-season standings.
 - Falling back to tournament-season event participants when standings are unavailable.
 - Storing provider-to-canonical identities so repeated imports reuse the same canonical records.
+- Persisting SofaScore tournament slugs required to construct tournament-season page URLs.
 
 Country metadata in SofaScore responses is ignored while Country is outside the canonical domain model. The configured catalogue region remains a provider endpoint parameter, not a canonical Country entity.
 
@@ -29,7 +30,23 @@ Optional request body:
 }
 ```
 
-Omit the body or send an empty list to use the complete regional catalogue. The operation imports league records and discovered season metadata.
+Omit the body or send an empty list to use the complete regional catalogue. The operation imports league records and discovered season metadata. For each SofaScore league mapping it also stores the provider's tournament `slug` and `category.slug` in `external_identities`. Missing slug values do not erase previously stored metadata.
+
+### Resolve a tournament-season page URL
+
+`GET /api/v1/ingestion/sofascore/leagues/{leagueId}/seasons/{seasonId}/page-url`
+
+The path parameters are canonical H2 League and Season IDs. The endpoint resolves the corresponding SofaScore external identities and returns a page URL using the stored tournament slug, category slug, tournament ID and season ID.
+
+Example response:
+
+```json
+{
+  "leagueId": 1,
+  "seasonId": 10,
+  "url": "https://www.sofascore.com/football/tournament/england/premier-league/17#id:96668"
+}
+```
 
 ### Synchronize teams
 

@@ -32,6 +32,8 @@ public class SofaScoreMasterDataMapper {
     return new SofaScoreLeagueSnapshot(
         tournament.id().toString(),
         ProviderDataStandardizer.leagueName(tournament.name()),
+        clean(tournament.slug()),
+        tournament.category() == null ? null : clean(tournament.category().slug()),
         seasons);
   }
 
