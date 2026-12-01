@@ -4,10 +4,12 @@ import com.h2football.module.provider.sofascore.client.SofaScoreClient;
 import com.h2football.module.provider.sofascore.dto.SofaScoreDtos;
 import com.h2football.module.provider.sofascore.dto.SofaScoreLeagueCatalogue;
 import com.h2football.module.provider.sofascore.mapper.SofaScoreMasterDataMapper;
+import com.h2football.module.provider.sofascore.mapper.SofaScoreStandingMapper;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import com.h2football.module.provider.sofascore.model.SofaScoreLeagueSnapshot;
-import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScorePlayerSnapshot;
+import com.h2football.module.provider.sofascore.model.SofaScoreStandingSnapshot;
+import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,10 +21,15 @@ public class SofaScoreMasterDataProvider {
 
   private final SofaScoreClient client;
   private final SofaScoreMasterDataMapper mapper;
+  private final SofaScoreStandingMapper standingMapper;
 
-  public SofaScoreMasterDataProvider(SofaScoreClient client, SofaScoreMasterDataMapper mapper) {
+  public SofaScoreMasterDataProvider(
+      SofaScoreClient client,
+      SofaScoreMasterDataMapper mapper,
+      SofaScoreStandingMapper standingMapper) {
     this.client = client;
     this.mapper = mapper;
+    this.standingMapper = standingMapper;
   }
 
   public List<SofaScoreLeagueSnapshot> fetchLeagues(List<Long> selectedTournamentIds) {
@@ -37,9 +44,17 @@ public class SofaScoreMasterDataProvider {
         .toList();
   }
 
-  public List<SofaScoreTeamSnapshot> fetchTeams(long tournamentId, long seasonId) {
+  public List<SofaScoreStandingSnapshot> fetchStandings(
+      long tournamentId, long seasonId, String categorySlug, String tournamentSlug) {
+    return standingMapper.toSnapshots(
+        client.fetchStandings(tournamentId, seasonId, categorySlug, tournamentSlug));
+  }
+
+  public List<SofaScoreTeamSnapshot> fetchTeams(
+      long tournamentId, long seasonId, String categorySlug, String tournamentSlug) {
     Map<String, SofaScoreTeamSnapshot> teams = new LinkedHashMap<>();
-    List<SofaScoreDtos.StandingGroup> groups = client.fetchStandings(tournamentId, seasonId);
+    List<SofaScoreDtos.StandingGroup> groups =
+        client.fetchStandings(tournamentId, seasonId, categorySlug, tournamentSlug);
     if (groups != null) {
       for (SofaScoreDtos.StandingGroup group : groups) {
         if (group == null || group.rows() == null) continue;

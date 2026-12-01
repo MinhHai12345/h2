@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 import com.h2football.module.identity.application.ExternalIdentityService;
+import com.h2football.module.identity.domain.model.ExternalIdentity;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.masterdata.application.MasterDataImportApplicationService;
@@ -39,11 +40,11 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     when(season.getLeague()).thenReturn(league);
     when(league.getId()).thenReturn(10L);
     when(seasons.findAll()).thenReturn(List.of(season));
-    when(identities.findExternalId(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
-        .thenReturn(Optional.of("17"));
+    when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
+        .thenReturn(Optional.of(mappedLeagueIdentity()));
     when(identities.findExternalId(ResourceType.SEASON, Provider.SOFASCORE, 501L))
         .thenReturn(Optional.of("52186"));
-    when(provider.fetchTeams(17L, 52186L))
+    when(provider.fetchTeams(17L, 52186L, "england", "premier-league"))
         .thenReturn(
             List.of(
                 new SofaScoreTeamSnapshot("42", "Arsenal"),
@@ -88,15 +89,15 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     when(second.getEndDate()).thenReturn(LocalDate.now().plusDays(5));
     when(second.getLeague()).thenReturn(league);
     when(seasons.findAll()).thenReturn(List.of(first, second));
-    when(identities.findExternalId(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
-        .thenReturn(Optional.of("17"));
+    when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
+        .thenReturn(Optional.of(mappedLeagueIdentity()));
     when(identities.findExternalId(ResourceType.SEASON, Provider.SOFASCORE, 501L))
         .thenReturn(Optional.of("52186"));
     when(identities.findExternalId(ResourceType.SEASON, Provider.SOFASCORE, 502L))
         .thenReturn(Optional.of("61643"));
-    when(provider.fetchTeams(17L, 52186L))
+    when(provider.fetchTeams(17L, 52186L, "england", "premier-league"))
         .thenReturn(List.of(new SofaScoreTeamSnapshot("42", "Arsenal")));
-    when(provider.fetchTeams(17L, 61643L))
+    when(provider.fetchTeams(17L, 61643L, "england", "premier-league"))
         .thenReturn(List.of(new SofaScoreTeamSnapshot("42", "Arsenal")));
 
     var result = service.sync();
@@ -105,6 +106,13 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     assertThat(result.discoveredTeamRecords()).isEqualTo(2);
     assertThat(result.uniqueTeams()).isEqualTo(1);
     verify(rosters, times(1)).sync(42L);
+  }
+
+  private ExternalIdentity mappedLeagueIdentity() {
+    ExternalIdentity identity =
+        new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L);
+    identity.updateSlugs("premier-league", "england");
+    return identity;
   }
 
   @Test
@@ -117,7 +125,7 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     when(season.getLeague()).thenReturn(league);
     when(league.getId()).thenReturn(10L);
     when(seasons.findAll()).thenReturn(List.of(season));
-    when(identities.findExternalId(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
+    when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
         .thenReturn(Optional.empty());
     when(identities.findExternalId(ResourceType.SEASON, Provider.SOFASCORE, 501L))
         .thenReturn(Optional.of("52186"));
@@ -126,6 +134,30 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
 
     assertThat(result.skippedSeasons()).isEqualTo(1);
     assertThat(result.warnings()).hasSize(1);
+    verifyNoInteractions(provider, masterData, rosters);
+  }
+
+  @Test
+  void skipsSeasonWhenLeagueSlugMetadataIsMissing() {
+    Season season = mock(Season.class);
+    League league = mock(League.class);
+    when(season.getId()).thenReturn(501L);
+    when(season.getStartDate()).thenReturn(LocalDate.now().minusDays(5));
+    when(season.getEndDate()).thenReturn(LocalDate.now().plusDays(5));
+    when(season.getLeague()).thenReturn(league);
+    when(league.getId()).thenReturn(10L);
+    when(seasons.findAll()).thenReturn(List.of(season));
+    when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
+        .thenReturn(
+            Optional.of(
+                new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L)));
+    when(identities.findExternalId(ResourceType.SEASON, Provider.SOFASCORE, 501L))
+        .thenReturn(Optional.of("52186"));
+
+    var result = service.sync();
+
+    assertThat(result.skippedSeasons()).isEqualTo(1);
+    assertThat(result.warnings()).anyMatch(warning -> warning.contains("slug metadata is missing"));
     verifyNoInteractions(provider, masterData, rosters);
   }
 }

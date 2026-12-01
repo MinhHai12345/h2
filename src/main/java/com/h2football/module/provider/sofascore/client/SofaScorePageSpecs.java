@@ -19,12 +19,27 @@ public final class SofaScorePageSpecs {
             SofaScoreEndpointSpec.pattern("^/api/v1/unique-tournament/(\\d+)/seasons$")));
   }
 
-  public static SofaScorePageSpec standings(String webUrl, long tournamentId, long seasonId) {
+  public static SofaScorePageSpec standings(
+      String webUrl,
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug) {
     requirePositive(tournamentId, "tournamentId");
     requirePositive(seasonId, "seasonId");
+    String normalizedCategorySlug = requireSlug(categorySlug, "categorySlug");
+    String normalizedTournamentSlug = requireSlug(tournamentSlug, "tournamentSlug");
     String base = normalizeBaseUrl(webUrl);
     return new SofaScorePageSpec(
-        base + "/football/unique-tournament/" + tournamentId + "/season/" + seasonId + "/standings",
+        base
+            + "/football/tournament/"
+            + normalizedCategorySlug
+            + "/"
+            + normalizedTournamentSlug
+            + "/"
+            + tournamentId
+            + "#id:"
+            + seasonId,
         List.of(
             SofaScoreEndpointSpec.required(
                 "/api/v1/unique-tournament/"
@@ -32,6 +47,13 @@ public final class SofaScorePageSpecs {
                     + "/season/"
                     + seasonId
                     + "/standings/total")));
+  }
+
+  private static String requireSlug(String value, String field) {
+    if (value == null || !value.matches("[a-z0-9]+(?:-[a-z0-9]+)*")) {
+      throw new IllegalArgumentException(field + " must be a valid SofaScore slug");
+    }
+    return value;
   }
 
   public static SofaScorePageSpec events(

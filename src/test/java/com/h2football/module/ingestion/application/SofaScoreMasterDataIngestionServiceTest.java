@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 import com.h2football.module.identity.application.ExternalIdentityService;
+import com.h2football.module.identity.domain.model.ExternalIdentity;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.masterdata.application.MasterDataImportApplicationService;
@@ -12,6 +13,7 @@ import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.provider.sofascore.SofaScoreMasterDataProvider;
 import com.h2football.module.provider.sofascore.model.SofaScoreLeagueSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreSeasonSnapshot;
+import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -50,5 +52,35 @@ class SofaScoreMasterDataIngestionServiceTest {
     verify(identities)
         .updateProviderSlugs(
             ResourceType.LEAGUE, Provider.SOFASCORE, "17", "premier-league", "england");
+  }
+
+  @Test
+  void loadsTeamsUsingStoredLeagueSlugs() {
+    ExternalIdentity leagueIdentity =
+        new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L);
+    leagueIdentity.updateSlugs("premier-league", "england");
+    when(identities.findIdentityByExternalId(ResourceType.LEAGUE, Provider.SOFASCORE, "17"))
+        .thenReturn(java.util.Optional.of(leagueIdentity));
+    when(provider.fetchTeams(17L, 96668L, "england", "premier-league"))
+        .thenReturn(List.of(new SofaScoreTeamSnapshot("1", "Arsenal")));
+
+    var result = service.syncTeams(17L, 96668L);
+
+    assertThat(result.importedTeams()).isEqualTo(1);
+    verify(provider).fetchTeams(17L, 96668L, "england", "premier-league");
+    verify(masterData).importTeam(Provider.SOFASCORE, "1", "Arsenal");
+  }
+
+  @Test
+  void rejectsTeamSyncWhenLeagueSlugsAreMissing() {
+    when(identities.findIdentityByExternalId(ResourceType.LEAGUE, Provider.SOFASCORE, "17"))
+        .thenReturn(
+            java.util.Optional.of(
+                new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L)));
+
+    org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.syncTeams(17L, 96668L))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("slug metadata is missing");
+    verifyNoInteractions(provider, masterData);
   }
 }

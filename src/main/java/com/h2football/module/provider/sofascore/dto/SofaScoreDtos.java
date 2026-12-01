@@ -14,14 +14,7 @@ public final class SofaScoreDtos {
       @JsonProperty("uniqueTournaments") List<Tournament> uniqueTournaments) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Tournament(Long id, String name, String slug, Category category) {
-    public Tournament(Long id, String name, String slug) {
-      this(id, name, slug, null);
-    }
-  }
-
-  @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Category(String slug) {}
+  public record Tournament(Long id, String name, String slug) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record SeasonsResponse(@JsonProperty("seasons") List<Season> seasons) {}
@@ -34,10 +27,27 @@ public final class SofaScoreDtos {
   public record StandingsResponse(@JsonProperty("standings") List<StandingGroup> standings) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record StandingGroup(String type, String name, List<StandingRow> rows) {}
+  public record StandingGroup(Long id, String type, String name, List<StandingRow> rows) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record StandingRow(Team team) {}
+  public record StandingRow(
+      Integer position,
+      Team team,
+      Integer matches,
+      Integer wins,
+      Integer draws,
+      Integer losses,
+      @JsonProperty("scoresFor") Integer scoresFor,
+      @JsonProperty("scoresAgainst") Integer scoresAgainst,
+      Integer points,
+      Promotion promotion) {
+    public StandingRow(Team team) {
+      this(null, team, null, null, null, null, null, null, null, null);
+    }
+  }
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record Promotion(String text, Long id) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record Team(Long id, String name, String slug, String shortName) {}

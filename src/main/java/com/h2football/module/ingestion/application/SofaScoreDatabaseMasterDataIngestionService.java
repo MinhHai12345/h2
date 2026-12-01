@@ -1,6 +1,7 @@
 package com.h2football.module.ingestion.application;
 
 import com.h2football.module.identity.application.ExternalIdentityService;
+import com.h2football.module.identity.domain.model.ExternalIdentity;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.ingestion.application.SofaScorePlayerRosterIngestionService.PlayerRosterSyncResult;
@@ -57,12 +58,11 @@ public class SofaScoreDatabaseMasterDataIngestionService {
 
     for (Season season : currentSeasons) {
       Long leagueId = season.getLeague().getId();
-      var tournamentExternalId =
-          identities.findExternalId(ResourceType.LEAGUE, PROVIDER, leagueId);
+      var leagueIdentity = identities.findIdentity(ResourceType.LEAGUE, PROVIDER, leagueId);
       var seasonExternalId =
           identities.findExternalId(ResourceType.SEASON, PROVIDER, season.getId());
 
-      if (tournamentExternalId.isEmpty() || seasonExternalId.isEmpty()) {
+      if (leagueIdentity.isEmpty() || seasonExternalId.isEmpty()) {
         skippedSeasons++;
         warnings.add(
             "Skipped canonical season " + season.getId()
@@ -71,10 +71,22 @@ public class SofaScoreDatabaseMasterDataIngestionService {
       }
 
       try {
-        long tournamentId = parsePositiveId(tournamentExternalId.get(), "tournament");
+        ExternalIdentity mappedLeague = leagueIdentity.orElseThrow();
+        if (mappedLeague.getSlug() == null || mappedLeague.getCategorySlug() == null) {
+          skippedSeasons++;
+          warnings.add(
+              "Skipped canonical season " + season.getId()
+                  + ": SofaScore league slug metadata is missing; synchronize leagues first");
+          continue;
+        }
+        long tournamentId = parsePositiveId(mappedLeague.getExternalId(), "tournament");
         long sofaSeasonId = parsePositiveId(seasonExternalId.get(), "season");
         List<SofaScoreTeamSnapshot> teamSnapshots =
-            provider.fetchTeams(tournamentId, sofaSeasonId);
+            provider.fetchTeams(
+                tournamentId,
+                sofaSeasonId,
+                mappedLeague.getCategorySlug(),
+                mappedLeague.getSlug());
         int importedForSeason = 0;
         for (SofaScoreTeamSnapshot team : teamSnapshots) {
           if (team == null || team.externalId() == null || team.externalId().isBlank()) {

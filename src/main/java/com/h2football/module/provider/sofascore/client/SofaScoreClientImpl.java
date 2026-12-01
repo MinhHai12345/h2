@@ -100,9 +100,11 @@ public class SofaScoreClientImpl implements SofaScoreClient {
   }
 
   @Override
-  public List<SofaScoreDtos.StandingGroup> fetchStandings(long tournamentId, long seasonId) {
+  public List<SofaScoreDtos.StandingGroup> fetchStandings(
+      long tournamentId, long seasonId, String categorySlug, String tournamentSlug) {
     SofaScorePageSpec spec =
-        SofaScorePageSpecs.standings(properties.getWebUrl(), tournamentId, seasonId);
+        SofaScorePageSpecs.standings(
+            properties.getWebUrl(), tournamentId, seasonId, categorySlug, tournamentSlug);
     SofaScoreDtos.StandingsResponse payload =
         browser.withPage(
             page ->
