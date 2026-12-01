@@ -7,6 +7,7 @@ import com.h2football.module.provider.sofascore.mapper.SofaScoreMasterDataMapper
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import com.h2football.module.provider.sofascore.model.SofaScoreLeagueSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
+import com.h2football.module.provider.sofascore.model.SofaScorePlayerSnapshot;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +56,20 @@ public class SofaScoreMasterDataProvider {
       fetchTeamsFromEvents(tournamentId, seasonId, teams);
     }
     return List.copyOf(teams.values());
+  }
+
+  public List<SofaScorePlayerSnapshot> fetchTeamPlayers(long teamId) {
+    if (teamId <= 0) throw new IllegalArgumentException("teamId must be positive");
+    SofaScoreDtos.TeamPlayersResponse response = client.fetchTeamPlayers(teamId);
+    Map<String, SofaScorePlayerSnapshot> players = new LinkedHashMap<>();
+    if (response != null && response.players() != null) {
+      for (SofaScoreDtos.TeamPlayer item : response.players()) {
+        SofaScorePlayerSnapshot player =
+            mapper.toPlayerSnapshot(item == null ? null : item.player());
+        if (player != null) players.putIfAbsent(player.externalId(), player);
+      }
+    }
+    return List.copyOf(players.values());
   }
 
   private void fetchTeamsFromEvents(

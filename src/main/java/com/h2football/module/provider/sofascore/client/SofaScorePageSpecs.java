@@ -72,6 +72,11 @@ public final class SofaScorePageSpecs {
     return eventEndpoint(eventId, "incidents");
   }
 
+  public static String teamPlayersEndpoint(long teamId) {
+    requirePositive(teamId, "teamId");
+    return "/api/v1/team/" + teamId + "/players";
+  }
+
   private static String eventEndpoint(long eventId, String resource) {
     requirePositive(eventId, "eventId");
     return "/api/v1/event/" + eventId + "/" + resource;

@@ -47,6 +47,14 @@ public class SofaScoreMasterDataMapper {
         season.current());
   }
 
+  public com.h2football.module.provider.sofascore.model.SofaScorePlayerSnapshot toPlayerSnapshot(
+      SofaScoreDtos.PlayerProfile player) {
+    if (player == null || player.id() == null || player.id() <= 0
+        || player.name() == null || player.name().isBlank()) return null;
+    return new com.h2football.module.provider.sofascore.model.SofaScorePlayerSnapshot(
+        player.id().toString(), player.name().trim(), player.shortName(), player.slug(), player.position());
+  }
+
   public SofaScoreTeamSnapshot toTeamSnapshot(SofaScoreDtos.Team team) {
     if (team == null || team.id() == null || team.name() == null || team.name().isBlank())
       return null;

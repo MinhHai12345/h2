@@ -90,6 +90,12 @@ public final class SofaScoreDtos {
       Long id, String name, String shortName, String slug, String position, String jerseyNumber) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
+  public record TeamPlayersResponse(List<TeamPlayer> players) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record TeamPlayer(PlayerProfile player) {}
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
   public record EventIncidentsResponse(List<Incident> incidents) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
