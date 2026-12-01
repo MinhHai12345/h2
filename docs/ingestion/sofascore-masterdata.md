@@ -37,6 +37,19 @@ Omit the body or send an empty list to use the complete regional catalogue. The 
 
 Standings are the primary team source. When no valid team can be mapped from standings, the provider traverses the `last` and `next` event windows and extracts home/away participants. Event fallback stops at the first empty page and has a 500-page safety limit per window.
 
+### Synchronize teams for the current season of every league
+
+`POST /api/v1/ingestion/sofascore/teams/current-seasons/sync`
+
+The operation reads the complete configured regional tournament catalogue, selects the season marked
+as current by SofaScore for each league, imports the league and season identities, then discovers and
+imports its teams. Standings are used first, with the existing event-participant fallback for
+competitions without standings.
+
+The response contains league-level team counts and warnings. A league is skipped when SofaScore
+does not identify exactly one current season or when that league's synchronization fails. The
+operation is idempotent through the existing provider-scoped external identity mappings.
+
 ### Synchronize a team's player roster
 
 `POST /api/v1/ingestion/sofascore/teams/players/sync?teamId=17`

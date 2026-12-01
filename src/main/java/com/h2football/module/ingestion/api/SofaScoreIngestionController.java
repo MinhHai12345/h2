@@ -51,6 +51,11 @@ public class SofaScoreIngestionController {
     return ResponseEntity.ok(masterDataIngestion.syncLeagues(ids));
   }
 
+  @PostMapping("/teams/current-seasons/sync")
+  public ResponseEntity<?> syncCurrentSeasonTeams() {
+    return ResponseEntity.ok(masterDataIngestion.syncCurrentSeasonTeams());
+  }
+
   @PostMapping("/teams/sync")
   public ResponseEntity<?> syncTeams(
       @RequestParam long tournamentId,

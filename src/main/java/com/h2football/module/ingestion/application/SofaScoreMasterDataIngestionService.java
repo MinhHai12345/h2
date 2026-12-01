@@ -51,6 +51,86 @@ public class SofaScoreMasterDataIngestionService {
     return new TeamSyncResult(snapshots.size(), snapshots.size(), 0, List.of());
   }
 
+  /**
+   * Synchronizes teams for the current SofaScore season of every tournament in the regional
+   * catalogue. League and season identities are imported first so this also works on a fresh
+   * master-data catalogue.
+   */
+  @Transactional
+  public CurrentSeasonTeamSyncResult syncCurrentSeasonTeams() {
+    List<SofaScoreLeagueSnapshot> leagues = provider.fetchLeagues(List.of());
+    List<LeagueTeamSyncResult> results = new ArrayList<>();
+    List<String> warnings = new ArrayList<>();
+    int skippedLeagues = 0;
+    int totalTeams = 0;
+
+    for (SofaScoreLeagueSnapshot snapshot : leagues) {
+      if (snapshot == null || snapshot.externalId() == null || snapshot.externalId().isBlank()) {
+        skippedLeagues++;
+        warnings.add("Skipped a catalogue entry without a valid tournament ID");
+        continue;
+      }
+
+      List<SofaScoreSeasonSnapshot> currentSeasons =
+          snapshot.seasons().stream().filter(SofaScoreSeasonSnapshot::current).toList();
+      if (currentSeasons.size() != 1) {
+        skippedLeagues++;
+        warnings.add(
+            "Skipped tournament " + snapshot.externalId()
+                + ": expected exactly one current season but found " + currentSeasons.size());
+        continue;
+      }
+
+      SofaScoreSeasonSnapshot currentSeason = currentSeasons.get(0);
+      try {
+        var league =
+            masterData.importLeague(
+                PROVIDER,
+                snapshot.externalId(),
+                "SOFASCORE_" + snapshot.externalId(),
+                snapshot.name());
+        masterData.importSeason(
+            PROVIDER,
+            league,
+            currentSeason.externalId(),
+            currentSeason.seasonCode(),
+            currentSeason.displayName());
+
+        long tournamentId = Long.parseLong(snapshot.externalId());
+        long seasonId = Long.parseLong(currentSeason.externalId());
+        var teams = provider.fetchTeams(tournamentId, seasonId);
+        for (var team : teams) {
+          masterData.importTeam(PROVIDER, team.externalId(), team.name());
+        }
+        totalTeams += teams.size();
+        results.add(
+            new LeagueTeamSyncResult(
+                snapshot.externalId(),
+                snapshot.name(),
+                currentSeason.externalId(),
+                currentSeason.displayName(),
+                teams.size()));
+      } catch (RuntimeException exception) {
+        skippedLeagues++;
+        warnings.add(
+            "Failed to synchronize tournament " + snapshot.externalId()
+                + ": " + exception.getMessage());
+      }
+    }
+
+    return new CurrentSeasonTeamSyncResult(
+        leagues.size(), results.size(), skippedLeagues, totalTeams, List.copyOf(results),
+        List.copyOf(warnings));
+  }
+
+  public record LeagueTeamSyncResult(
+      String tournamentExternalId, String leagueName, String seasonExternalId,
+      String seasonName, int discoveredTeams) {}
+
+  public record CurrentSeasonTeamSyncResult(
+      int discoveredLeagues, int synchronizedLeagues, int skippedLeagues, int importedTeams,
+      List<LeagueTeamSyncResult> leagues, List<String> warnings) {}
+
   public record DiscoveredSeason(String externalId, String seasonCode, String displayName, boolean current) {
   }
 
