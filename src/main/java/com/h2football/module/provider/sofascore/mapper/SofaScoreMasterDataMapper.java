@@ -13,12 +13,15 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class SofaScoreMasterDataMapper {
-  private static final Pattern YEAR = Pattern.compile("(?<!\\d)(20\\d{2}|\\d{2})(?!\\d)");
+  private static final Pattern YEAR =
+      Pattern.compile("(?<!\\d)((?:19|20)\\d{2}|\\d{2})(?!\\d)");
 
   public SofaScoreLeagueSnapshot toLeagueSnapshot(
       SofaScoreDtos.Tournament tournament, List<SofaScoreDtos.Season> sourceSeasons) {
-    if (tournament == null || tournament.id() == null
-        || tournament.name() == null || tournament.name().isBlank()) return null;
+    if (tournament == null
+        || tournament.id() == null
+        || tournament.name() == null
+        || tournament.name().isBlank()) return null;
     List<SofaScoreSeasonSnapshot> seasons = new ArrayList<>();
     if (sourceSeasons != null) {
       for (SofaScoreDtos.Season season : sourceSeasons) {
@@ -38,7 +41,8 @@ public class SofaScoreMasterDataMapper {
     if (year == null) year = canonicalStartYear(season.name());
     if (year == null) return null;
     return new SofaScoreSeasonSnapshot(
-        season.id().toString(), year,
+        season.id().toString(),
+        year,
         season.name() == null || season.name().isBlank() ? year : clean(season.name()),
         season.current());
   }
@@ -57,7 +61,7 @@ public class SofaScoreMasterDataMapper {
     String year = matcher.group(1);
     if (year.length() == 4) return year;
     int shortYear = Integer.parseInt(year);
-    return String.valueOf(shortYear <= 79 ? 2000 + shortYear : 1900 + shortYear);
+    return String.valueOf(shortYear <= 49 ? 2000 + shortYear : 1900 + shortYear);
   }
 
   private static String clean(String value) {
