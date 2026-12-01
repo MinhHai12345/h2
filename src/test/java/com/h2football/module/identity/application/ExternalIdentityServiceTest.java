@@ -28,6 +28,21 @@ class ExternalIdentityServiceTest {
   }
 
   @Test
+  void findsExternalIdentityWithItsProviderMetadata() {
+    ExternalIdentity identity =
+        new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 42L);
+    identity.updateSlugs("premier-league", "england");
+    when(repository.findAllByResourceTypeAndProviderAndCanonicalId(
+            ResourceType.LEAGUE, Provider.SOFASCORE, 42L))
+        .thenReturn(java.util.List.of(identity));
+
+    assertThat(service.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 42L))
+        .get()
+        .extracting(ExternalIdentity::getSlug, ExternalIdentity::getCategorySlug)
+        .containsExactly("premier-league", "england");
+  }
+
+  @Test
   void rejectsAmbiguousProviderExternalIdsForCanonicalId() {
     when(repository.findAllByResourceTypeAndProviderAndCanonicalId(
             ResourceType.TEAM, Provider.SOFASCORE, 42L))
@@ -54,6 +69,22 @@ class ExternalIdentityServiceTest {
 
     assertThat(result.getCanonicalId()).isEqualTo(200L);
     verify(repository, never()).save(any());
+  }
+
+  @Test
+  void updatesLeagueSlugsWithoutErasingExistingValuesWhenPayloadIsBlank() {
+    ExternalIdentity existing =
+        new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 200L);
+    existing.updateSlugs("premier-league", "england");
+    when(repository.findByResourceTypeAndProviderAndExternalId(
+            ResourceType.LEAGUE, Provider.SOFASCORE, "17"))
+        .thenReturn(Optional.of(existing));
+
+    service.updateProviderSlugs(
+        ResourceType.LEAGUE, Provider.SOFASCORE, "17", null, " ");
+
+    assertThat(existing.getSlug()).isEqualTo("premier-league");
+    assertThat(existing.getCategorySlug()).isEqualTo("england");
   }
 
   @Test

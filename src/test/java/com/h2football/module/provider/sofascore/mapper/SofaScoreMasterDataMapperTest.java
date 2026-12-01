@@ -22,8 +22,10 @@ class SofaScoreMasterDataMapperTest {
   }
 
   @Test
-  void mapsTournamentWithoutCountryMetadata() {
-    var tournament = new SofaScoreDtos.Tournament(17L, "Premier League", "premier-league");
+  void mapsTournamentSlugAndCategorySlug() {
+    var tournament =
+        new SofaScoreDtos.Tournament(
+            17L, "Premier League", "premier-league", new SofaScoreDtos.Category("england"));
     var snapshot =
         mapper.toLeagueSnapshot(
             tournament,
@@ -31,8 +33,21 @@ class SofaScoreMasterDataMapperTest {
 
     assertThat(snapshot.externalId()).isEqualTo("17");
     assertThat(snapshot.name()).isEqualTo("Premier League");
+    assertThat(snapshot.slug()).isEqualTo("premier-league");
+    assertThat(snapshot.categorySlug()).isEqualTo("england");
     assertThat(snapshot.seasons()).hasSize(1);
     assertThat(snapshot.seasons().get(0).seasonCode()).isEqualTo("2025");
+  }
+
+  @Test
+  void mapsTournamentWithoutOptionalCategoryMetadata() {
+    var snapshot =
+        mapper.toLeagueSnapshot(
+            new SofaScoreDtos.Tournament(17L, "Premier League", "premier-league"),
+            java.util.List.of());
+
+    assertThat(snapshot.slug()).isEqualTo("premier-league");
+    assertThat(snapshot.categorySlug()).isNull();
   }
 
   @Test

@@ -4,6 +4,7 @@ import com.h2football.module.identity.domain.model.ExternalIdentity;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.identity.domain.repository.ExternalIdentityRepository;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,11 +29,14 @@ public class ExternalIdentityService {
   @Transactional(readOnly = true)
   public Optional<String> findExternalId(
       ResourceType resourceType, Provider provider, Long canonicalId) {
-    if (resourceType == null || provider == null || canonicalId == null || canonicalId <= 0) {
-      throw new IllegalArgumentException(
-          "resourceType, provider and positive canonicalId are required");
-    }
-    var matches =
+    return findIdentity(resourceType, provider, canonicalId).map(ExternalIdentity::getExternalId);
+  }
+
+  @Transactional(readOnly = true)
+  public Optional<ExternalIdentity> findIdentity(
+      ResourceType resourceType, Provider provider, Long canonicalId) {
+    validateCanonicalLookup(resourceType, provider, canonicalId);
+    List<ExternalIdentity> matches =
         identities.findAllByResourceTypeAndProviderAndCanonicalId(
             resourceType, provider, canonicalId);
     if (matches.size() > 1) {
@@ -40,7 +44,7 @@ public class ExternalIdentityService {
           "Multiple external identities found for " + resourceType + " " + provider
               + " canonical ID " + canonicalId);
     }
-    return matches.stream().findFirst().map(ExternalIdentity::getExternalId);
+    return matches.stream().findFirst();
   }
 
   public ExternalIdentity register(
@@ -67,6 +71,36 @@ public class ExternalIdentityService {
 
     return identities.save(
         new ExternalIdentity(resourceType, provider, normalizedExternalId, canonicalId));
+  }
+
+  public ExternalIdentity updateProviderSlugs(
+      ResourceType resourceType,
+      Provider provider,
+      String externalId,
+      String slug,
+      String categorySlug) {
+    if (resourceType == null || provider == null) {
+      throw new IllegalArgumentException("resourceType and provider must not be null");
+    }
+    ExternalIdentity identity =
+        identities
+            .findByResourceTypeAndProviderAndExternalId(
+                resourceType, provider, normalize(externalId))
+            .orElseThrow(
+                () ->
+                    new IllegalStateException(
+                        "External identity not found for " + resourceType + " " + provider
+                            + " external ID " + externalId));
+    identity.updateSlugs(slug, categorySlug);
+    return identity;
+  }
+
+  private static void validateCanonicalLookup(
+      ResourceType resourceType, Provider provider, Long canonicalId) {
+    if (resourceType == null || provider == null || canonicalId == null || canonicalId <= 0) {
+      throw new IllegalArgumentException(
+          "resourceType, provider and positive canonicalId are required");
+    }
   }
 
   private String normalize(String externalId) {

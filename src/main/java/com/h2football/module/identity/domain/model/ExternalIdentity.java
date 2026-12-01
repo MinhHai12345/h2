@@ -1,7 +1,6 @@
 package com.h2football.module.identity.domain.model;
 
 import com.h2football.shared.persistence.AuditableEntity;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -38,6 +37,12 @@ public class ExternalIdentity extends AuditableEntity {
   @Column(name = "canonical_id", nullable = false)
   private Long canonicalId;
 
+  @Column(name = "slug", length = 160)
+  private String slug;
+
+  @Column(name = "category_slug", length = 160)
+  private String categorySlug;
+
   protected ExternalIdentity() {}
 
   public ExternalIdentity(
@@ -66,5 +71,22 @@ public class ExternalIdentity extends AuditableEntity {
 
   public Long getCanonicalId() {
     return canonicalId;
+  }
+
+  public String getSlug() {
+    return slug;
+  }
+
+  public String getCategorySlug() {
+    return categorySlug;
+  }
+
+  public void updateSlugs(String slug, String categorySlug) {
+    if (slug != null && !slug.isBlank()) {
+      this.slug = slug.trim();
+    }
+    if (categorySlug != null && !categorySlug.isBlank()) {
+      this.categorySlug = categorySlug.trim();
+    }
   }
 }

@@ -2,6 +2,7 @@ package com.h2football.module.ingestion.api;
 
 import com.h2football.module.ingestion.application.SofaScoreDatabaseMasterDataIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreMasterDataIngestionService;
+import com.h2football.module.ingestion.application.SofaScorePageUrlService;
 import com.h2football.module.ingestion.application.SofaScoreMatchIncidentIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreMatchIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreMatchLineupIngestionService;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class SofaScoreIngestionController {
   private final SofaScoreMasterDataIngestionService masterDataIngestion;
   private final SofaScoreDatabaseMasterDataIngestionService databaseMasterDataIngestion;
+  private final SofaScorePageUrlService pageUrlService;
   private final SofaScoreSeasonMatchIngestionService seasonMatchIngestion;
   private final SofaScoreMatchIngestionService matchIngestion;
   private final SofaScoreMatchStatisticsIngestionService statisticsIngestion;
@@ -36,9 +38,11 @@ public class SofaScoreIngestionController {
       SofaScoreMatchIncidentIngestionService incidentIngestion,
       SofaScorePlayerMatchStatisticsIngestionService playerStatisticsIngestion,
       SofaScorePlayerRosterIngestionService playerRosterIngestion,
-      SofaScoreDatabaseMasterDataIngestionService databaseMasterDataIngestion) {
+      SofaScoreDatabaseMasterDataIngestionService databaseMasterDataIngestion,
+      SofaScorePageUrlService pageUrlService) {
     this.masterDataIngestion = masterDataIngestion;
     this.databaseMasterDataIngestion = databaseMasterDataIngestion;
+    this.pageUrlService = pageUrlService;
     this.seasonMatchIngestion = seasonMatchIngestion;
     this.matchIngestion = matchIngestion;
     this.statisticsIngestion = statisticsIngestion;
@@ -53,6 +57,12 @@ public class SofaScoreIngestionController {
       @RequestBody(required = false) LeagueSyncRequest request) {
     List<Long> ids = request == null ? List.of() : request.tournamentIds();
     return ResponseEntity.ok(masterDataIngestion.syncLeagues(ids));
+  }
+
+  @GetMapping("/leagues/{leagueId}/seasons/{seasonId}/page-url")
+  public ResponseEntity<SofaScorePageUrlService.PageUrl> getTournamentSeasonPageUrl(
+      @PathVariable Long leagueId, @PathVariable Long seasonId) {
+    return ResponseEntity.ok(pageUrlService.buildTournamentSeasonPageUrl(leagueId, seasonId));
   }
 
   @PostMapping("/database/teams-players/sync")
