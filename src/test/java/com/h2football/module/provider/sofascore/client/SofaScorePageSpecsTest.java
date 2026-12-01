@@ -62,8 +62,36 @@ class SofaScorePageSpecsTest {
   }
 
   @Test
+  void bindsStandingsPageToCanonicalTournamentSlugPathAndSeasonFragment() {
+    var spec =
+        SofaScorePageSpecs.standings(
+            "https://www.sofascore.com/", 17, 96668, "england", "premier-league");
+    assertThat(spec.loadPageUrl())
+        .isEqualTo(
+            "https://www.sofascore.com/football/tournament/england/premier-league/17#id:96668");
+    assertThat(
+            spec.requiredEndpoint()
+                .matches(
+                    "https://www.sofascore.com/api/v1/unique-tournament/17/season/96668/standings/total"))
+        .isTrue();
+  }
+
+  @Test
+  void rejectsMissingOrInvalidTournamentSlugs() {
+    assertThatThrownBy(
+            () -> SofaScorePageSpecs.standings("https://www.sofascore.com", 17, 96668, null, "premier-league"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("categorySlug");
+    assertThatThrownBy(
+            () -> SofaScorePageSpecs.standings("https://www.sofascore.com", 17, 96668, "england", "Premier League"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("tournamentSlug");
+  }
+
+  @Test
   void rejectsInvalidTournamentOrSeasonIdsAndNegativePage() {
-    assertThatThrownBy(() -> SofaScorePageSpecs.standings("https://www.sofascore.com", 0, 10))
+    assertThatThrownBy(
+            () -> SofaScorePageSpecs.standings("https://www.sofascore.com", 0, 10, "england", "premier-league"))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(
             () ->

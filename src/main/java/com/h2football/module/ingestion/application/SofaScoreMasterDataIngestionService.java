@@ -1,6 +1,7 @@
 package com.h2football.module.ingestion.application;
 
 import com.h2football.module.identity.application.ExternalIdentityService;
+import com.h2football.module.identity.domain.model.ExternalIdentity;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.masterdata.application.MasterDataImportApplicationService;
@@ -79,11 +80,26 @@ public class SofaScoreMasterDataIngestionService {
         List.of());
   }
 
+  @Transactional
   public TeamSyncResult syncTeams(long tournamentId, long seasonId) {
     if (tournamentId <= 0 || seasonId <= 0) {
       throw new IllegalArgumentException("IDs must be positive");
     }
-    var snapshots = provider.fetchTeams(tournamentId, seasonId);
+    ExternalIdentity leagueIdentity =
+        identities
+            .findIdentityByExternalId(
+                ResourceType.LEAGUE, PROVIDER, Long.toString(tournamentId))
+            .orElseThrow(
+                () ->
+                    new IllegalStateException(
+                        "No SofaScore tournament mapping exists for tournament " + tournamentId));
+    if (leagueIdentity.getSlug() == null || leagueIdentity.getCategorySlug() == null) {
+      throw new IllegalStateException(
+          "SofaScore league slug metadata is missing; synchronize leagues before teams");
+    }
+    var snapshots =
+        provider.fetchTeams(
+            tournamentId, seasonId, leagueIdentity.getCategorySlug(), leagueIdentity.getSlug());
     for (var snapshot : snapshots) {
       masterData.importTeam(PROVIDER, snapshot.externalId(), snapshot.name());
     }

@@ -33,6 +33,16 @@ public class ExternalIdentityService {
   }
 
   @Transactional(readOnly = true)
+  public Optional<ExternalIdentity> findIdentityByExternalId(
+      ResourceType resourceType, Provider provider, String externalId) {
+    if (resourceType == null || provider == null) {
+      throw new IllegalArgumentException("resourceType and provider must not be null");
+    }
+    return identities.findByResourceTypeAndProviderAndExternalId(
+        resourceType, provider, normalize(externalId));
+  }
+
+  @Transactional(readOnly = true)
   public Optional<ExternalIdentity> findIdentity(
       ResourceType resourceType, Provider provider, Long canonicalId) {
     validateCanonicalLookup(resourceType, provider, canonicalId);

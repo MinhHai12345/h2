@@ -8,7 +8,8 @@ import java.util.List;
 public interface SofaScoreClient {
   SofaScoreLeagueCatalogue fetchLeagueCatalogue(List<Long> selectedTournamentIds);
 
-  List<SofaScoreDtos.StandingGroup> fetchStandings(long tournamentId, long seasonId);
+  List<SofaScoreDtos.StandingGroup> fetchStandings(
+      long tournamentId, long seasonId, String categorySlug, String tournamentSlug);
 
   List<SofaScoreDtos.Event> fetchEvents(
       long tournamentId, long seasonId, SofaScoreEventWindow window, int page);

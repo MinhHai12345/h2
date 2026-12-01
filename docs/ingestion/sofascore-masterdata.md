@@ -48,9 +48,23 @@ Example response:
 }
 ```
 
+### Synchronize season standings
+
+`POST /api/v1/ingestion/sofascore/standings/sync?tournamentId=17&sofaSeasonId=96668`
+
+The SofaScore season ID is resolved to an existing canonical Season through `ExternalIdentity`. The canonical season's league mapping must match the supplied tournament ID and contain the stored SofaScore `category_slug` and `slug`. The ingestion client opens the tournament page:
+
+`https://www.sofascore.com/football/tournament/{categorySlug}/{tournamentSlug}/{tournamentId}#id:{seasonId}`
+
+It captures the `/api/v1/unique-tournament/{tournamentId}/season/{seasonId}/standings/total` response, imports participating teams through the canonical master-data import service, and atomically replaces the stored SofaScore standings for the affected season and table type.
+
+Rows persist position, matches played, wins, draws, losses, goals for, goals against, calculated goal difference, points and promotion metadata. Repeated synchronization reuses canonical teams and replaces the corresponding standings rows. Empty or invalid provider responses are rejected without deleting existing standings.
+
+The same slug-aware tournament page is used when synchronizing teams from standings. League synchronization must therefore run first so the provider slug metadata is available.
+
 ### Synchronize teams
 
-`POST /api/v1/ingestion/sofascore/teams/sync?tournamentId=17&seasonId=52186`
+`POST /api/v1/ingestion/sofascore/teams/sync?tournamentId=17&seasonId=96668`
 
 Standings are the primary team source. When no valid team can be mapped from standings, the provider traverses the `last` and `next` event windows and extracts home/away participants. Event fallback stops at the first empty page and has a 500-page safety limit per window.
 

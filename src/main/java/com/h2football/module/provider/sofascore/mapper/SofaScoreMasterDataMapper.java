@@ -58,7 +58,11 @@ public class SofaScoreMasterDataMapper {
   }
 
   public SofaScoreTeamSnapshot toTeamSnapshot(SofaScoreDtos.Team team) {
-    if (team == null || team.id() == null || team.name() == null || team.name().isBlank())
+    if (team == null
+        || team.id() == null
+        || team.id() <= 0
+        || team.name() == null
+        || team.name().isBlank())
       return null;
     return new SofaScoreTeamSnapshot(
         team.id().toString(), ProviderDataStandardizer.teamName(team.name()));

@@ -34,10 +34,27 @@ public final class SofaScoreDtos {
   public record StandingsResponse(@JsonProperty("standings") List<StandingGroup> standings) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record StandingGroup(String type, String name, List<StandingRow> rows) {}
+  public record StandingGroup(Long id, String type, String name, List<StandingRow> rows) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record StandingRow(Team team) {}
+  public record StandingRow(
+      Integer position,
+      Team team,
+      Integer matches,
+      Integer wins,
+      Integer draws,
+      Integer losses,
+      @JsonProperty("scoresFor") Integer scoresFor,
+      @JsonProperty("scoresAgainst") Integer scoresAgainst,
+      Integer points,
+      Promotion promotion) {
+    public StandingRow(Team team) {
+      this(null, team, null, null, null, null, null, null, null, null);
+    }
+  }
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record Promotion(String text, Long id) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record Team(Long id, String name, String slug, String shortName) {}
