@@ -16,6 +16,33 @@ class ExternalIdentityServiceTest {
   private final ExternalIdentityService service = new ExternalIdentityService(repository);
 
   @Test
+  void resolvesProviderExternalIdFromCanonicalId() {
+    when(repository.findAllByResourceTypeAndProviderAndCanonicalId(
+            ResourceType.SEASON, Provider.SOFASCORE, 42L))
+        .thenReturn(
+            java.util.List.of(
+                new ExternalIdentity(ResourceType.SEASON, Provider.SOFASCORE, "52186", 42L)));
+
+    assertThat(service.findExternalId(ResourceType.SEASON, Provider.SOFASCORE, 42L))
+        .contains("52186");
+  }
+
+  @Test
+  void rejectsAmbiguousProviderExternalIdsForCanonicalId() {
+    when(repository.findAllByResourceTypeAndProviderAndCanonicalId(
+            ResourceType.TEAM, Provider.SOFASCORE, 42L))
+        .thenReturn(
+            java.util.List.of(
+                new ExternalIdentity(ResourceType.TEAM, Provider.SOFASCORE, "100", 42L),
+                new ExternalIdentity(ResourceType.TEAM, Provider.SOFASCORE, "101", 42L)));
+
+    assertThatThrownBy(
+            () -> service.findExternalId(ResourceType.TEAM, Provider.SOFASCORE, 42L))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("Multiple external identities");
+  }
+
+  @Test
   void registersAndReusesSameProviderMapping() {
     ExternalIdentity existing =
         new ExternalIdentity(ResourceType.TEAM, Provider.SOFASCORE, "42", 200L);
