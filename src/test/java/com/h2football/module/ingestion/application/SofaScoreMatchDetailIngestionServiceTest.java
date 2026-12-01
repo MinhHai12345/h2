@@ -27,7 +27,7 @@ class SofaScoreMatchDetailIngestionServiceTest {
     incidents = mock(SofaScoreMatchIncidentIngestionService.class);
     playerStatistics = mock(SofaScorePlayerMatchStatisticsIngestionService.class);
     properties = new SofaScoreIngestionJobProperties();
-    properties.getMatchDetails().setEnabled(true);
+    properties.getMatchDetails().setEnabled(false);
     properties.getMatchDetails().setRetryAttempts(2);
     properties.getMatchDetails().setRetryDelayMillis(0);
     service =
@@ -109,12 +109,19 @@ class SofaScoreMatchDetailIngestionServiceTest {
   }
 
   @Test
-  void shouldSkipWhenDetailsAreDisabled() {
+  void shouldProcessDetailsWhenRecurringJobsAreDisabled() {
     properties.getMatchDetails().setEnabled(false);
 
     var result = service.sync(Set.of(100L));
 
-    assertThat(result.matchesProcessed()).isZero();
-    verify(statistics, never()).sync(100L);
+    assertThat(result.matchesProcessed()).isEqualTo(1);
+    assertThat(result.statisticsSucceeded()).isEqualTo(1);
+    assertThat(result.lineupsSucceeded()).isEqualTo(1);
+    assertThat(result.incidentsSucceeded()).isEqualTo(1);
+    assertThat(result.playerStatisticsSucceeded()).isEqualTo(1);
+    verify(statistics).sync(100L);
+    verify(lineups).sync(100L);
+    verify(incidents).sync(100L);
+    verify(playerStatistics).sync(100L);
   }
 }

@@ -41,7 +41,8 @@ public class SofaScoreMatchDetailIngestionService {
   }
 
   public DetailSyncResult sync(Set<Long> eventIds) {
-    if (!properties.getMatchDetails().isEnabled() || eventIds == null || eventIds.isEmpty()) {
+    // Manual API ingestion must not depend on whether recurring Quartz jobs are enabled.
+    if (eventIds == null || eventIds.isEmpty()) {
       return DetailSyncResult.empty();
     }
 
