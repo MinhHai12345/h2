@@ -7,6 +7,7 @@ The SofaScore ingestion flow supports:
 - Importing leagues and seasons through canonical master-data services.
 - Discovering teams from tournament-season standings.
 - Falling back to tournament-season event participants when standings are unavailable.
+- Importing season standings (position, played, won, drawn, lost, goals for/against, goal difference, points and promotion metadata).
 - Storing provider-to-canonical identities so repeated imports reuse the same canonical records.
 
 Country metadata in SofaScore responses is ignored while Country is outside the canonical domain model. The configured catalogue region remains a provider endpoint parameter, not a canonical Country entity.
@@ -33,9 +34,19 @@ Omit the body or send an empty list to use the complete regional catalogue. The 
 
 ### Synchronize teams
 
-`POST /api/v1/ingestion/sofascore/teams/sync?tournamentId=17&seasonId=52186`
+`POST /api/v1/ingestion/sofascore/teams/sync?tournamentId=17&seasonId=96668`
 
 Standings are the primary team source. When no valid team can be mapped from standings, the provider traverses the `last` and `next` event windows and extracts home/away participants. Event fallback stops at the first empty page and has a 500-page safety limit per window.
+
+### Synchronize season standings
+
+`POST /api/v1/ingestion/sofascore/standings/sync?tournamentId=17&sofaSeasonId=96668`
+
+The SofaScore season ID is resolved to an existing canonical Season through `ExternalIdentity`. The canonical season's league mapping must match the supplied tournament ID. The endpoint loads the page's `standings/total` response, imports participating teams through the canonical master-data import service, and atomically replaces the stored SofaScore standings for the affected season and table type.
+
+Rows persist their position, matches played, wins, draws, losses, goals for, goals against, calculated goal difference, points and promotion metadata. The unique key is season + team + provider + table type + group name, so a repeated synchronization does not create duplicate rows. Empty provider responses are rejected without deleting existing standings.
+
+For the supplied Premier League page, use tournament ID `17` and SofaScore season ID `96668`.
 
 ### Synchronize teams and players using database league/season records
 
@@ -78,10 +89,11 @@ The REST endpoints are the recommended execution path while ingestion is being v
 
 ## Idempotency
 
-Canonical records are reused by their natural key when possible. A unique `external_identities` row links the provider resource ID to its canonical ID. Re-running imports therefore reuses existing mappings rather than creating duplicate canonical records.
+Canonical records are reused by their natural key when possible. A unique `external_identities` row links the provider resource ID to its canonical ID. Re-running imports therefore reuses existing mappings rather than creating duplicate canonical records. Standings are replaced per season/provider/table type in one transaction.
 
 ## Current limitations
 
+- The standings endpoint currently imports the `total` table; home and away splits are not yet synchronized.
 - Team fallback is used only when standings yield no valid teams; partial standings remain the primary source.
 - Season start/end dates are not fabricated from SofaScore season labels. The canonical season must already exist.
 - Event traversal is bounded to 500 pages per window.
