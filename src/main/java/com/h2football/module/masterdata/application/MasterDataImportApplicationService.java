@@ -4,30 +4,37 @@ import com.h2football.module.identity.application.ExternalIdentityService;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.masterdata.domain.model.League;
-import com.h2football.module.masterdata.domain.model.Team;
 import com.h2football.module.masterdata.domain.model.Season;
+import com.h2football.module.masterdata.domain.model.Team;
 import com.h2football.module.masterdata.domain.repository.LeagueRepository;
-import com.h2football.module.masterdata.domain.repository.TeamRepository;
 import com.h2football.module.masterdata.domain.repository.SeasonRepository;
+import com.h2football.module.masterdata.domain.repository.TeamRepository;
+import com.h2football.module.provider.standardization.ProviderDataStandardizer;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import com.h2football.module.provider.standardization.ProviderDataStandardizer;
-import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
 public class MasterDataImportApplicationService {
-  private static final Pattern SEASON_RANGE = Pattern.compile("(20\\\\d{2})\\\\s*[/\\\\-]\\\\s*(20\\\\d{2}|\\\\d{2})");
+  private static final Pattern SEASON_RANGE =
+      Pattern.compile("(?<!\\d)(\\d{2}|\\d{4})\\s*[/\\-]\\s*(\\d{2}|\\d{4})(?!\\d)");
+  private static final Pattern SEASON_YEAR = Pattern.compile("(?<!\\d)(\\d{2}|\\d{4})(?!\\d)");
+
   private final LeagueRepository leagues;
   private final TeamRepository teams;
   private final SeasonRepository seasons;
   private final ExternalIdentityService identities;
 
   public MasterDataImportApplicationService(
-      LeagueRepository leagues, TeamRepository teams, SeasonRepository seasons, ExternalIdentityService identities) {
+      LeagueRepository leagues,
+      TeamRepository teams,
+      SeasonRepository seasons,
+      ExternalIdentityService identities) {
     this.leagues = leagues;
     this.teams = teams;
     this.seasons = seasons;
@@ -36,68 +43,146 @@ public class MasterDataImportApplicationService {
 
   public League importLeague(Provider provider, String externalId, String code, String name) {
     String sourceId = normalize(externalId, "externalId");
-    String normalizedCode = normalize(code, "code").toUpperCase();
+    String normalizedCode = normalize(code, "code").toUpperCase(Locale.ROOT);
     String leagueName = ProviderDataStandardizer.leagueName(normalize(name, "name"));
-    Long canonicalId = identities.findCanonicalId(ResourceType.LEAGUE, provider, sourceId).orElse(null);
+    Long canonicalId =
+        identities.findCanonicalId(ResourceType.LEAGUE, provider, sourceId).orElse(null);
     if (canonicalId != null) {
-      return leagues.findById(canonicalId).orElseThrow(
-          () -> new IllegalStateException("League identity references missing canonical ID " + canonicalId));
+      return leagues
+          .findById(canonicalId)
+          .orElseThrow(
+              () ->
+                  new IllegalStateException(
+                      "League identity references missing canonical ID " + canonicalId));
     }
 
-    List<League> candidates = leagues.findAll().stream()
-        .filter(item -> ProviderDataStandardizer.leagueMatchKey(item.getName())
-            .equals(ProviderDataStandardizer.leagueMatchKey(leagueName)))
-        .toList();
+    List<League> candidates =
+        leagues.findAll().stream()
+            .filter(
+                item ->
+                    ProviderDataStandardizer.leagueMatchKey(item.getName())
+                        .equals(ProviderDataStandardizer.leagueMatchKey(leagueName)))
+            .toList();
     if (candidates.size() > 1) {
-      throw new IllegalStateException("Ambiguous canonical league identity for provider " + provider + ": " + leagueName);
+      throw new IllegalStateException(
+          "Ambiguous canonical league identity for provider " + provider + ": " + leagueName);
     }
     League league;
     if (candidates.size() == 1) {
       league = candidates.get(0);
     } else {
       League existingByCode = leagues.findByCode(normalizedCode).orElse(null);
-      league = existingByCode != null ? existingByCode
-          : leagues.save(new League(normalizedCode, leagueName));
+      league =
+          existingByCode != null
+              ? existingByCode
+              : leagues.save(new League(normalizedCode, leagueName));
     }
     identities.register(ResourceType.LEAGUE, provider, sourceId, league.getId());
     return league;
   }
 
-  public Season importSeason(Provider provider, League league, String externalId, String seasonCode, String displayName) {
+  public Season importSeason(
+      Provider provider, League league, String externalId, String seasonCode, String displayName) {
     String sourceId = normalize(externalId, "externalId");
     Long canonicalId = identities.findCanonicalId(ResourceType.SEASON, provider, sourceId).orElse(null);
-    if (canonicalId != null) return seasons.findById(canonicalId).orElseThrow(
-        () -> new IllegalStateException("Season identity references missing canonical ID " + canonicalId));
+    if (canonicalId != null) {
+      return seasons
+          .findById(canonicalId)
+          .orElseThrow(
+              () ->
+                  new IllegalStateException(
+                      "Season identity references missing canonical ID " + canonicalId));
+    }
+
     String label = displayName == null ? "" : displayName.trim();
-    Matcher matcher = SEASON_RANGE.matcher(label);
-    String code;
-    if (matcher.find()) {
-      String end = matcher.group(2);
-      if (end.length() == 2) end = "20" + end;
-      code = matcher.group(1) + "/" + end;
-    } else if (seasonCode != null && seasonCode.matches("20\\d{2}")) code = seasonCode;
-    else if (label.matches("20\\d{2}")) code = label;
-    else throw new IllegalArgumentException("Cannot derive season code from label: " + label);
-    List<Season> matches = seasons.findAllByLeagueIdOrderByStartDateDesc(league.getId()).stream()
-        .filter(s -> s.getSeasonCode().equals(code)).toList();
-    if (matches.size() > 1) throw new IllegalStateException("Ambiguous canonical season code " + code);
+    String code = deriveSeasonCode(seasonCode, label);
+    List<Season> matches =
+        seasons.findAllByLeagueIdOrderByStartDateDesc(league.getId()).stream()
+            .filter(season -> season.getSeasonCode().equals(code))
+            .toList();
+    if (matches.size() > 1) {
+      throw new IllegalStateException("Ambiguous canonical season code " + code);
+    }
     if (!matches.isEmpty()) {
       Season existing = matches.get(0);
       identities.register(ResourceType.SEASON, provider, sourceId, existing.getId());
       return existing;
     }
-    LocalDate start, end;
+
+    LocalDate start;
+    LocalDate end;
     Matcher range = SEASON_RANGE.matcher(code);
     if (range.matches()) {
-      int first = Integer.parseInt(range.group(1)), last = Integer.parseInt(range.group(2));
-      if (last < first || last - first > 1) throw new IllegalArgumentException("Invalid season year range: " + code);
-      start = LocalDate.of(first, 7, 1); end = LocalDate.of(last, 6, 30);
+      int first = Integer.parseInt(range.group(1));
+      int last = Integer.parseInt(range.group(2));
+      start = LocalDate.of(first, 7, 1);
+      end = LocalDate.of(last, 6, 30);
     } else {
-      int year = Integer.parseInt(code); start = LocalDate.of(year, 1, 1); end = LocalDate.of(year, 12, 31);
+      int year = Integer.parseInt(code);
+      start = LocalDate.of(year, 1, 1);
+      end = LocalDate.of(year, 12, 31);
     }
-    Season created = seasons.save(new Season(league, code, label.isBlank() ? code : label, start, end));
+
+    Season created =
+        seasons.save(new Season(league, code, label.isBlank() ? code : label, start, end));
     identities.register(ResourceType.SEASON, provider, sourceId, created.getId());
     return created;
+  }
+
+  private static String deriveSeasonCode(String seasonCode, String label) {
+    String rangeCode = normalizeSeasonRange(label);
+    if (rangeCode == null) {
+      rangeCode = normalizeSeasonRange(seasonCode);
+    }
+    if (rangeCode != null) {
+      return rangeCode;
+    }
+
+    Integer year = parseSingleYear(seasonCode);
+    if (year == null) {
+      Matcher matcher = SEASON_YEAR.matcher(label);
+      if (matcher.find()) {
+        year = parseYear(matcher.group(1));
+      }
+    }
+    if (year != null) {
+      return String.valueOf(year);
+    }
+
+    throw new IllegalArgumentException("Cannot derive season code from label: " + label);
+  }
+
+  private static String normalizeSeasonRange(String value) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    Matcher matcher = SEASON_RANGE.matcher(value);
+    if (!matcher.find()) {
+      return null;
+    }
+
+    int startYear = parseYear(matcher.group(1));
+    int endYear = parseYear(matcher.group(2));
+    if (endYear < startYear || endYear - startYear > 1) {
+      throw new IllegalArgumentException(
+          "Invalid season year range: " + matcher.group(1) + "/" + matcher.group(2));
+    }
+    return String.format(Locale.ROOT, "%04d/%04d", startYear, endYear);
+  }
+
+  private static Integer parseSingleYear(String value) {
+    if (value == null || !value.trim().matches("\\d{2}|\\d{4}")) {
+      return null;
+    }
+    return parseYear(value.trim());
+  }
+
+  private static int parseYear(String value) {
+    if (value.length() == 4) {
+      return Integer.parseInt(value);
+    }
+    int shortYear = Integer.parseInt(value);
+    return shortYear <= 49 ? 2000 + shortYear : 1900 + shortYear;
   }
 
   public Team importTeam(Provider provider, String externalId, String name) {
@@ -105,16 +190,24 @@ public class MasterDataImportApplicationService {
     String teamName = ProviderDataStandardizer.teamName(normalize(name, "name"));
     Long canonicalId = identities.findCanonicalId(ResourceType.TEAM, provider, sourceId).orElse(null);
     if (canonicalId != null) {
-      return teams.findById(canonicalId).orElseThrow(
-          () -> new IllegalStateException("Team identity references missing canonical ID " + canonicalId));
+      return teams
+          .findById(canonicalId)
+          .orElseThrow(
+              () ->
+                  new IllegalStateException(
+                      "Team identity references missing canonical ID " + canonicalId));
     }
 
-    List<Team> candidates = teams.findAll().stream()
-        .filter(item -> ProviderDataStandardizer.teamMatchKey(item.getName())
-            .equals(ProviderDataStandardizer.teamMatchKey(teamName)))
-        .toList();
+    List<Team> candidates =
+        teams.findAll().stream()
+            .filter(
+                item ->
+                    ProviderDataStandardizer.teamMatchKey(item.getName())
+                        .equals(ProviderDataStandardizer.teamMatchKey(teamName)))
+            .toList();
     if (candidates.size() > 1) {
-      throw new IllegalStateException("Ambiguous canonical team identity for provider " + provider + ": " + teamName);
+      throw new IllegalStateException(
+          "Ambiguous canonical team identity for provider " + provider + ": " + teamName);
     }
     Team team = candidates.size() == 1 ? candidates.get(0) : teams.save(new Team(teamName));
     identities.register(ResourceType.TEAM, provider, sourceId, team.getId());
@@ -122,7 +215,9 @@ public class MasterDataImportApplicationService {
   }
 
   private String normalize(String value, String field) {
-    if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " must not be blank");
+    if (value == null || value.isBlank()) {
+      throw new IllegalArgumentException(field + " must not be blank");
+    }
     return value.trim();
   }
 }
