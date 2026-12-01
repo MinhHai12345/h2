@@ -9,6 +9,7 @@ import com.h2football.module.ingestion.application.SofaScoreMatchStatisticsInges
 import com.h2football.module.ingestion.application.SofaScorePlayerMatchStatisticsIngestionService;
 import com.h2football.module.ingestion.application.SofaScorePlayerRosterIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreSeasonMatchIngestionService;
+import com.h2football.module.ingestion.application.SofaScoreStandingsIngestionService;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class SofaScoreIngestionController {
   private final SofaScoreMasterDataIngestionService masterDataIngestion;
   private final SofaScoreDatabaseMasterDataIngestionService databaseMasterDataIngestion;
+  private final SofaScoreStandingsIngestionService standingsIngestion;
   private final SofaScoreSeasonMatchIngestionService seasonMatchIngestion;
   private final SofaScoreMatchIngestionService matchIngestion;
   private final SofaScoreMatchStatisticsIngestionService statisticsIngestion;
@@ -36,9 +38,11 @@ public class SofaScoreIngestionController {
       SofaScoreMatchIncidentIngestionService incidentIngestion,
       SofaScorePlayerMatchStatisticsIngestionService playerStatisticsIngestion,
       SofaScorePlayerRosterIngestionService playerRosterIngestion,
-      SofaScoreDatabaseMasterDataIngestionService databaseMasterDataIngestion) {
+      SofaScoreDatabaseMasterDataIngestionService databaseMasterDataIngestion,
+      SofaScoreStandingsIngestionService standingsIngestion) {
     this.masterDataIngestion = masterDataIngestion;
     this.databaseMasterDataIngestion = databaseMasterDataIngestion;
+    this.standingsIngestion = standingsIngestion;
     this.seasonMatchIngestion = seasonMatchIngestion;
     this.matchIngestion = matchIngestion;
     this.statisticsIngestion = statisticsIngestion;
@@ -65,6 +69,13 @@ public class SofaScoreIngestionController {
       @RequestParam long tournamentId,
       @RequestParam long seasonId) {
     return ResponseEntity.ok(masterDataIngestion.syncTeams(tournamentId, seasonId));
+  }
+
+  @PostMapping("/standings/sync")
+  public ResponseEntity<?> syncStandings(
+      @RequestParam long tournamentId,
+      @RequestParam long sofaSeasonId) {
+    return ResponseEntity.ok(standingsIngestion.sync(tournamentId, sofaSeasonId));
   }
 
   @PostMapping("/seasons/matches/sync")
