@@ -56,7 +56,6 @@ public class SofaScoreMasterDataIngestionService {
    * catalogue. League and season identities are imported first so this also works on a fresh
    * master-data catalogue.
    */
-  @Transactional
   public CurrentSeasonTeamSyncResult syncCurrentSeasonTeams() {
     List<SofaScoreLeagueSnapshot> leagues = provider.fetchLeagues(List.of());
     List<LeagueTeamSyncResult> results = new ArrayList<>();
