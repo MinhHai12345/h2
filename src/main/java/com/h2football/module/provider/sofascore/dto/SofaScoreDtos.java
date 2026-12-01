@@ -14,7 +14,14 @@ public final class SofaScoreDtos {
       @JsonProperty("uniqueTournaments") List<Tournament> uniqueTournaments) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Tournament(Long id, String name, String slug) {}
+  public record Tournament(Long id, String name, String slug, Category category) {
+    public Tournament(Long id, String name, String slug) {
+      this(id, name, slug, null);
+    }
+  }
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record Category(String slug) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record SeasonsResponse(@JsonProperty("seasons") List<Season> seasons) {}
