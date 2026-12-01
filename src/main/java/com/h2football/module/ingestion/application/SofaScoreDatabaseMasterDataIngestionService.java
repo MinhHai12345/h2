@@ -12,9 +12,9 @@ import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.time.LocalDate;
 import java.util.Set;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class SofaScoreDatabaseMasterDataIngestionService {
@@ -39,16 +39,23 @@ public class SofaScoreDatabaseMasterDataIngestionService {
     this.playerRosters = playerRosters;
   }
 
-  @Transactional
   public DatabaseMasterDataSyncResult sync() {
     List<Season> storedSeasons = seasons.findAll();
+    LocalDate today = LocalDate.now();
+    List<Season> currentSeasons =
+        storedSeasons.stream()
+            .filter(
+                season ->
+                    !season.getStartDate().isAfter(today)
+                        && !season.getEndDate().isBefore(today))
+            .toList();
     List<SeasonTeamSyncResult> seasonResults = new ArrayList<>();
     List<String> warnings = new ArrayList<>();
     Set<Long> uniqueSofaScoreTeamIds = new LinkedHashSet<>();
     int skippedSeasons = 0;
     int discoveredTeams = 0;
 
-    for (Season season : storedSeasons) {
+    for (Season season : currentSeasons) {
       Long leagueId = season.getLeague().getId();
       var tournamentExternalId =
           identities.findExternalId(ResourceType.LEAGUE, PROVIDER, leagueId);
@@ -114,6 +121,7 @@ public class SofaScoreDatabaseMasterDataIngestionService {
 
     return new DatabaseMasterDataSyncResult(
         storedSeasons.size(),
+        currentSeasons.size(),
         seasonResults.size(),
         skippedSeasons,
         discoveredTeams,
@@ -149,6 +157,7 @@ public class SofaScoreDatabaseMasterDataIngestionService {
 
   public record DatabaseMasterDataSyncResult(
       int databaseSeasons,
+      int currentSeasons,
       int synchronizedSeasons,
       int skippedSeasons,
       int discoveredTeamRecords,

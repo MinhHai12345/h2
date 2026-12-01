@@ -13,6 +13,7 @@ import com.h2football.module.masterdata.domain.repository.SeasonRepository;
 import com.h2football.module.provider.sofascore.SofaScoreMasterDataProvider;
 import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
 import java.util.List;
+import java.time.LocalDate;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +34,10 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     League league = mock(League.class);
     Season season = mock(Season.class);
     when(season.getId()).thenReturn(501L);
+    when(season.getStartDate()).thenReturn(LocalDate.now().minusDays(5));
+    when(season.getEndDate()).thenReturn(LocalDate.now().plusDays(5));
+    when(season.getStartDate()).thenReturn(LocalDate.now().minusDays(5));
+    when(season.getEndDate()).thenReturn(LocalDate.now().plusDays(5));
     when(season.getLeague()).thenReturn(league);
     when(league.getId()).thenReturn(10L);
     when(seasons.findAll()).thenReturn(List.of(season));
@@ -55,6 +60,7 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     var result = service.sync();
 
     assertThat(result.databaseSeasons()).isEqualTo(1);
+    assertThat(result.currentSeasons()).isEqualTo(1);
     assertThat(result.synchronizedSeasons()).isEqualTo(1);
     assertThat(result.skippedSeasons()).isZero();
     assertThat(result.discoveredTeamRecords()).isEqualTo(2);
@@ -76,8 +82,12 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     Season second = mock(Season.class);
     when(league.getId()).thenReturn(10L);
     when(first.getId()).thenReturn(501L);
+    when(first.getStartDate()).thenReturn(LocalDate.now().minusDays(5));
+    when(first.getEndDate()).thenReturn(LocalDate.now().plusDays(5));
     when(first.getLeague()).thenReturn(league);
     when(second.getId()).thenReturn(502L);
+    when(second.getStartDate()).thenReturn(LocalDate.now().minusDays(5));
+    when(second.getEndDate()).thenReturn(LocalDate.now().plusDays(5));
     when(second.getLeague()).thenReturn(league);
     when(seasons.findAll()).thenReturn(List.of(first, second));
     when(identities.findExternalId(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
