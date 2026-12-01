@@ -12,6 +12,7 @@ public class SofaScoreIngestionJobProperties {
   private boolean runOnStartup;
   private List<Season> seasons = new ArrayList<>();
   private final LeagueCatalogue leagueCatalogue = new LeagueCatalogue();
+  private final Teams teams = new Teams();
   private final MatchDetails matchDetails = new MatchDetails();
 
   public boolean isEnabled() {
@@ -48,6 +49,10 @@ public class SofaScoreIngestionJobProperties {
 
   public LeagueCatalogue getLeagueCatalogue() {
     return leagueCatalogue;
+  }
+
+  public Teams getTeams() {
+    return teams;
   }
 
   public MatchDetails getMatchDetails() {
@@ -91,6 +96,37 @@ public class SofaScoreIngestionJobProperties {
     public void setTournamentIds(List<Long> tournamentIds) {
       this.tournamentIds =
           tournamentIds == null ? new ArrayList<>() : new ArrayList<>(tournamentIds);
+    }
+  }
+
+  /** Independent recurring team catalogue synchronization for configured canonical seasons. */
+  public static class Teams {
+    private boolean enabled;
+    private String cron = "0 30 2 * * ?";
+    private boolean runOnStartup;
+
+    public boolean isEnabled() {
+      return enabled;
+    }
+
+    public void setEnabled(boolean enabled) {
+      this.enabled = enabled;
+    }
+
+    public String getCron() {
+      return cron;
+    }
+
+    public void setCron(String cron) {
+      this.cron = cron;
+    }
+
+    public boolean isRunOnStartup() {
+      return runOnStartup;
+    }
+
+    public void setRunOnStartup(boolean runOnStartup) {
+      this.runOnStartup = runOnStartup;
     }
   }
 

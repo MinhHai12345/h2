@@ -3,6 +3,7 @@ package com.h2football.infrastructure.scheduling;
 import com.h2football.module.ingestion.scheduling.SofaScoreIngestionJobProperties;
 import com.h2football.module.ingestion.scheduling.SofaScoreLeagueCatalogueSyncJob;
 import com.h2football.module.ingestion.scheduling.SofaScoreSeasonMatchSyncJob;
+import com.h2football.module.ingestion.scheduling.SofaScoreTeamSyncJob;
 import com.h2football.module.operations.application.CronJobApplicationService;
 import com.h2football.module.operations.domain.model.CronJob;
 import com.h2football.module.operations.domain.model.CronJobStatus;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Component;
 public class SofaScoreQuartzJobInitializer implements ApplicationRunner {
   private static final Logger log = LoggerFactory.getLogger(SofaScoreQuartzJobInitializer.class);
   private static final String LEAGUE_GROUP = "sofascore-masterdata";
+  private static final String TEAM_GROUP = "sofascore-teams";
   private static final String SEASON_GROUP = "sofascore-ingestion";
 
   private final SofaScoreIngestionJobProperties properties;
@@ -36,6 +38,7 @@ public class SofaScoreQuartzJobInitializer implements ApplicationRunner {
   @Override
   public void run(ApplicationArguments args) {
     reconcileLeagueCatalogueJob();
+    reconcileTeamJobs();
     reconcileSeasonJobs();
   }
 
@@ -68,6 +71,45 @@ public class SofaScoreQuartzJobInitializer implements ApplicationRunner {
       cronJobs.triggerNow(job.getId(), Map.of());
       log.info("Triggered initial SofaScore league catalogue synchronization");
     }
+  }
+
+  private void reconcileTeamJobs() {
+    SofaScoreIngestionJobProperties.Teams teamProperties = properties.getTeams();
+    if (!teamProperties.isEnabled()) {
+      cronJobs.pauseGroup(TEAM_GROUP);
+      log.info("SofaScore team synchronization is disabled; existing jobs were paused");
+      return;
+    }
+    if (properties.getSeasons().isEmpty()) {
+      cronJobs.pauseGroup(TEAM_GROUP);
+      log.warn(
+          "SofaScore team synchronization has no configured seasons; existing jobs were paused");
+      return;
+    }
+
+    Set<String> activeJobNames = new LinkedHashSet<>();
+    for (SofaScoreIngestionJobProperties.Season season : properties.getSeasons()) {
+      validate(season);
+      String name = "teams-" + season.getTournamentId() + "-" + season.getSofaSeasonId();
+      activeJobNames.add(name);
+      JobDataMap data = new JobDataMap();
+      data.put(SofaScoreTeamSyncJob.TOURNAMENT_ID, season.getTournamentId());
+      data.put(SofaScoreTeamSyncJob.SOFA_SEASON_ID, season.getSofaSeasonId());
+      var job =
+          cronJobs.registerOrUpdate(
+              name,
+              TEAM_GROUP,
+              SofaScoreTeamSyncJob.class.getName(),
+              teamProperties.getCron(),
+              "Synchronize SofaScore teams for configured season",
+              data);
+      job = resumeIfPaused(job);
+      if (teamProperties.isRunOnStartup()) {
+        cronJobs.triggerNow(job.getId(), Map.of());
+        log.info("Triggered initial SofaScore team synchronization for {}", name);
+      }
+    }
+    cronJobs.deleteGroupExcept(TEAM_GROUP, activeJobNames);
   }
 
   private void reconcileSeasonJobs() {
