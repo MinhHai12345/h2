@@ -36,8 +36,6 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     when(season.getId()).thenReturn(501L);
     when(season.getStartDate()).thenReturn(LocalDate.now().minusDays(5));
     when(season.getEndDate()).thenReturn(LocalDate.now().plusDays(5));
-    when(season.getStartDate()).thenReturn(LocalDate.now().minusDays(5));
-    when(season.getEndDate()).thenReturn(LocalDate.now().plusDays(5));
     when(season.getLeague()).thenReturn(league);
     when(league.getId()).thenReturn(10L);
     when(seasons.findAll()).thenReturn(List.of(season));
@@ -114,6 +112,8 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     Season season = mock(Season.class);
     League league = mock(League.class);
     when(season.getId()).thenReturn(501L);
+    when(season.getStartDate()).thenReturn(LocalDate.now().minusDays(5));
+    when(season.getEndDate()).thenReturn(LocalDate.now().plusDays(5));
     when(season.getLeague()).thenReturn(league);
     when(league.getId()).thenReturn(10L);
     when(seasons.findAll()).thenReturn(List.of(season));
