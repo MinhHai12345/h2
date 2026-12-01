@@ -37,18 +37,15 @@ Omit the body or send an empty list to use the complete regional catalogue. The 
 
 Standings are the primary team source. When no valid team can be mapped from standings, the provider traverses the `last` and `next` event windows and extracts home/away participants. Event fallback stops at the first empty page and has a 500-page safety limit per window.
 
-### Synchronize teams for the current season of every league
+### Synchronize teams and players using database league/season records
 
-`POST /api/v1/ingestion/sofascore/teams/current-seasons/sync`
+`POST /api/v1/ingestion/sofascore/database/teams-players/sync`
 
-The operation reads the complete configured regional tournament catalogue, selects the season marked
-as current by SofaScore for each league, imports the league and season identities, then discovers and
-imports its teams. Standings are used first, with the existing event-participant fallback for
-competitions without standings.
+The database is the source of truth for the leagues and seasons to process. The operation loads existing seasons (including their league), resolves the SofaScore tournament and season IDs through the existing provider-scoped external identity mappings, and calls the SofaScore standings endpoint for each mapped tournament-season pair. It does not fetch the league catalogue or create league or season records.
 
-The response contains league-level team counts and warnings. A league is skipped when SofaScore
-does not identify exactly one current season or when that league's synchronization fails. The
-operation is idempotent through the existing provider-scoped external identity mappings.
+Discovered teams are imported through the canonical master-data import service. After all seasons have been processed, each unique mapped SofaScore team ID is used once to fetch its team roster; player profiles are upserted using their SofaScore identities. A season without either required SofaScore mapping is skipped and reported in warnings. Team roster endpoints return the provider's available/current roster and are not season-specific.
+
+The response includes per-season team counts, unique teams processed, roster requests, imported player profile counts, and warnings.
 
 ### Synchronize a team's player roster
 

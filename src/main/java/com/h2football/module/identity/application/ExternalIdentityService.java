@@ -25,6 +25,24 @@ public class ExternalIdentityService {
         .map(ExternalIdentity::getCanonicalId);
   }
 
+  @Transactional(readOnly = true)
+  public Optional<String> findExternalId(
+      ResourceType resourceType, Provider provider, Long canonicalId) {
+    if (resourceType == null || provider == null || canonicalId == null || canonicalId <= 0) {
+      throw new IllegalArgumentException(
+          "resourceType, provider and positive canonicalId are required");
+    }
+    var matches =
+        identities.findAllByResourceTypeAndProviderAndCanonicalId(
+            resourceType, provider, canonicalId);
+    if (matches.size() > 1) {
+      throw new IllegalStateException(
+          "Multiple external identities found for " + resourceType + " " + provider
+              + " canonical ID " + canonicalId);
+    }
+    return matches.stream().findFirst().map(ExternalIdentity::getExternalId);
+  }
+
   public ExternalIdentity register(
       ResourceType resourceType, Provider provider, String externalId, Long canonicalId) {
     if (resourceType == null || provider == null) {

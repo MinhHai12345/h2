@@ -1,5 +1,6 @@
 package com.h2football.module.ingestion.api;
 
+import com.h2football.module.ingestion.application.SofaScoreDatabaseMasterDataIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreMasterDataIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreMatchIncidentIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreMatchIngestionService;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/ingestion/sofascore")
 public class SofaScoreIngestionController {
   private final SofaScoreMasterDataIngestionService masterDataIngestion;
+  private final SofaScoreDatabaseMasterDataIngestionService databaseMasterDataIngestion;
   private final SofaScoreSeasonMatchIngestionService seasonMatchIngestion;
   private final SofaScoreMatchIngestionService matchIngestion;
   private final SofaScoreMatchStatisticsIngestionService statisticsIngestion;
@@ -33,8 +35,10 @@ public class SofaScoreIngestionController {
       SofaScoreMatchLineupIngestionService lineupIngestion,
       SofaScoreMatchIncidentIngestionService incidentIngestion,
       SofaScorePlayerMatchStatisticsIngestionService playerStatisticsIngestion,
-      SofaScorePlayerRosterIngestionService playerRosterIngestion) {
+      SofaScorePlayerRosterIngestionService playerRosterIngestion,
+      SofaScoreDatabaseMasterDataIngestionService databaseMasterDataIngestion) {
     this.masterDataIngestion = masterDataIngestion;
+    this.databaseMasterDataIngestion = databaseMasterDataIngestion;
     this.seasonMatchIngestion = seasonMatchIngestion;
     this.matchIngestion = matchIngestion;
     this.statisticsIngestion = statisticsIngestion;
@@ -51,9 +55,9 @@ public class SofaScoreIngestionController {
     return ResponseEntity.ok(masterDataIngestion.syncLeagues(ids));
   }
 
-  @PostMapping("/teams/current-seasons/sync")
-  public ResponseEntity<?> syncCurrentSeasonTeams() {
-    return ResponseEntity.ok(masterDataIngestion.syncCurrentSeasonTeams());
+  @PostMapping("/database/teams-players/sync")
+  public ResponseEntity<?> syncTeamsAndPlayersFromDatabase() {
+    return ResponseEntity.ok(databaseMasterDataIngestion.sync());
   }
 
   @PostMapping("/teams/sync")
@@ -84,20 +88,17 @@ public class SofaScoreIngestionController {
   }
 
   @PostMapping("/matches/statistics/sync")
-  public ResponseEntity<?> syncMatchStatistics(
-      @RequestParam long eventId) {
+  public ResponseEntity<?> syncMatchStatistics(@RequestParam long eventId) {
     return ResponseEntity.ok(statisticsIngestion.sync(eventId));
   }
 
   @PostMapping("/matches/lineups/sync")
-  public ResponseEntity<?> syncMatchLineups(
-      @RequestParam long eventId) {
+  public ResponseEntity<?> syncMatchLineups(@RequestParam long eventId) {
     return ResponseEntity.ok(lineupIngestion.sync(eventId));
   }
 
   @PostMapping("/matches/incidents/sync")
-  public ResponseEntity<?> syncMatchIncidents(
-      @RequestParam long eventId) {
+  public ResponseEntity<?> syncMatchIncidents(@RequestParam long eventId) {
     return ResponseEntity.ok(incidentIngestion.sync(eventId));
   }
 
@@ -107,8 +108,7 @@ public class SofaScoreIngestionController {
   }
 
   @PostMapping("/matches/player-statistics/sync")
-  public ResponseEntity<?> syncPlayerMatchStatistics(
-      @RequestParam long eventId) {
+  public ResponseEntity<?> syncPlayerMatchStatistics(@RequestParam long eventId) {
     return ResponseEntity.ok(playerStatisticsIngestion.sync(eventId));
   }
 
