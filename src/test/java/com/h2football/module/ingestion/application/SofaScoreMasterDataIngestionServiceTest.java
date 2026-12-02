@@ -29,7 +29,10 @@ class SofaScoreMasterDataIngestionServiceTest {
   void importsSeasonsAndPersistsSofaScoreLeagueSlugs() {
     League league = mock(League.class);
     Season season = mock(Season.class);
-    when(masterData.importLeague(Provider.SOFASCORE, "17", "SOFASCORE_17", "Premier League"))
+    when(masterData.importLeague(
+            Provider.SOFASCORE, "17", "SOFASCORE_17", "Premier League",
+            "premier-league",
+            "https://img.sofascore.com/api/v1/unique-tournament/17/image"))
         .thenReturn(league);
     when(
             masterData.importSeason(
@@ -43,12 +46,18 @@ class SofaScoreMasterDataIngestionServiceTest {
                     "Premier League",
                     "premier-league",
                     "england",
+                    "https://img.sofascore.com/api/v1/unique-tournament/17/image",
                     List.of(
                         new SofaScoreSeasonSnapshot("52186", "2025", "2025/2026", true)))));
 
     var result = service.syncLeagues(List.of(17L));
 
     assertThat(result.importedSeasons()).isEqualTo(1);
+    verify(masterData)
+        .importLeague(
+            Provider.SOFASCORE, "17", "SOFASCORE_17", "Premier League",
+            "premier-league",
+            "https://img.sofascore.com/api/v1/unique-tournament/17/image");
     verify(masterData)
         .importSeason(Provider.SOFASCORE, league, "52186", "2025", "2025/2026", true);
     verify(identities)

@@ -34,6 +34,7 @@ public class SofaScoreMasterDataMapper {
         ProviderDataStandardizer.leagueName(tournament.name()),
         clean(tournament.slug()),
         tournament.category() == null ? null : clean(tournament.category().slug()),
+        "https://img.sofascore.com/api/v1/unique-tournament/" + tournament.id() + "/image",
         seasons);
   }
 

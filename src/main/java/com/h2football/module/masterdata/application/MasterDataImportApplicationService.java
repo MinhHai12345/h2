@@ -42,6 +42,11 @@ public class MasterDataImportApplicationService {
   }
 
   public League importLeague(Provider provider, String externalId, String code, String name) {
+    return importLeague(provider, externalId, code, name, null, null);
+  }
+
+  public League importLeague(
+      Provider provider, String externalId, String code, String name, String slug, String logoUrl) {
     String sourceId = normalize(externalId, "externalId");
     String normalizedCode = normalize(code, "code").toUpperCase(Locale.ROOT);
     String leagueName = ProviderDataStandardizer.leagueName(normalize(name, "name"));
@@ -55,7 +60,7 @@ public class MasterDataImportApplicationService {
                   () ->
                       new IllegalStateException(
                           "League identity references missing canonical ID " + canonicalId));
-      updateLeagueProfile(existing, leagueName);
+      updateLeagueProfile(existing, leagueName, slug, logoUrl);
       return existing;
     }
 
@@ -88,7 +93,7 @@ public class MasterDataImportApplicationService {
               ? existingByCode
               : leagues.save(new League(normalizedCode, leagueName));
     }
-    updateLeagueProfile(league, leagueName);
+    updateLeagueProfile(league, leagueName, slug, logoUrl);
     identities.register(ResourceType.LEAGUE, provider, sourceId, league.getId());
     return league;
   }
@@ -163,13 +168,14 @@ public class MasterDataImportApplicationService {
     return created;
   }
 
-  private static void updateLeagueProfile(League league, String normalizedName) {
+  private static void updateLeagueProfile(
+      League league, String normalizedName, String slug, String logoUrl) {
     league.updateProfile(
         normalizedName,
         null,
         normalizedName,
-        null,
-        null,
+        slug,
+        logoUrl,
         null,
         null,
         null,
