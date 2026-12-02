@@ -39,17 +39,6 @@ public class League extends AuditableEntity {
   @Column(name = "competition_type", length = 40)
   private String competitionType;
 
-  @Column(length = 20)
-  private String gender;
-
-  @Column(name = "age_group", length = 20)
-  private String ageGroup;
-
-  private Integer tier;
-
-  @Column(name = "founded_year")
-  private Integer foundedYear;
-
   @Column(name = "is_active", nullable = false)
   private boolean active = true;
 
@@ -69,10 +58,6 @@ public class League extends AuditableEntity {
       String logoUrl,
       String description,
       String competitionType,
-      String gender,
-      String ageGroup,
-      Integer tier,
-      Integer foundedYear,
       Boolean active) {
     this.name = optional(name, 160, this.name);
     this.shortName = optional(shortName, 80, this.shortName);
@@ -81,17 +66,6 @@ public class League extends AuditableEntity {
     this.logoUrl = optional(logoUrl, 500, this.logoUrl);
     this.description = optional(description, 500, this.description);
     this.competitionType = optional(competitionType, 40, this.competitionType);
-    this.gender = optional(gender, 20, this.gender);
-    this.ageGroup = optional(ageGroup, 20, this.ageGroup);
-    if (tier != null) {
-      if (tier < 1) throw new IllegalArgumentException("tier must be positive");
-      this.tier = tier;
-    }
-    if (foundedYear != null) {
-      if (foundedYear < 1800 || foundedYear > 2200)
-        throw new IllegalArgumentException("foundedYear is outside the supported range");
-      this.foundedYear = foundedYear;
-    }
     if (active != null) this.active = active;
   }
 
@@ -118,9 +92,5 @@ public class League extends AuditableEntity {
   public String getLogoUrl() { return logoUrl; }
   public String getDescription() { return description; }
   public String getCompetitionType() { return competitionType; }
-  public String getGender() { return gender; }
-  public String getAgeGroup() { return ageGroup; }
-  public Integer getTier() { return tier; }
-  public Integer getFoundedYear() { return foundedYear; }
   public boolean isActive() { return active; }
 }
