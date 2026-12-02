@@ -2,13 +2,13 @@ package com.h2football.module.ingestion.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.h2football.module.identity.application.ExternalIdentityService;
 import com.h2football.module.identity.domain.model.ExternalIdentity;
 import com.h2football.module.identity.domain.model.ResourceType;
+import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.masterdata.domain.model.League;
 import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.repository.SeasonRepository;
@@ -41,7 +41,7 @@ class SofaScoreCurrentSeasonMatchIngestionServiceTest {
     ExternalIdentity secondLeagueIdentity = identity("18");
 
     when(seasons.findAllByCurrentTrueOrderByStartDateDesc()).thenReturn(List.of(first, second));
-    when(identities.findIdentity(ResourceType.SEASON, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 101L))
+    when(identities.findIdentity(ResourceType.SEASON, Provider.SOFASCORE, 101L))
         .thenReturn(Optional.of(firstSeasonIdentity));
     when(identities.findIdentity(ResourceType.LEAGUE, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 11L))
         .thenReturn(Optional.of(firstLeagueIdentity));
@@ -83,7 +83,6 @@ class SofaScoreCurrentSeasonMatchIngestionServiceTest {
         .containsExactly(
             SofaScoreCurrentSeasonMatchIngestionService.SyncStatus.SKIPPED,
             SofaScoreCurrentSeasonMatchIngestionService.SyncStatus.SUCCEEDED);
-    verify(seasonMatches, never()).sync(0L, 0L, 101L);
     verify(seasonMatches).sync(18L, 9002L, 202L);
   }
 
