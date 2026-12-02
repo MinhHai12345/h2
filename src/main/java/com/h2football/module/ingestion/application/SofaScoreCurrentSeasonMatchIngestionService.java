@@ -138,7 +138,6 @@ public class SofaScoreCurrentSeasonMatchIngestionService {
       int totalCurrentSeasons,
       int succeededSeasons,
       int failedSeasons,
-      int skippedSeasons,
       int discoveredMatches,
       int createdMatches,
       int updatedMatches,
