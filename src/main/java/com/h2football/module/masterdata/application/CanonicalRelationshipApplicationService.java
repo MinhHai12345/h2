@@ -1,16 +1,7 @@
 package com.h2football.module.masterdata.application;
 
-import com.h2football.module.masterdata.domain.model.Coach;
-import com.h2football.module.masterdata.domain.model.CoachTeamMembership;
-import com.h2football.module.masterdata.domain.model.Season;
-import com.h2football.module.masterdata.domain.model.Team;
-import com.h2football.module.masterdata.domain.model.TeamSeason;
-import com.h2football.module.masterdata.domain.repository.CoachRepository;
-import com.h2football.module.masterdata.domain.repository.CoachTeamMembershipRepository;
-import com.h2football.module.masterdata.domain.repository.SeasonRepository;
-import com.h2football.module.masterdata.domain.repository.TeamRepository;
-import com.h2football.module.masterdata.domain.repository.TeamSeasonRepository;
-import com.h2football.module.player.domain.model.Player;
+import com.h2football.module.masterdata.domain.model.*;
+import com.h2football.module.masterdata.domain.repository.*;
 import com.h2football.module.player.domain.model.PlayerTeamMembership;
 import com.h2football.module.player.domain.repository.PlayerRepository;
 import com.h2football.module.player.domain.repository.PlayerTeamMembershipRepository;
@@ -25,25 +16,41 @@ public class CanonicalRelationshipApplicationService {
   private final SeasonRepository seasons;
   private final PlayerRepository players;
   private final CoachRepository coaches;
+  private final VenueRepository venues;
   private final TeamSeasonRepository teamSeasons;
   private final PlayerTeamMembershipRepository playerMemberships;
   private final CoachTeamMembershipRepository coachMemberships;
 
   public CanonicalRelationshipApplicationService(
-      TeamRepository teams,
-      SeasonRepository seasons,
-      PlayerRepository players,
-      CoachRepository coaches,
-      TeamSeasonRepository teamSeasons,
+      TeamRepository teams, SeasonRepository seasons, PlayerRepository players,
+      CoachRepository coaches, VenueRepository venues, TeamSeasonRepository teamSeasons,
       PlayerTeamMembershipRepository playerMemberships,
       CoachTeamMembershipRepository coachMemberships) {
     this.teams = teams;
     this.seasons = seasons;
     this.players = players;
     this.coaches = coaches;
+    this.venues = venues;
     this.teamSeasons = teamSeasons;
     this.playerMemberships = playerMemberships;
     this.coachMemberships = coachMemberships;
+  }
+
+  public Venue createVenue(String name) {
+    return venues.save(new Venue(name));
+  }
+
+  public Coach createCoach(String name) {
+    return coaches.save(new Coach(name));
+  }
+
+  public Team assignHomeVenue(Long teamId, Long venueId) {
+    Team team = teams.findById(teamId)
+        .orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
+    venues.findById(venueId)
+        .orElseThrow(() -> new MasterDataNotFoundException("Venue", venueId));
+    team.assignHomeVenue(venueId);
+    return teams.save(team);
   }
 
   public TeamSeason registerTeamSeason(Long teamId, Long seasonId, LocalDate joinedAt) {
@@ -58,24 +65,16 @@ public class CanonicalRelationshipApplicationService {
   }
 
   public PlayerTeamMembership registerPlayerMembership(
-      Long playerId,
-      Long teamId,
-      Long seasonId,
-      Integer shirtNumber,
-      String position,
-      String membershipType,
-      LocalDate startDate,
-      LocalDate endDate) {
-    Player player = players.findById(playerId)
+      Long playerId, Long teamId, Long seasonId, Integer shirtNumber, String position,
+      String membershipType, LocalDate startDate, LocalDate endDate) {
+    var player = players.findById(playerId)
         .orElseThrow(() -> new MasterDataNotFoundException("Player", playerId));
     Team team = teams.findById(teamId)
         .orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
     Season season = seasonId == null ? null : seasons.findById(seasonId)
         .orElseThrow(() -> new MasterDataNotFoundException("Season", seasonId));
-    PlayerTeamMembership membership =
-        new PlayerTeamMembership(
-            player, team, season, shirtNumber, position, membershipType, startDate, endDate);
-    return playerMemberships.save(membership);
+    return playerMemberships.save(new PlayerTeamMembership(
+        player, team, season, shirtNumber, position, membershipType, startDate, endDate));
   }
 
   public CoachTeamMembership registerCoachMembership(
@@ -84,7 +83,6 @@ public class CanonicalRelationshipApplicationService {
         .orElseThrow(() -> new MasterDataNotFoundException("Coach", coachId));
     Team team = teams.findById(teamId)
         .orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
-    return coachMemberships.save(
-        new CoachTeamMembership(coach, team, role, startDate, endDate));
+    return coachMemberships.save(new CoachTeamMembership(coach, team, role, startDate, endDate));
   }
 }

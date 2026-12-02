@@ -1,62 +1,41 @@
 package com.h2football.module.masterdata.domain.model;
 
 import com.h2football.shared.persistence.AuditableEntity;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
 @Entity
 @Table(name = "teams")
 public class Team extends AuditableEntity {
-  @Id
-  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
-
   @Column(nullable = false, length = 160)
   private String name;
-
   @Column(length = 80, unique = true)
   private String code;
-
   @Column(name = "short_name", length = 80)
   private String shortName;
-
   @Column(name = "display_name", length = 160)
   private String displayName;
-
   @Column(length = 180, unique = true)
   private String slug;
-
   @Column(length = 20)
   private String abbreviation;
-
   @Column(name = "logo_url", length = 500)
   private String logoUrl;
-
   @Column(name = "team_type", length = 30)
   private String teamType = "CLUB";
-
   @Column(length = 20)
   private String gender;
-
   @Column(name = "founded_year")
   private Integer foundedYear;
-
   @Column(name = "venue_id")
   private Long venueId;
-
   @Column(length = 300)
   private String website;
-
   @Column(name = "primary_color", length = 20)
   private String primaryColor;
-
   @Column(name = "secondary_color", length = 20)
   private String secondaryColor;
-
   @Column(name = "is_active", nullable = false)
   private boolean active = true;
 
@@ -68,21 +47,9 @@ public class Team extends AuditableEntity {
   }
 
   public void updateProfile(
-      String name,
-      String code,
-      String shortName,
-      String displayName,
-      String slug,
-      String abbreviation,
-      String logoUrl,
-      String teamType,
-      String gender,
-      Integer foundedYear,
-      Long venueId,
-      String website,
-      String primaryColor,
-      String secondaryColor,
-      Boolean active) {
+      String name, String code, String shortName, String displayName, String slug,
+      String abbreviation, String logoUrl, String teamType, String gender, Integer foundedYear,
+      Long venueId, String website, String primaryColor, String secondaryColor, Boolean active) {
     this.name = optional(name, 160, this.name);
     this.code = optional(code, 80, this.code);
     this.shortName = optional(shortName, 80, this.shortName);
@@ -102,6 +69,12 @@ public class Team extends AuditableEntity {
     this.primaryColor = optional(primaryColor, 20, this.primaryColor);
     this.secondaryColor = optional(secondaryColor, 20, this.secondaryColor);
     if (active != null) this.active = active;
+  }
+
+  public void assignHomeVenue(Long venueId) {
+    if (venueId == null || venueId <= 0)
+      throw new IllegalArgumentException("venueId must be positive");
+    this.venueId = venueId;
   }
 
   private static String required(String value, String field, int max) {
