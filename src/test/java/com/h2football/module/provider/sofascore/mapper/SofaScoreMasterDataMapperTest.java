@@ -35,6 +35,8 @@ class SofaScoreMasterDataMapperTest {
     assertThat(snapshot.name()).isEqualTo("Premier League");
     assertThat(snapshot.slug()).isEqualTo("premier-league");
     assertThat(snapshot.categorySlug()).isEqualTo("england");
+    assertThat(snapshot.logoUrl())
+        .isEqualTo("https://img.sofascore.com/api/v1/unique-tournament/17/image");
     assertThat(snapshot.seasons()).hasSize(1);
     assertThat(snapshot.seasons().get(0).seasonCode()).isEqualTo("2025");
   }
