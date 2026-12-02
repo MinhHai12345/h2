@@ -73,13 +73,26 @@ class SofaScoreMasterDataIngestionServiceTest {
     when(identities.findIdentityByExternalId(ResourceType.LEAGUE, Provider.SOFASCORE, "17"))
         .thenReturn(java.util.Optional.of(leagueIdentity));
     when(provider.fetchTeams(17L, 96668L, "england", "premier-league"))
-        .thenReturn(List.of(new SofaScoreTeamSnapshot("1", "Arsenal")));
+        .thenReturn(
+            List.of(
+                new SofaScoreTeamSnapshot(
+                    "1", "Arsenal", "Arsenal", "arsenal",
+                    "https://img.sofascore.com/api/v1/team/1/image")));
 
     var result = service.syncTeams(17L, 96668L);
 
     assertThat(result.importedTeams()).isEqualTo(1);
     verify(provider).fetchTeams(17L, 96668L, "england", "premier-league");
-    verify(masterData).importTeam(Provider.SOFASCORE, "1", "Arsenal");
+    verify(masterData)
+        .importTeam(
+            Provider.SOFASCORE,
+            "1",
+            "Arsenal",
+            "Arsenal",
+            "arsenal",
+            "https://img.sofascore.com/api/v1/team/1/image");
+    verify(identities)
+        .updateProviderSlugs(ResourceType.TEAM, Provider.SOFASCORE, "1", "arsenal", null);
   }
 
   @Test
