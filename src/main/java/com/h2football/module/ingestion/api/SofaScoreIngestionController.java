@@ -9,8 +9,8 @@ import com.h2football.module.ingestion.application.SofaScoreMatchLineupIngestion
 import com.h2football.module.ingestion.application.SofaScoreMatchStatisticsIngestionService;
 import com.h2football.module.ingestion.application.SofaScorePlayerMatchStatisticsIngestionService;
 import com.h2football.module.ingestion.application.SofaScorePlayerRosterIngestionService;
-import com.h2football.module.ingestion.application.SofaScoreSeasonMatchIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreCurrentSeasonMatchIngestionService;
+import com.h2football.module.ingestion.application.SofaScoreSeasonMatchIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreStandingsIngestionService;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import java.util.List;
