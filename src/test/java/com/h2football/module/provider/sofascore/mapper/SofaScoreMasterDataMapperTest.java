@@ -58,6 +58,10 @@ class SofaScoreMasterDataMapperTest {
         mapper.toTeamSnapshot(new SofaScoreDtos.Team(10L, "Arsenal", "arsenal", "Arsenal"));
     assertThat(snapshot.externalId()).isEqualTo("10");
     assertThat(snapshot.name()).isEqualTo("Arsenal");
+    assertThat(snapshot.shortName()).isEqualTo("Arsenal");
+    assertThat(snapshot.slug()).isEqualTo("arsenal");
+    assertThat(snapshot.logoUrl())
+        .isEqualTo("https://img.sofascore.com/api/v1/team/10/image");
   }
 
   @Test
