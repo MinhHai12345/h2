@@ -110,6 +110,37 @@ class MasterDataImportApplicationServiceTest {
   }
 
   @Test
+  void refreshesCanonicalLeagueSlugAndLogoFromProvider() {
+    League league = mock(League.class);
+    when(identities.findCanonicalId(ResourceType.LEAGUE, Provider.SOFASCORE, "17"))
+        .thenReturn(Optional.of(12L));
+    when(leagues.findById(12L)).thenReturn(Optional.of(league));
+
+    service.importLeague(
+        Provider.SOFASCORE,
+        "17",
+        "SOFASCORE_17",
+        "Premier League",
+        "premier-league",
+        "https://img.sofascore.com/api/v1/unique-tournament/17/image");
+
+    verify(league)
+        .updateProfile(
+            "Premier League",
+            null,
+            "Premier League",
+            "premier-league",
+            "https://img.sofascore.com/api/v1/unique-tournament/17/image",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
+  }
+
+  @Test
   void persistsCurrentFlagWhenImportingSeason() {
     League league = mock(League.class);
     when(league.getId()).thenReturn(7L);
