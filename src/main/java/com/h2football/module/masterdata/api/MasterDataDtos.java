@@ -24,5 +24,17 @@ public final class MasterDataDtos {
       LocalDate startDate, LocalDate endDate) {}
 
   public record TeamRequest(@NotBlank @Size(max = 160) String name) {}
-  public record TeamResponse(Long id, String name) {}
+  public record TeamResponse(
+      Long id,
+      String name,
+      String code,
+      String shortName,
+      String displayName,
+      String slug,
+      String abbreviation,
+      String logoUrl,
+      String teamType,
+      Long homeVenueId,
+      String website,
+      boolean active) {}
 }
