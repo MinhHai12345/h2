@@ -113,7 +113,6 @@ class SofaScoreCurrentSeasonMatchIngestionServiceTest {
         17L,
         52186L,
         101L,
-        new SofaScoreMasterDataIngestionService.TeamSyncResult(0, 0, 0, List.of()),
         discovered,
         created,
         updated,
