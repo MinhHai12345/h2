@@ -7,23 +7,17 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 
-/**
- * Coordinates the prerequisite team import and complete event-page traversal for one SofaScore
- * tournament season.
- */
+/** Coordinates complete event-page traversal and match-detail ingestion for one season. */
 @Service
 public class SofaScoreSeasonMatchIngestionService {
   private static final int MAX_PAGES_PER_WINDOW = 500;
 
-  private final SofaScoreMasterDataIngestionService masterData;
   private final SofaScoreMatchIngestionService matches;
   private final SofaScoreMatchDetailIngestionService matchDetails;
 
   public SofaScoreSeasonMatchIngestionService(
-      SofaScoreMasterDataIngestionService masterData,
       SofaScoreMatchIngestionService matches,
       SofaScoreMatchDetailIngestionService matchDetails) {
-    this.masterData = masterData;
     this.matches = matches;
     this.matchDetails = matchDetails;
   }
@@ -33,8 +27,6 @@ public class SofaScoreSeasonMatchIngestionService {
       throw new IllegalArgumentException("All season identifiers must be positive");
     }
 
-    var teams = masterData.syncTeams(tournamentId, sofaSeasonId);
-    ensureNotInterrupted();
     List<WindowSyncResult> windows = new ArrayList<>();
     Set<Long> eventIds = new LinkedHashSet<>();
 
@@ -85,14 +77,13 @@ public class SofaScoreSeasonMatchIngestionService {
               + detailResult.failures().size()
               + " failed stream tasks; inspect match-detail logs for independent retry results");
     }
-    List<String> warnings = new ArrayList<>(teams.warnings());
+    List<String> warnings = new ArrayList<>();
     windows.forEach(result -> warnings.addAll(result.warnings()));
 
     return new SeasonMatchSyncResult(
         tournamentId,
         sofaSeasonId,
         canonicalSeasonId,
-        teams,
         discovered,
         created,
         updated,
@@ -122,7 +113,6 @@ public class SofaScoreSeasonMatchIngestionService {
       long tournamentId,
       long sofaSeasonId,
       long canonicalSeasonId,
-      SofaScoreMasterDataIngestionService.TeamSyncResult teams,
       int discoveredEvents,
       int createdMatches,
       int updatedMatches,
