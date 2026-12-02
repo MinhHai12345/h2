@@ -75,6 +75,14 @@ public class MasterDataImportApplicationService {
       league = candidates.get(0);
     } else {
       League existingByCode = leagues.findByCode(normalizedCode).orElse(null);
+      if (existingByCode != null
+          && !ProviderDataStandardizer.leagueMatchKey(existingByCode.getName())
+              .equals(ProviderDataStandardizer.leagueMatchKey(leagueName))) {
+        throw new IllegalStateException(
+            "League code "
+                + normalizedCode
+                + " is already assigned to a different canonical league");
+      }
       league =
           existingByCode != null
               ? existingByCode
