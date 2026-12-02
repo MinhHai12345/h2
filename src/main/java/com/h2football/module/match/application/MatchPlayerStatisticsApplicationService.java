@@ -29,6 +29,24 @@ public class MatchPlayerStatisticsApplicationService {
     this.statistics = statistics;
   }
 
+  public int replaceFromProvider(
+      Long matchId, Provider provider, List<PlayerStatisticInput> snapshots) {
+    if (matchId == null || matchId <= 0) {
+      throw new IllegalArgumentException("matchId must be positive");
+    }
+    if (provider == null) {
+      throw new IllegalArgumentException("provider must not be null");
+    }
+    if (!matches.existsById(matchId)) {
+      throw new MatchNotFoundException(matchId);
+    }
+    statistics.deleteAllByMatchIdAndProvider(matchId, provider);
+    if (snapshots == null || snapshots.isEmpty()) {
+      return 0;
+    }
+    return upsertFromProvider(matchId, provider, snapshots);
+  }
+
   public int upsertFromProvider(
       Long matchId, Provider provider, List<PlayerStatisticInput> snapshots) {
     if (matchId == null || matchId <= 0) {
