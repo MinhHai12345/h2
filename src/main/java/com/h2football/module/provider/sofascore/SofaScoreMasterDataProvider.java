@@ -68,7 +68,7 @@ public class SofaScoreMasterDataProvider {
     // Some competitions (for example, cup formats) do not expose standings.
     // In that case discover teams from event participants so match ingestion can map both sides.
     if (teams.isEmpty()) {
-      fetchTeamsFromEvents(tournamentId, seasonId, teams);
+      fetchTeamsFromEvents(tournamentId, seasonId, categorySlug, tournamentSlug, teams);
     }
     return List.copyOf(teams.values());
   }
@@ -88,12 +88,17 @@ public class SofaScoreMasterDataProvider {
   }
 
   private void fetchTeamsFromEvents(
-      long tournamentId, long seasonId, Map<String, SofaScoreTeamSnapshot> teams) {
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug,
+      Map<String, SofaScoreTeamSnapshot> teams) {
     for (SofaScoreEventWindow window : SofaScoreEventWindow.values()) {
       boolean exhausted = false;
       for (int page = 0; page < MAX_EVENT_PAGES_PER_WINDOW; page++) {
         List<SofaScoreDtos.Event> events =
-            client.fetchEvents(tournamentId, seasonId, window, page);
+            client.fetchEvents(
+                tournamentId, seasonId, categorySlug, tournamentSlug, window, page);
         if (events == null || events.isEmpty()) {
           exhausted = true;
           break;
