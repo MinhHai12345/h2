@@ -28,8 +28,11 @@ public class MatchIncidentApplicationService {
       throw new IllegalArgumentException("matchId must be positive");
     if (provider == null) throw new IllegalArgumentException("provider must not be null");
     if (!matches.existsById(matchId)) throw new MatchNotFoundException(matchId);
-    if (inputs == null || inputs.isEmpty()) return 0;
     var match = matches.findById(matchId).orElseThrow(() -> new MatchNotFoundException(matchId));
+    if (inputs == null || inputs.isEmpty()) {
+      incidents.deleteAllByMatchIdAndProvider(matchId, provider);
+      return 0;
+    }
     List<MatchIncident> replacement =
         inputs.stream()
             .map(
