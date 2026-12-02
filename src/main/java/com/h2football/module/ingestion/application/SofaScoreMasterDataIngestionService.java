@@ -44,7 +44,9 @@ public class SofaScoreMasterDataIngestionService {
               PROVIDER,
               snapshot.externalId(),
               "SOFASCORE_" + snapshot.externalId(),
-              snapshot.name());
+              snapshot.name(),
+              snapshot.slug(),
+              snapshot.logoUrl());
       identities.updateProviderSlugs(
           ResourceType.LEAGUE,
           PROVIDER,
