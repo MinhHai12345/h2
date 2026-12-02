@@ -1,11 +1,13 @@
 package com.h2football.module.identity.application;
 
+import com.h2football.module.identity.domain.model.AliasType;
 import com.h2football.module.identity.domain.model.ExternalIdentity;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.identity.domain.repository.ExternalIdentityRepository;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,9 +15,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class ExternalIdentityService {
   private final ExternalIdentityRepository identities;
+  private final ProviderEntityAliasService providerAliases;
 
   public ExternalIdentityService(ExternalIdentityRepository identities) {
+    this(identities, null);
+  }
+
+  @Autowired
+  public ExternalIdentityService(
+      ExternalIdentityRepository identities, ProviderEntityAliasService providerAliases) {
     this.identities = identities;
+    this.providerAliases = providerAliases;
   }
 
   @Transactional(readOnly = true)
@@ -102,6 +112,12 @@ public class ExternalIdentityService {
                         "External identity not found for " + resourceType + " " + provider
                             + " external ID " + externalId));
     identity.updateSlugs(slug, categorySlug);
+    if (providerAliases != null && identity.getId() != null) {
+      if (slug != null && !slug.isBlank())
+        providerAliases.register(identity, AliasType.SLUG, slug, null, true);
+      if (categorySlug != null && !categorySlug.isBlank())
+        providerAliases.register(identity, AliasType.CATEGORY_SLUG, categorySlug, null, true);
+    }
     return identity;
   }
 

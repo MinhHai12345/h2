@@ -1,7 +1,16 @@
 package com.h2football.module.masterdata.domain.model;
 
-import jakarta.persistence.*;
 import com.h2football.shared.persistence.AuditableEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDate;
 
 @Entity
@@ -32,6 +41,12 @@ public class Season extends AuditableEntity {
   @Column(name = "end_date", nullable = false)
   private LocalDate endDate;
 
+  @Column(nullable = false, length = 20)
+  private String status = "PLANNED";
+
+  @Column(name = "is_current", nullable = false)
+  private boolean current;
+
   protected Season() {}
 
   public Season(
@@ -40,34 +55,40 @@ public class Season extends AuditableEntity {
       String displayName,
       LocalDate startDate,
       LocalDate endDate) {
+    if (league == null) throw new IllegalArgumentException("league is required");
+    if (startDate == null || endDate == null || endDate.isBefore(startDate))
+      throw new IllegalArgumentException("A valid season date range is required");
     this.league = league;
-    this.seasonCode = seasonCode;
-    this.displayName = displayName;
+    this.seasonCode = required(seasonCode, "seasonCode", 30);
+    this.displayName = required(displayName, "displayName", 80);
     this.startDate = startDate;
     this.endDate = endDate;
   }
 
-  public Long getId() {
-    return id;
+  public void updateLifecycle(String status, Boolean current) {
+    if (status != null && !status.isBlank()) {
+      String normalized = status.trim().toUpperCase();
+      if (!java.util.Set.of("PLANNED", "ACTIVE", "COMPLETED", "CANCELLED").contains(normalized))
+        throw new IllegalArgumentException("Unsupported season status: " + status);
+      this.status = normalized;
+    }
+    if (current != null) this.current = current;
   }
 
-  public League getLeague() {
-    return league;
+  private static String required(String value, String field, int max) {
+    if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " is required");
+    String normalized = value.trim();
+    if (normalized.length() > max)
+      throw new IllegalArgumentException(field + " exceeds " + max + " characters");
+    return normalized;
   }
 
-  public String getSeasonCode() {
-    return seasonCode;
-  }
-
-  public String getDisplayName() {
-    return displayName;
-  }
-
-  public LocalDate getStartDate() {
-    return startDate;
-  }
-
-  public LocalDate getEndDate() {
-    return endDate;
-  }
+  public Long getId() { return id; }
+  public League getLeague() { return league; }
+  public String getSeasonCode() { return seasonCode; }
+  public String getDisplayName() { return displayName; }
+  public LocalDate getStartDate() { return startDate; }
+  public LocalDate getEndDate() { return endDate; }
+  public String getStatus() { return status; }
+  public boolean isCurrent() { return current; }
 }
