@@ -1,4 +1,4 @@
-package com.h2football.shared.persistence;
+package com.h2football.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.EntityListeners;

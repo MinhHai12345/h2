@@ -3,7 +3,7 @@ package com.h2football.module.match.domain.model;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.player.domain.model.Player;
 import jakarta.persistence.*;
-import com.h2football.shared.persistence.AuditableEntity;
+import com.h2football.entity.AuditableEntity;
 import java.math.BigDecimal;
 
 @Entity

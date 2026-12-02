@@ -4,7 +4,7 @@ import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.model.Team;
 import jakarta.persistence.*;
-import com.h2football.shared.persistence.AuditableEntity;
+import com.h2football.entity.AuditableEntity;
 import java.math.BigDecimal;
 
 @Entity

@@ -1,4 +1,4 @@
-package com.h2football.shared.exception;
+package com.h2football.exception;
 
 import com.h2football.module.analytics.application.MatchAnalyticsNotFoundException;
 import com.h2football.module.identity.application.ExternalIdentityConflictException;
@@ -7,7 +7,6 @@ import com.h2football.module.masterdata.application.MasterDataNotFoundException;
 import com.h2football.module.match.application.MatchNotFoundException;
 import com.h2football.module.operations.application.CronJobNotFoundException;
 import com.h2football.module.operations.application.CronJobOperationException;
-import com.h2football.shared.response.ApiErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Clock;

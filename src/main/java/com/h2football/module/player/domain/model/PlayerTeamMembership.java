@@ -2,7 +2,7 @@ package com.h2football.module.player.domain.model;
 
 import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.model.Team;
-import com.h2football.shared.persistence.AuditableEntity;
+import com.h2football.entity.AuditableEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

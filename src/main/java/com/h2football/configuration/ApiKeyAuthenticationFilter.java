@@ -1,4 +1,4 @@
-package com.h2football.bootstrap.configuration;
+package com.h2football.configuration;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

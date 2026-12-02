@@ -1,6 +1,6 @@
 package com.h2football.module.identity.domain.model;
 
-import com.h2football.shared.persistence.AuditableEntity;
+import com.h2football.entity.AuditableEntity;
 import jakarta.persistence.*;
 import java.time.Instant;
 

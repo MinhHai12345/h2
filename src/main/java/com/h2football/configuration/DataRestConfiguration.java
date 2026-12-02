@@ -1,4 +1,4 @@
-package com.h2football.bootstrap.configuration;
+package com.h2football.configuration;
 
 import com.h2football.module.masterdata.domain.model.League;
 import com.h2football.module.masterdata.domain.model.Season;

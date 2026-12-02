@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import com.h2football.shared.response.ApiErrorResponse;
+import com.h2football.exception.GlobalExceptionHandler;
+import com.h2football.exception.ApiErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.Instant;

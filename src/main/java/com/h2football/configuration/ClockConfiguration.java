@@ -1,4 +1,4 @@
-package com.h2football.bootstrap.configuration;
+package com.h2football.configuration;
 
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;

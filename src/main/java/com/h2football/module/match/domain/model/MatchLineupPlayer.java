@@ -1,7 +1,7 @@
 package com.h2football.module.match.domain.model;
 
 import com.h2football.module.player.domain.model.Player;
-import com.h2football.shared.persistence.AuditableEntity;
+import com.h2football.entity.AuditableEntity;
 import jakarta.persistence.*;
 
 @Entity

@@ -1,4 +1,4 @@
-package com.h2football.shared.response;
+package com.h2football.exception;
 
 import java.time.Instant;
 

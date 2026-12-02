@@ -1,4 +1,4 @@
-package com.h2football.bootstrap.configuration;
+package com.h2football.configuration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;

@@ -1,4 +1,4 @@
-package com.h2football.bootstrap.configuration;
+package com.h2football.configuration;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;

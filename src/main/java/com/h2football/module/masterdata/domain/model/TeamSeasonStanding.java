@@ -1,7 +1,7 @@
 package com.h2football.module.masterdata.domain.model;
 
 import com.h2football.module.identity.domain.model.Provider;
-import com.h2football.shared.persistence.AuditableEntity;
+import com.h2football.entity.AuditableEntity;
 import jakarta.persistence.*;
 
 @Entity

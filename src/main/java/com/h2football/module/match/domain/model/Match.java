@@ -3,7 +3,7 @@ package com.h2football.module.match.domain.model;
 import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.model.Team;
 import jakarta.persistence.*;
-import com.h2football.shared.persistence.AuditableEntity;
+import com.h2football.entity.AuditableEntity;
 import java.time.Instant;
 
 @Entity
