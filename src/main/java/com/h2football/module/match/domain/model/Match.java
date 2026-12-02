@@ -67,9 +67,9 @@ public class Match extends AuditableEntity {
       CompetitionGroup group) {
     if (stage != null && !sameSeason(stage.getSeason(), season))
       throw new IllegalArgumentException("Competition stage must belong to the match season");
-    if (round != null && (stage == null || !sameEntity(round.getStage(), stage)))
+    if (round != null && (stage == null || !sameStage(round.getStage(), stage)))
       throw new IllegalArgumentException("Competition round must belong to the selected stage");
-    if (group != null && (stage == null || !sameEntity(group.getStage(), stage)))
+    if (group != null && (stage == null || !sameStage(group.getStage(), stage)))
       throw new IllegalArgumentException("Competition group must belong to the selected stage");
     this.competitionStage = stage; this.competitionRound = round; this.competitionGroup = group;
   }
@@ -87,14 +87,8 @@ public class Match extends AuditableEntity {
   private static boolean sameSeason(Season a, Season b) {
     return a == b || (a != null && b != null && a.getId() != null && a.getId().equals(b.getId()));
   }
-  private static boolean sameEntity(Object a, Object b) {
-    if (a == b) return true;
-    if (a == null || b == null) return false;
-    try {
-      Long idA = (Long) a.getClass().getMethod("getId").invoke(a);
-      Long idB = (Long) b.getClass().getMethod("getId").invoke(b);
-      return idA != null && idA.equals(idB);
-    } catch (ReflectiveOperationException ex) { return false; }
+  private static boolean sameStage(CompetitionStage a, CompetitionStage b) {
+    return a == b || (a != null && b != null && a.getId() != null && a.getId().equals(b.getId()));
   }
   private static void validateScores(Integer home, Integer away) {
     if ((home != null && home < 0) || (away != null && away < 0))
