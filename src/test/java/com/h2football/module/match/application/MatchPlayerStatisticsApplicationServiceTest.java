@@ -61,6 +61,14 @@ class MatchPlayerStatisticsApplicationServiceTest {
   }
 
   @Test
+  void clearsStoredSnapshotWhenProviderConfirmsNoPlayerStatistics() {
+    when(matches.existsById(10L)).thenReturn(true);
+    assertThat(service.replaceFromProvider(10L, Provider.SOFASCORE, List.of())).isZero();
+    verify(statistics).deleteAllByMatchIdAndProvider(10L, Provider.SOFASCORE);
+    verify(statistics, never()).save(any());
+  }
+
+  @Test
   void preservesExistingSnapshotWhenSourceReturnsNoPlayerStatistics() {
     when(matches.existsById(10L)).thenReturn(true);
 
