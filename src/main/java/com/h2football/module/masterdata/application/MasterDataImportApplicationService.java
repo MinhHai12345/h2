@@ -247,16 +247,28 @@ public class MasterDataImportApplicationService {
   }
 
   public Team importTeam(Provider provider, String externalId, String name) {
+    return importTeam(provider, externalId, name, null, null, null);
+  }
+
+  public Team importTeam(
+      Provider provider,
+      String externalId,
+      String name,
+      String shortName,
+      String slug,
+      String logoUrl) {
     String sourceId = normalize(externalId, "externalId");
     String teamName = ProviderDataStandardizer.teamName(normalize(name, "name"));
     Long canonicalId = identities.findCanonicalId(ResourceType.TEAM, provider, sourceId).orElse(null);
     if (canonicalId != null) {
-      return teams
-          .findById(canonicalId)
-          .orElseThrow(
-              () ->
-                  new IllegalStateException(
-                      "Team identity references missing canonical ID " + canonicalId));
+      Team existing =
+          teams.findById(canonicalId)
+              .orElseThrow(
+                  () ->
+                      new IllegalStateException(
+                          "Team identity references missing canonical ID " + canonicalId));
+      updateTeamProfile(existing, teamName, shortName, slug, logoUrl);
+      return existing;
     }
 
     List<Team> candidates =
@@ -271,8 +283,29 @@ public class MasterDataImportApplicationService {
           "Ambiguous canonical team identity for provider " + provider + ": " + teamName);
     }
     Team team = candidates.size() == 1 ? candidates.get(0) : teams.save(new Team(teamName));
+    updateTeamProfile(team, teamName, shortName, slug, logoUrl);
     identities.register(ResourceType.TEAM, provider, sourceId, team.getId());
     return team;
+  }
+
+  private static void updateTeamProfile(
+      Team team, String normalizedName, String shortName, String slug, String logoUrl) {
+    team.updateProfile(
+        normalizedName,
+        null,
+        shortName,
+        normalizedName,
+        slug,
+        null,
+        logoUrl,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null);
   }
 
   private String normalize(String value, String field) {

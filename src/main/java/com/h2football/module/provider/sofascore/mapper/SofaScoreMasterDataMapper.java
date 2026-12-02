@@ -66,7 +66,11 @@ public class SofaScoreMasterDataMapper {
         || team.name().isBlank())
       return null;
     return new SofaScoreTeamSnapshot(
-        team.id().toString(), ProviderDataStandardizer.teamName(team.name()));
+        team.id().toString(),
+        ProviderDataStandardizer.teamName(team.name()),
+        clean(team.shortName()),
+        clean(team.slug()),
+        "https://img.sofascore.com/api/v1/team/" + team.id() + "/image");
   }
 
   public static String canonicalStartYear(String label) {

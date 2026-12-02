@@ -107,10 +107,32 @@ public class SofaScoreMasterDataIngestionService {
     var snapshots =
         provider.fetchTeams(
             tournamentId, seasonId, leagueIdentity.getCategorySlug(), leagueIdentity.getSlug());
+    int importedTeams = 0;
+    int skippedTeams = 0;
+    List<String> warnings = new ArrayList<>();
     for (var snapshot : snapshots) {
-      masterData.importTeam(PROVIDER, snapshot.externalId(), snapshot.name());
+      if (snapshot == null
+          || snapshot.externalId() == null
+          || snapshot.externalId().isBlank()
+          || snapshot.name() == null
+          || snapshot.name().isBlank()) {
+        skippedTeams++;
+        warnings.add("Skipped SofaScore team without a valid external ID and name");
+        continue;
+      }
+      masterData.importTeam(
+          PROVIDER,
+          snapshot.externalId(),
+          snapshot.name(),
+          snapshot.shortName(),
+          snapshot.slug(),
+          snapshot.logoUrl());
+      identities.updateProviderSlugs(
+          ResourceType.TEAM, PROVIDER, snapshot.externalId(), snapshot.slug(), null);
+      importedTeams++;
     }
-    return new TeamSyncResult(snapshots.size(), snapshots.size(), 0, List.of());
+    return new TeamSyncResult(
+        snapshots.size(), importedTeams, skippedTeams, List.copyOf(warnings));
   }
 
   public record DiscoveredSeason(
