@@ -40,14 +40,22 @@ public class MatchSubstitution extends AuditableEntity {
     if (match == null || team == null || playerIn == null || playerOut == null || provider == null
         || externalId == null || externalId.isBlank())
       throw new IllegalArgumentException("Match, team, players, provider and externalId are required");
-    if (minute < 0 || (addedTime != null && addedTime < 0) || playerIn.getId() != null
-        && playerIn.getId().equals(playerOut.getId()))
+    if (minute < 0 || (addedTime != null && addedTime < 0)
+        || (playerIn == playerOut)
+        || (playerIn.getId() != null && playerIn.getId().equals(playerOut.getId()))) {
       throw new IllegalArgumentException("Invalid substitution minute or players");
-    if (!team.getId().equals(match.getHomeTeam().getId()) && !team.getId().equals(match.getAwayTeam().getId()))
+    }
+    if (!isParticipant(team, match.getHomeTeam()) && !isParticipant(team, match.getAwayTeam())) {
       throw new IllegalArgumentException("Substitution team must participate in the match");
+    }
     this.match = match; this.team = team; this.playerIn = playerIn; this.playerOut = playerOut;
     this.provider = provider; this.externalId = externalId.trim(); this.minute = minute; this.addedTime = addedTime;
   }
+  private static boolean isParticipant(Team candidate, Team participant) {
+    return candidate == participant
+        || (candidate.getId() != null && candidate.getId().equals(participant.getId()));
+  }
+
   public Long getId() { return id; }
   public Match getMatch() { return match; }
   public Team getTeam() { return team; }
