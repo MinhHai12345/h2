@@ -10,7 +10,6 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /** Synchronizes SofaScore matches for every season marked as current in canonical master data. */
 @Service
@@ -32,7 +31,6 @@ public class SofaScoreCurrentSeasonMatchIngestionService {
     this.seasonMatches = seasonMatches;
   }
 
-  @Transactional
   public CurrentSeasonMatchSyncResult sync() {
     List<Season> currentSeasons = seasons.findAllByCurrentTrueOrderByStartDateDesc();
     List<SeasonSyncResult> results = new ArrayList<>();
