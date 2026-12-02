@@ -85,7 +85,7 @@ public class Match extends AuditableEntity {
   public Match(Season season, Team homeTeam, Team awayTeam, Instant kickoffAt,
       MatchStatus status, Integer homeScore, Integer awayScore, String roundName) {
     this(season, homeTeam, awayTeam, kickoffAt, status, homeScore, awayScore,
-        null, null, null, null, null, null, roundName, null, null, null, null, null, false);
+        null, null, null, null, null, null, roundName, null, null, null, null, null, null, false);
   }
 
   public Match(Season season, Team homeTeam, Team awayTeam, Instant kickoffAt,
