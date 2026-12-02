@@ -133,10 +133,10 @@ public class SofaScoreDatabaseMasterDataIngestionService {
     int importedPlayers = 0;
     for (Long sofaScoreTeamId : uniqueSofaScoreTeamIds) {
       try {
-//        PlayerRosterSyncResult roster = playerRosters.sync(sofaScoreTeamId);
+        PlayerRosterSyncResult roster = playerRosters.sync(sofaScoreTeamId);
         rosterRequests++;
-//        discoveredPlayers += roster.discoveredPlayers();
-//        importedPlayers += roster.importedPlayers();
+        discoveredPlayers += roster.discoveredPlayers();
+        importedPlayers += roster.importedPlayers();
       } catch (RuntimeException exception) {
         warnings.add(
             "Failed to synchronize player roster for SofaScore team " + sofaScoreTeamId
