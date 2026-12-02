@@ -27,10 +27,16 @@ class SofaScorePageSpecsTest {
   void bindsEventPageToRequestedWindowAndPage() {
     var spec =
         SofaScorePageSpecs.events(
-            "https://www.sofascore.com", 17, 52186, SofaScoreEventWindow.NEXT, 2);
+            "https://www.sofascore",
+            17,
+            52186,
+            "england",
+            "premier-league",
+            SofaScoreEventWindow.NEXT,
+            2);
     assertThat(spec.loadPageUrl())
         .isEqualTo(
-            "https://www.sofascore.com/football/unique-tournament/17/season/52186/matches/overall");
+            "https://www.sofascore.com/football/tournament/england/premier-league/17#id:52186");
     assertThat(
             spec.requiredEndpoint()
                 .matches(
@@ -96,7 +102,13 @@ class SofaScorePageSpecsTest {
     assertThatThrownBy(
             () ->
                 SofaScorePageSpecs.events(
-                    "https://www.sofascore.com", 17, 10, SofaScoreEventWindow.LAST, -1))
+                    "https://www.sofascore.com",
+                    17,
+                    10,
+                    "england",
+                    "premier-league",
+                    SofaScoreEventWindow.LAST,
+                    -1))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> SofaScorePageSpecs.eventIncidentsEndpoint(0))
         .isInstanceOf(IllegalArgumentException.class);
