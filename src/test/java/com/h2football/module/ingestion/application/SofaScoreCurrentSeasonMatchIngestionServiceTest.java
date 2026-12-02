@@ -43,11 +43,11 @@ class SofaScoreCurrentSeasonMatchIngestionServiceTest {
     when(seasons.findAllByCurrentTrueOrderByStartDateDesc()).thenReturn(List.of(first, second));
     when(identities.findIdentity(ResourceType.SEASON, Provider.SOFASCORE, 101L))
         .thenReturn(Optional.of(firstSeasonIdentity));
-    when(identities.findIdentity(ResourceType.LEAGUE, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 11L))
+    when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 11L))
         .thenReturn(Optional.of(firstLeagueIdentity));
-    when(identities.findIdentity(ResourceType.SEASON, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 202L))
+    when(identities.findIdentity(ResourceType.SEASON, Provider.SOFASCORE, 202L))
         .thenReturn(Optional.of(secondSeasonIdentity));
-    when(identities.findIdentity(ResourceType.LEAGUE, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 22L))
+    when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 22L))
         .thenReturn(Optional.of(secondLeagueIdentity));
 
     var result = service.sync();
@@ -66,11 +66,11 @@ class SofaScoreCurrentSeasonMatchIngestionServiceTest {
     Season withMapping = season(202L, 22L, "2026");
     when(seasons.findAllByCurrentTrueOrderByStartDateDesc())
         .thenReturn(List.of(withoutMapping, withMapping));
-    when(identities.findIdentity(ResourceType.SEASON, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 101L))
+    when(identities.findIdentity(ResourceType.SEASON, Provider.SOFASCORE, 101L))
         .thenReturn(Optional.empty());
-    when(identities.findIdentity(ResourceType.SEASON, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 202L))
+    when(identities.findIdentity(ResourceType.SEASON, Provider.SOFASCORE, 202L))
         .thenReturn(Optional.of(identity("9002")));
-    when(identities.findIdentity(ResourceType.LEAGUE, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 22L))
+    when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 22L))
         .thenReturn(Optional.of(identity("18")));
 
     var result = service.sync();
@@ -91,13 +91,13 @@ class SofaScoreCurrentSeasonMatchIngestionServiceTest {
     Season first = season(101L, 11L, "2026/27");
     Season second = season(202L, 22L, "2026");
     when(seasons.findAllByCurrentTrueOrderByStartDateDesc()).thenReturn(List.of(first, second));
-    when(identities.findIdentity(ResourceType.SEASON, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 101L))
+    when(identities.findIdentity(ResourceType.SEASON, Provider.SOFASCORE, 101L))
         .thenReturn(Optional.of(identity("9001")));
-    when(identities.findIdentity(ResourceType.LEAGUE, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 11L))
+    when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 11L))
         .thenReturn(Optional.of(identity("17")));
-    when(identities.findIdentity(ResourceType.SEASON, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 202L))
+    when(identities.findIdentity(ResourceType.SEASON, Provider.SOFASCORE, 202L))
         .thenReturn(Optional.of(identity("9002")));
-    when(identities.findIdentity(ResourceType.LEAGUE, com.h2football.module.identity.domain.model.Provider.SOFASCORE, 22L))
+    when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 22L))
         .thenReturn(Optional.of(identity("18")));
     when(seasonMatches.sync(17L, 9001L, 101L)).thenThrow(new IllegalStateException("provider unavailable"));
 
