@@ -12,7 +12,12 @@ public interface SofaScoreClient {
       long tournamentId, long seasonId, String categorySlug, String tournamentSlug);
 
   List<SofaScoreDtos.Event> fetchEvents(
-      long tournamentId, long seasonId, SofaScoreEventWindow window, int page);
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug,
+      SofaScoreEventWindow window,
+      int page);
 
   SofaScoreDtos.EventStatisticsResponse fetchEventStatistics(long eventId);
 

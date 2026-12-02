@@ -25,8 +25,15 @@ public class SofaScoreMatchProvider {
   }
 
   public List<SofaScoreEventSnapshot> fetchEvents(
-      long tournamentId, long seasonId, SofaScoreEventWindow window, int page) {
-    return client.fetchEvents(tournamentId, seasonId, window, page).stream()
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug,
+      SofaScoreEventWindow window,
+      int page) {
+    return client.fetchEvents(
+            tournamentId, seasonId, categorySlug, tournamentSlug, window, page)
+        .stream()
         .map(mapper::toSnapshot)
         .filter(java.util.Objects::nonNull)
         .toList();

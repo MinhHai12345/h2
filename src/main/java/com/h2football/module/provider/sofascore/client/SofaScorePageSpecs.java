@@ -57,9 +57,17 @@ public final class SofaScorePageSpecs {
   }
 
   public static SofaScorePageSpec events(
-      String webUrl, long tournamentId, long seasonId, SofaScoreEventWindow window, int page) {
+      String webUrl,
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug,
+      SofaScoreEventWindow window,
+      int page) {
     requirePositive(tournamentId, "tournamentId");
     requirePositive(seasonId, "seasonId");
+    String normalizedCategorySlug = requireSlug(categorySlug, "categorySlug");
+    String normalizedTournamentSlug = requireSlug(tournamentSlug, "tournamentSlug");
     if (window == null) throw new IllegalArgumentException("window must not be null");
     if (page < 0) throw new IllegalArgumentException("page must not be negative");
     String base = normalizeBaseUrl(webUrl);
@@ -74,11 +82,14 @@ public final class SofaScorePageSpecs {
             + page;
     return new SofaScorePageSpec(
         base
-            + "/football/unique-tournament/"
+            + "/football/tournament/"
+            + normalizedCategorySlug
+            + "/"
+            + normalizedTournamentSlug
+            + "/"
             + tournamentId
-            + "/season/"
-            + seasonId
-            + "/matches/overall",
+            + "#id:"
+            + seasonId,
         List.of(SofaScoreEndpointSpec.required(endpoint)));
   }
 

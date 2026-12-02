@@ -118,10 +118,21 @@ public class SofaScoreClientImpl implements SofaScoreClient {
 
   @Override
   public List<SofaScoreDtos.Event> fetchEvents(
-      long tournamentId, long seasonId, SofaScoreEventWindow window, int pageNumber) {
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug,
+      SofaScoreEventWindow window,
+      int pageNumber) {
     SofaScorePageSpec spec =
         SofaScorePageSpecs.events(
-            properties.getWebUrl(), tournamentId, seasonId, window, pageNumber);
+            properties.getWebUrl(),
+            tournamentId,
+            seasonId,
+            categorySlug,
+            tournamentSlug,
+            window,
+            pageNumber);
     SofaScoreDtos.EventsResponse payload =
         browser.withPage(
             page ->

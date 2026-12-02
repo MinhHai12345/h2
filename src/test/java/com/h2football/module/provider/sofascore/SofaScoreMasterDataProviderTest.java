@@ -30,13 +30,13 @@ class SofaScoreMasterDataProviderTest {
   @Test
   void discoversUniqueTeamsFromEventsWhenStandingsAreUnavailable() {
     when(client.fetchStandings(17L, 52186L, "england", "premier-league")).thenReturn(List.of());
-    when(client.fetchEvents(17L, 52186L, SofaScoreEventWindow.LAST, 0))
+    when(client.fetchEvents(17L, 52186L, "england", "premier-league", SofaScoreEventWindow.LAST, 0))
         .thenReturn(
             List.of(
                 event(100L, team(1L, "Alpha FC"), team(2L, "Beta FC")),
                 event(101L, team(1L, "Alpha FC"), team(3L, "Gamma FC"))));
-    when(client.fetchEvents(17L, 52186L, SofaScoreEventWindow.LAST, 1)).thenReturn(List.of());
-    when(client.fetchEvents(17L, 52186L, SofaScoreEventWindow.NEXT, 0)).thenReturn(List.of());
+    when(client.fetchEvents(17L, 52186L, "england", "premier-league", SofaScoreEventWindow.LAST, 1)).thenReturn(List.of());
+    when(client.fetchEvents(17L, 52186L, "england", "premier-league", SofaScoreEventWindow.NEXT, 0)).thenReturn(List.of());
 
     var result = provider.fetchTeams(17L, 52186L, "england", "premier-league");
 
