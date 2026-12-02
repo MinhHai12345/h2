@@ -49,6 +49,18 @@ public class SofaScoreMatchIngestionService {
     if (page < 0) throw new IllegalArgumentException("page must not be negative");
 
     Season canonicalSeason = seasons.get(canonicalSeasonId);
+    var leagueIdentity =
+        identities
+            .findIdentityByExternalId(
+                ResourceType.LEAGUE, PROVIDER, Long.toString(tournamentId))
+            .orElseThrow(
+                () ->
+                    new IllegalStateException(
+                        "SofaScore tournament mapping not found; sync leagues before matches"));
+    if (leagueIdentity.getCategorySlug() == null || leagueIdentity.getSlug() == null) {
+      throw new IllegalStateException(
+          "SofaScore league URL metadata is missing; sync league master data before matches");
+    }
     Long canonicalLeagueId =
         identities
             .findCanonicalId(ResourceType.LEAGUE, PROVIDER, Long.toString(tournamentId))
@@ -64,7 +76,13 @@ public class SofaScoreMatchIngestionService {
         ResourceType.SEASON, PROVIDER, Long.toString(sofaScoreSeasonId), canonicalSeasonId);
 
     List<SofaScoreEventSnapshot> events =
-        provider.fetchEvents(tournamentId, sofaScoreSeasonId, window, page);
+        provider.fetchEvents(
+            tournamentId,
+            sofaScoreSeasonId,
+            leagueIdentity.getCategorySlug(),
+            leagueIdentity.getSlug(),
+            window,
+            page);
     List<String> warnings = new ArrayList<>();
     int created = 0;
     int updated = 0;
