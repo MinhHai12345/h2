@@ -111,6 +111,7 @@ public class MasterDataImportApplicationService {
                       new IllegalStateException(
                           "Season identity references missing canonical ID " + canonicalId));
       validateSeasonLeague(existing, league, sourceId);
+      existing.updateProfile(label);
       existing.updateLifecycle(null, current);
       return existing;
     }
@@ -126,6 +127,7 @@ public class MasterDataImportApplicationService {
     }
     if (!matches.isEmpty()) {
       Season existing = matches.get(0);
+      existing.updateProfile(label);
       existing.updateLifecycle(null, current);
       identities.register(ResourceType.SEASON, provider, sourceId, existing.getId());
       return existing;
@@ -146,6 +148,7 @@ public class MasterDataImportApplicationService {
     }
 
     Season created = new Season(league, code, label.isBlank() ? code : label, start, end);
+    created.updateProfile(label);
     created.updateLifecycle(null, current);
     created = seasons.save(created);
     identities.register(ResourceType.SEASON, provider, sourceId, created.getId());
