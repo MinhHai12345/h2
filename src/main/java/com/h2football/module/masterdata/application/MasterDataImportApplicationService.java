@@ -101,6 +101,7 @@ public class MasterDataImportApplicationService {
       throw new IllegalArgumentException("A persisted league is required");
     }
     String sourceId = normalize(externalId, "externalId");
+    String label = displayName == null ? "" : displayName.trim();
     Long canonicalId = identities.findCanonicalId(ResourceType.SEASON, provider, sourceId).orElse(null);
     if (canonicalId != null) {
       Season existing =
@@ -116,7 +117,6 @@ public class MasterDataImportApplicationService {
       return existing;
     }
 
-    String label = displayName == null ? "" : displayName.trim();
     String code = deriveSeasonCode(seasonCode, label);
     List<Season> matches =
         seasons.findAllByLeagueIdOrderByStartDateDesc(league.getId()).stream()
