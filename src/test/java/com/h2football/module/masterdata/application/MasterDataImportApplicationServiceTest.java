@@ -169,4 +169,23 @@ class MasterDataImportApplicationServiceTest {
     verify(season).updateLifecycle(null, true);
   }
 
+
+  @Test
+  void rejectsLeagueCodeAlreadyOwnedByAnotherCanonicalLeague() {
+    League existing = mock(League.class);
+    when(existing.getName()).thenReturn("Bundesliga");
+    when(identities.findCanonicalId(ResourceType.LEAGUE, Provider.SOFASCORE, "17"))
+        .thenReturn(Optional.empty());
+    when(leagues.findAll()).thenReturn(List.of());
+    when(leagues.findByCode("SOFASCORE_17")).thenReturn(Optional.of(existing));
+
+    assertThatThrownBy(
+            () ->
+                service.importLeague(
+                    Provider.SOFASCORE, "17", "SOFASCORE_17", "Premier League"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("already assigned to a different canonical league");
+    verify(identities, never()).register(any(), any(), anyString(), anyLong());
+  }
+
 }
