@@ -62,7 +62,12 @@ public class SofaScoreMasterDataIngestionService {
           skippedSeasons++;
         } else {
           masterData.importSeason(
-              PROVIDER, league, season.externalId(), season.seasonCode(), season.displayName());
+              PROVIDER,
+              league,
+              season.externalId(),
+              season.seasonCode(),
+              season.displayName(),
+              season.current());
           importedSeasons++;
         }
       }
