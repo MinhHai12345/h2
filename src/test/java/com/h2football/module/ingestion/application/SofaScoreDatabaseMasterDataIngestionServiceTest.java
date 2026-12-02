@@ -47,8 +47,10 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     when(provider.fetchTeams(17L, 52186L, "england", "premier-league"))
         .thenReturn(
             List.of(
-                new SofaScoreTeamSnapshot("42", "Arsenal"),
-                new SofaScoreTeamSnapshot("43", "Chelsea")));
+                new SofaScoreTeamSnapshot(
+                    "42", "Arsenal", "ARS", "arsenal", "https://img.sofascore.com/api/v1/team/42/image"),
+                new SofaScoreTeamSnapshot(
+                    "43", "Chelsea", "CHE", "chelsea", "https://img.sofascore.com/api/v1/team/43/image")));
     when(rosters.sync(42L))
         .thenReturn(
             new SofaScorePlayerRosterIngestionService.PlayerRosterSyncResult(42L, 25, 25, 0));
@@ -67,8 +69,26 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     assertThat(result.rosterRequests()).isEqualTo(2);
     assertThat(result.discoveredPlayerRecords()).isEqualTo(49);
     assertThat(result.importedPlayerProfiles()).isEqualTo(49);
-    verify(masterData).importTeam(Provider.SOFASCORE, "42", "Arsenal");
-    verify(masterData).importTeam(Provider.SOFASCORE, "43", "Chelsea");
+    verify(masterData)
+        .importTeam(
+            Provider.SOFASCORE,
+            "42",
+            "Arsenal",
+            "ARS",
+            "arsenal",
+            "https://img.sofascore.com/api/v1/team/42/image");
+    verify(masterData)
+        .importTeam(
+            Provider.SOFASCORE,
+            "43",
+            "Chelsea",
+            "CHE",
+            "chelsea",
+            "https://img.sofascore.com/api/v1/team/43/image");
+    verify(identities)
+        .updateProviderSlugs(ResourceType.TEAM, Provider.SOFASCORE, "42", "arsenal", null);
+    verify(identities)
+        .updateProviderSlugs(ResourceType.TEAM, Provider.SOFASCORE, "43", "chelsea", null);
     verify(rosters).sync(42L);
     verify(rosters).sync(43L);
     verify(provider, never()).fetchLeagues(anyList());
@@ -96,9 +116,15 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     when(identities.findExternalId(ResourceType.SEASON, Provider.SOFASCORE, 502L))
         .thenReturn(Optional.of("61643"));
     when(provider.fetchTeams(17L, 52186L, "england", "premier-league"))
-        .thenReturn(List.of(new SofaScoreTeamSnapshot("42", "Arsenal")));
+        .thenReturn(
+            List.of(
+                new SofaScoreTeamSnapshot(
+                    "42", "Arsenal", "ARS", "arsenal", "https://img.sofascore.com/api/v1/team/42/image")));
     when(provider.fetchTeams(17L, 61643L, "england", "premier-league"))
-        .thenReturn(List.of(new SofaScoreTeamSnapshot("42", "Arsenal")));
+        .thenReturn(
+            List.of(
+                new SofaScoreTeamSnapshot(
+                    "42", "Arsenal", "ARS", "arsenal", "https://img.sofascore.com/api/v1/team/42/image")));
 
     var result = service.sync();
 
