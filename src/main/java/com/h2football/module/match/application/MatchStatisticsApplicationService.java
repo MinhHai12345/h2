@@ -28,7 +28,11 @@ public class MatchStatisticsApplicationService {
       throw new IllegalArgumentException("matchId must be positive");
     if (provider == null) throw new IllegalArgumentException("provider must not be null");
     if (!matches.existsById(matchId)) throw new MatchNotFoundException(matchId);
-    if (snapshots == null || snapshots.isEmpty()) return 0;
+    var match = matches.findById(matchId).orElseThrow(() -> new MatchNotFoundException(matchId));
+    if (snapshots == null || snapshots.isEmpty()) {
+      statistics.deleteAllByMatchIdAndProvider(matchId, provider);
+      return 0;
+    }
 
     Map<String, StatisticInput> unique = new LinkedHashMap<>();
     for (StatisticInput item : snapshots) {
@@ -38,7 +42,6 @@ public class MatchStatisticsApplicationService {
           item);
     }
     if (unique.isEmpty()) return 0;
-    var match = matches.findById(matchId).orElseThrow(() -> new MatchNotFoundException(matchId));
     List<MatchStatistic> replacement =
         unique.values().stream()
             .map(

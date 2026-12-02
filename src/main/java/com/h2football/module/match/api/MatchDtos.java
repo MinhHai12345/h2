@@ -20,7 +20,20 @@ public final class MatchDtos {
       MatchStatus status,
       Integer homeScore,
       Integer awayScore,
-      String roundName) {
+      String roundName,
+      Integer homeHalfTimeScore,
+      Integer awayHalfTimeScore,
+      Integer homeExtraTimeScore,
+      Integer awayExtraTimeScore,
+      Integer homePenaltyScore,
+      Integer awayPenaltyScore,
+      String stageName,
+      String groupName,
+      String venueName,
+      String venueCity,
+      String refereeName,
+      Integer attendance,
+      boolean neutralVenue) {
     public static MatchResponse from(Match match) {
       return new MatchResponse(
           match.getId(),
@@ -35,7 +48,20 @@ public final class MatchDtos {
           match.getStatus(),
           match.getHomeScore(),
           match.getAwayScore(),
-          match.getRoundName());
+          match.getRoundName(),
+          match.getHomeHalfTimeScore(),
+          match.getAwayHalfTimeScore(),
+          match.getHomeExtraTimeScore(),
+          match.getAwayExtraTimeScore(),
+          match.getHomePenaltyScore(),
+          match.getAwayPenaltyScore(),
+          match.getStageName(),
+          match.getGroupName(),
+          match.getVenueName(),
+          match.getVenueCity(),
+          match.getRefereeName(),
+          match.getAttendance(),
+          match.isNeutralVenue());
     }
   }
 }

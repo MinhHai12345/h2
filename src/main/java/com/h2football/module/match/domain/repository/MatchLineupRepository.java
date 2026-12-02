@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface MatchLineupRepository extends JpaRepository<MatchLineup, Long> {
   void deleteAllByMatchIdAndTeamIdAndProvider(Long matchId, Long teamId, Provider provider);
 
+  void deleteAllByMatchIdAndProvider(Long matchId, Provider provider);
+
   @EntityGraph(attributePaths = {"team", "players", "players.player"})
   List<MatchLineup> findAllByMatchIdAndProviderOrderByTeamIdAsc(Long matchId, Provider provider);
 }

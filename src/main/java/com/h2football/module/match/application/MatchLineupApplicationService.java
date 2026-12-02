@@ -34,8 +34,11 @@ public class MatchLineupApplicationService {
 
   public int replaceFromProvider(Long matchId, Provider provider, List<TeamLineupInput> inputs) {
     validateMatchAndProvider(matchId, provider);
-    if (inputs == null || inputs.isEmpty()) return 0;
     Match match = matches.findById(matchId).orElseThrow(() -> new MatchNotFoundException(matchId));
+    if (inputs == null || inputs.isEmpty()) {
+      lineups.deleteAllByMatchIdAndProvider(matchId, provider);
+      return 0;
+    }
     List<MatchLineup> replacement = new ArrayList<>();
     for (TeamLineupInput input : inputs) {
       var team =
@@ -69,9 +72,7 @@ public class MatchLineupApplicationService {
       }
       replacement.add(lineup);
     }
-    for (TeamLineupInput input : inputs) {
-      lineups.deleteAllByMatchIdAndTeamIdAndProvider(matchId, input.teamId(), provider);
-    }
+    lineups.deleteAllByMatchIdAndProvider(matchId, provider);
     lineups.saveAll(replacement);
     return replacement.stream().mapToInt(item -> item.getPlayers().size()).sum();
   }

@@ -57,10 +57,7 @@ public class SofaScorePlayerMatchStatisticsIngestionService {
     List<PlayerStatisticInput> inputs = new ArrayList<>();
     collect(snapshot.home(), inputs);
     collect(snapshot.away(), inputs);
-    if (inputs.isEmpty()) {
-      return new PlayerStatisticsSyncResult(sofaScoreEventId, matchId, 0, 0);
-    }
-    int stored = statistics.upsertFromProvider(matchId, PROVIDER, inputs);
+    int stored = statistics.replaceFromProvider(matchId, PROVIDER, inputs);
     return new PlayerStatisticsSyncResult(sofaScoreEventId, matchId, inputs.size(), stored);
   }
 

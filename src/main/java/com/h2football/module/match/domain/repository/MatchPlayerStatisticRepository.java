@@ -13,6 +13,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface MatchPlayerStatisticRepository extends JpaRepository<MatchPlayerStatistic, Long> {
+  void deleteAllByMatchIdAndProvider(Long matchId, Provider provider);
+
   Optional<MatchPlayerStatistic> findByMatchIdAndPlayerIdAndProvider(
       Long matchId, Long playerId, Provider provider);
 

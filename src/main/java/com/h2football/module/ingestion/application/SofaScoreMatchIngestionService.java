@@ -102,7 +102,20 @@ public class SofaScoreMatchIngestionService {
               normalizeStatus(event.statusCode()),
               event.homeScore(),
               event.awayScore(),
-              event.roundName());
+              event.homeHalfTimeScore(),
+              event.awayHalfTimeScore(),
+              event.homeExtraTimeScore(),
+              event.awayExtraTimeScore(),
+              event.homePenaltyScore(),
+              event.awayPenaltyScore(),
+              event.roundName(),
+              event.stageName(),
+              event.groupName(),
+              event.venueName(),
+              event.venueCity(),
+              event.refereeName(),
+              event.attendance(),
+              event.neutralVenue());
       eventIds.add(eventId);
       if (inserted) created++;
       else updated++;

@@ -56,7 +56,8 @@ class MatchApplicationServiceTest {
             "Round 1");
 
     assertThat(created).isFalse();
-    verify(existing).updateSnapshot(kickoff, MatchStatus.FINISHED, 2, 0, "Round 1");
+    verify(existing).updateSnapshot(kickoff, MatchStatus.FINISHED, 2, 0,
+        null, null, null, null, null, null, "Round 1", null, null, null, null, null, null, false);
     verify(matches, never()).save(any(Match.class));
   }
 

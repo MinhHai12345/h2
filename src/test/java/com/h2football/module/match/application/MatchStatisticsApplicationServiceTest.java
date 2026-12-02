@@ -23,30 +23,21 @@ class MatchStatisticsApplicationServiceTest {
     Match match = mock(Match.class);
     when(matches.existsById(12L)).thenReturn(true);
     when(matches.findById(12L)).thenReturn(Optional.of(match));
-    int count =
-        service.replaceFromProvider(
-            12L,
-            Provider.SOFASCORE,
-            List.of(
-                new MatchStatisticsApplicationService.StatisticInput(
-                    "ALL",
-                    "Match overview",
-                    "expectedGoals",
-                    "Expected goals",
-                    "1.86",
-                    "0.71",
-                    new BigDecimal("1.86"),
-                    new BigDecimal("0.71"))));
+    int count = service.replaceFromProvider(12L, Provider.SOFASCORE,
+        List.of(new MatchStatisticsApplicationService.StatisticInput(
+            "ALL", "Match overview", "expectedGoals", "Expected goals", "1.86", "0.71",
+            new BigDecimal("1.86"), new BigDecimal("0.71"))));
     assertThat(count).isEqualTo(1);
     verify(statistics).deleteAllByMatchIdAndProvider(12L, Provider.SOFASCORE);
     verify(statistics).saveAll(anyList());
   }
 
   @Test
-  void keepsStoredSnapshotWhenProviderHasNoStatistics() {
+  void clearsStoredSnapshotWhenProviderConfirmsNoStatistics() {
     when(matches.existsById(12L)).thenReturn(true);
+    when(matches.findById(12L)).thenReturn(Optional.of(mock(Match.class)));
     assertThat(service.replaceFromProvider(12L, Provider.SOFASCORE, List.of())).isZero();
-    verify(statistics, never()).deleteAllByMatchIdAndProvider(anyLong(), any());
+    verify(statistics).deleteAllByMatchIdAndProvider(12L, Provider.SOFASCORE);
     verify(statistics, never()).saveAll(anyList());
   }
 }
