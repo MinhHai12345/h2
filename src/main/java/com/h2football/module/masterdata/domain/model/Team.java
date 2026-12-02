@@ -24,19 +24,11 @@ public class Team extends AuditableEntity {
   private String logoUrl;
   @Column(name = "team_type", length = 30)
   private String teamType = "CLUB";
-  @Column(length = 20)
-  private String gender;
-  @Column(name = "founded_year")
-  private Integer foundedYear;
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "venue_id")
   private Venue homeVenue;
   @Column(length = 300)
   private String website;
-  @Column(name = "primary_color", length = 20)
-  private String primaryColor;
-  @Column(name = "secondary_color", length = 20)
-  private String secondaryColor;
   @Column(name = "is_active", nullable = false)
   private boolean active = true;
 
@@ -49,8 +41,8 @@ public class Team extends AuditableEntity {
 
   public void updateProfile(
       String name, String code, String shortName, String displayName, String slug,
-      String abbreviation, String logoUrl, String teamType, String gender, Integer foundedYear,
-      Venue homeVenue, String website, String primaryColor, String secondaryColor, Boolean active) {
+      String abbreviation, String logoUrl, String teamType,
+      Venue homeVenue, String website,  Boolean active) {
     this.name = optional(name, 160, this.name);
     this.code = optional(code, 80, this.code);
     this.shortName = optional(shortName, 80, this.shortName);
@@ -59,16 +51,8 @@ public class Team extends AuditableEntity {
     this.abbreviation = optional(abbreviation, 20, this.abbreviation);
     this.logoUrl = optional(logoUrl, 500, this.logoUrl);
     this.teamType = optional(teamType, 30, this.teamType);
-    this.gender = optional(gender, 20, this.gender);
-    if (foundedYear != null) {
-      if (foundedYear < 1800 || foundedYear > 2200)
-        throw new IllegalArgumentException("foundedYear is outside the supported range");
-      this.foundedYear = foundedYear;
-    }
     if (homeVenue != null) this.homeVenue = homeVenue;
     this.website = optional(website, 300, this.website);
-    this.primaryColor = optional(primaryColor, 20, this.primaryColor);
-    this.secondaryColor = optional(secondaryColor, 20, this.secondaryColor);
     if (active != null) this.active = active;
   }
 
@@ -100,12 +84,8 @@ public class Team extends AuditableEntity {
   public String getAbbreviation() { return abbreviation; }
   public String getLogoUrl() { return logoUrl; }
   public String getTeamType() { return teamType; }
-  public String getGender() { return gender; }
-  public Integer getFoundedYear() { return foundedYear; }
   public Long getVenueId() { return homeVenue == null ? null : homeVenue.getId(); }
   public Venue getHomeVenue() { return homeVenue; }
   public String getWebsite() { return website; }
-  public String getPrimaryColor() { return primaryColor; }
-  public String getSecondaryColor() { return secondaryColor; }
   public boolean isActive() { return active; }
 }

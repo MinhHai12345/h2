@@ -301,10 +301,6 @@ public class MasterDataImportApplicationService {
         null,
         null,
         null,
-        null,
-        null,
-        null,
-        null,
         null);
   }
 
