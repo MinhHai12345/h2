@@ -48,12 +48,15 @@ public class MasterDataImportApplicationService {
     Long canonicalId =
         identities.findCanonicalId(ResourceType.LEAGUE, provider, sourceId).orElse(null);
     if (canonicalId != null) {
-      return leagues
-          .findById(canonicalId)
-          .orElseThrow(
-              () ->
-                  new IllegalStateException(
-                      "League identity references missing canonical ID " + canonicalId));
+      League existing =
+          leagues
+              .findById(canonicalId)
+              .orElseThrow(
+                  () ->
+                      new IllegalStateException(
+                          "League identity references missing canonical ID " + canonicalId));
+      updateLeagueProfile(existing, leagueName);
+      return existing;
     }
 
     List<League> candidates =
@@ -72,29 +75,56 @@ public class MasterDataImportApplicationService {
       league = candidates.get(0);
     } else {
       League existingByCode = leagues.findByCode(normalizedCode).orElse(null);
+      if (existingByCode != null
+          && !ProviderDataStandardizer.leagueMatchKey(existingByCode.getName())
+              .equals(ProviderDataStandardizer.leagueMatchKey(leagueName))) {
+        throw new IllegalStateException(
+            "League code "
+                + normalizedCode
+                + " is already assigned to a different canonical league");
+      }
       league =
           existingByCode != null
               ? existingByCode
               : leagues.save(new League(normalizedCode, leagueName));
     }
+    updateLeagueProfile(league, leagueName);
     identities.register(ResourceType.LEAGUE, provider, sourceId, league.getId());
     return league;
   }
 
   public Season importSeason(
       Provider provider, League league, String externalId, String seasonCode, String displayName) {
+    return importSeason(provider, league, externalId, seasonCode, displayName, null);
+  }
+
+  public Season importSeason(
+      Provider provider,
+      League league,
+      String externalId,
+      String seasonCode,
+      String displayName,
+      Boolean current) {
+    if (league == null || league.getId() == null) {
+      throw new IllegalArgumentException("A persisted league is required");
+    }
     String sourceId = normalize(externalId, "externalId");
+    String label = displayName == null ? "" : displayName.trim();
     Long canonicalId = identities.findCanonicalId(ResourceType.SEASON, provider, sourceId).orElse(null);
     if (canonicalId != null) {
-      return seasons
-          .findById(canonicalId)
-          .orElseThrow(
-              () ->
-                  new IllegalStateException(
-                      "Season identity references missing canonical ID " + canonicalId));
+      Season existing =
+          seasons
+              .findById(canonicalId)
+              .orElseThrow(
+                  () ->
+                      new IllegalStateException(
+                          "Season identity references missing canonical ID " + canonicalId));
+      validateSeasonLeague(existing, league, sourceId);
+      existing.updateProfile(label);
+      existing.updateLifecycle(null, current);
+      return existing;
     }
 
-    String label = displayName == null ? "" : displayName.trim();
     String code = deriveSeasonCode(seasonCode, label);
     List<Season> matches =
         seasons.findAllByLeagueIdOrderByStartDateDesc(league.getId()).stream()
@@ -105,6 +135,8 @@ public class MasterDataImportApplicationService {
     }
     if (!matches.isEmpty()) {
       Season existing = matches.get(0);
+      existing.updateProfile(label);
+      existing.updateLifecycle(null, current);
       identities.register(ResourceType.SEASON, provider, sourceId, existing.getId());
       return existing;
     }
@@ -123,10 +155,37 @@ public class MasterDataImportApplicationService {
       end = LocalDate.of(year, 12, 31);
     }
 
-    Season created =
-        seasons.save(new Season(league, code, label.isBlank() ? code : label, start, end));
+    Season created = new Season(league, code, label.isBlank() ? code : label, start, end);
+    created.updateProfile(label);
+    created.updateLifecycle(null, current);
+    created = seasons.save(created);
     identities.register(ResourceType.SEASON, provider, sourceId, created.getId());
     return created;
+  }
+
+  private static void updateLeagueProfile(League league, String normalizedName) {
+    league.updateProfile(
+        normalizedName,
+        null,
+        normalizedName,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null);
+  }
+
+  private static void validateSeasonLeague(Season season, League league, String externalId) {
+    if (season.getLeague() == null || !season.getLeague().getId().equals(league.getId())) {
+      throw new IllegalStateException(
+          "SofaScore season identity "
+              + externalId
+              + " is mapped to a different canonical league");
+    }
   }
 
   private static String deriveSeasonCode(String seasonCode, String label) {

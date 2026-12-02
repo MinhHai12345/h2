@@ -65,6 +65,12 @@ public class Season extends AuditableEntity {
     this.endDate = endDate;
   }
 
+  public void updateProfile(String displayName) {
+    if (displayName != null && !displayName.isBlank()) {
+      this.displayName = required(displayName, "displayName", 80);
+    }
+  }
+
   public void updateLifecycle(String status, Boolean current) {
     if (status != null && !status.isBlank()) {
       String normalized = status.trim().toUpperCase();
