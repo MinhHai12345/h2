@@ -19,7 +19,7 @@ public class SofaScoreMatchMapper {
     String venueCity = venue == null || venue.city() == null ? null : venue.city().name();
     String referee = event.referee() == null ? null : event.referee().name();
     String stage = event.tournamentRound() == null ? null : event.tournamentRound().name();
-    String group = event.tournamentRound() == null ? null : event.tournamentRound().slug();
+    String group = null;
     return new SofaScoreEventSnapshot(
         event.id().toString(),
         Instant.ofEpochSecond(event.startTimestamp()),
@@ -48,6 +48,6 @@ public class SofaScoreMatchMapper {
     if (score == null) return null;
     if (current) return score.current() != null ? score.current() : score.display();
     if (score.period1() != null) return score.period1();
-    return score.normaltime() == null ? null : score.normaltime();
+    return null;
   }
 }
