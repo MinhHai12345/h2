@@ -46,6 +46,11 @@ public class SeasonApplicationService {
   }
 
   @Transactional(readOnly = true)
+  public List<Season> findCurrentForActiveLeagues() {
+    return seasons.findAllByCurrentTrueAndLeague_ActiveTrueOrderByLeague_NameAscStartDateDesc();
+  }
+
+  @Transactional(readOnly = true)
   public Season get(Long id) {
     return seasons.findById(id).orElseThrow(() -> new MasterDataNotFoundException("Season", id));
   }
