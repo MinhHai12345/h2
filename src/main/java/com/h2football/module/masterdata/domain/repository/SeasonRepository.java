@@ -18,6 +18,9 @@ public interface SeasonRepository extends JpaRepository<Season, Long> {
   @EntityGraph(attributePaths = "league")
   List<Season> findAllByLeagueIdOrderByStartDateDesc(Long leagueId);
 
+  @EntityGraph(attributePaths = "league")
+  List<Season> findAllByCurrentTrueAndLeague_ActiveTrueOrderByLeague_NameAscStartDateDesc();
+
   @Override
   @EntityGraph(attributePaths = "league")
   List<Season> findAll();
