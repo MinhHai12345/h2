@@ -47,6 +47,41 @@ class MasterDataImportApplicationServiceTest {
   }
 
   @Test
+  void refreshesExistingCanonicalTeamProfileFromProvider() {
+    Team team = mock(Team.class);
+    when(identities.findCanonicalId(ResourceType.TEAM, Provider.SOFASCORE, "42"))
+        .thenReturn(Optional.of(9L));
+    when(teams.findById(9L)).thenReturn(Optional.of(team));
+
+    service.importTeam(
+        Provider.SOFASCORE,
+        "42",
+        "Arsenal FC",
+        "Arsenal",
+        "arsenal",
+        "https://img.sofascore.com/api/v1/team/42/image");
+
+    verify(team)
+        .updateProfile(
+            "Arsenal FC",
+            null,
+            "Arsenal",
+            "Arsenal FC",
+            "arsenal",
+            null,
+            "https://img.sofascore.com/api/v1/team/42/image",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
+    verify(teams, never()).save(any(Team.class));
+  }
+
+  @Test
   void importsHistoricalSeasonRangeFromCompetitionLabel() {
     League league = mock(League.class);
     when(league.getId()).thenReturn(7L);
