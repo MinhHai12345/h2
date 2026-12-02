@@ -27,6 +27,8 @@ public class EntityAliasService {
       boolean preferred) {
     String normalized = AliasNormalizer.normalize(alias);
     if (normalized == null) throw new IllegalArgumentException("alias must not be blank");
+    if (alias.trim().length() > 180 || normalized.length() > 180)
+      throw new IllegalArgumentException("alias exceeds 180 characters");
     Optional<EntityAlias> existing =
         aliases.findByResourceTypeAndCanonicalIdAndAliasTypeAndNormalizedAlias(
             resourceType, canonicalId, aliasType, normalized);

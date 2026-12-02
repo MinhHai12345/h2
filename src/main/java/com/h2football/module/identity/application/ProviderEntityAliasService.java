@@ -24,8 +24,12 @@ public class ProviderEntityAliasService {
       String aliasValue,
       String language,
       boolean primary) {
+    if (identity == null || identity.getId() == null)
+      throw new IllegalArgumentException("A persisted external identity is required");
     String normalized = AliasNormalizer.normalize(aliasValue);
     if (normalized == null) throw new IllegalArgumentException("aliasValue must not be blank");
+    if (aliasValue.trim().length() > 500 || normalized.length() > 500)
+      throw new IllegalArgumentException("aliasValue exceeds 500 characters");
     Optional<ProviderEntityAlias> existing =
         aliases.findByExternalIdentityIdAndAliasTypeAndNormalizedValue(
             identity.getId(), aliasType, normalized);
