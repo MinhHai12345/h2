@@ -31,7 +31,9 @@ class SofaScoreMasterDataIngestionServiceTest {
     Season season = mock(Season.class);
     when(masterData.importLeague(Provider.SOFASCORE, "17", "SOFASCORE_17", "Premier League"))
         .thenReturn(league);
-    when(masterData.importSeason(Provider.SOFASCORE, league, "52186", "2025", "2025/2026"))
+    when(
+            masterData.importSeason(
+                Provider.SOFASCORE, league, "52186", "2025", "2025/2026", true))
         .thenReturn(season);
     when(provider.fetchLeagues(List.of(17L)))
         .thenReturn(
@@ -48,7 +50,7 @@ class SofaScoreMasterDataIngestionServiceTest {
 
     assertThat(result.importedSeasons()).isEqualTo(1);
     verify(masterData)
-        .importSeason(Provider.SOFASCORE, league, "52186", "2025", "2025/2026");
+        .importSeason(Provider.SOFASCORE, league, "52186", "2025", "2025/2026", true);
     verify(identities)
         .updateProviderSlugs(
             ResourceType.LEAGUE, Provider.SOFASCORE, "17", "premier-league", "england");
