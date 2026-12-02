@@ -27,5 +27,19 @@ public class TeamController {
   @GetMapping("/{id}")
   public TeamResponse get(@PathVariable Long id) { return map(service.get(id)); }
 
-  private TeamResponse map(Team team) { return new TeamResponse(team.getId(), team.getName()); }
+  private TeamResponse map(Team team) {
+    return new TeamResponse(
+        team.getId(),
+        team.getName(),
+        team.getCode(),
+        team.getShortName(),
+        team.getDisplayName(),
+        team.getSlug(),
+        team.getAbbreviation(),
+        team.getLogoUrl(),
+        team.getTeamType(),
+        team.getVenueId(),
+        team.getWebsite(),
+        team.isActive());
+  }
 }
