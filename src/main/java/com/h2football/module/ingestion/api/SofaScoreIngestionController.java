@@ -105,7 +105,7 @@ public class SofaScoreIngestionController {
     return ResponseEntity.ok(currentSeasonMatchIngestion.sync());
   }
 
-  @PostMapping("/matches/page/sync")
+  @PostMapping(value = "/matches/sync", params = {"tournamentId", "sofaSeasonId", "canonicalSeasonId", "window"})
   public ResponseEntity<?> syncMatches(
       @RequestParam long tournamentId,
       @RequestParam long sofaSeasonId,
