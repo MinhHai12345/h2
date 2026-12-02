@@ -42,7 +42,6 @@ public class SofaScoreCurrentSeasonMatchIngestionService {
     List<SeasonSyncItem> results = new ArrayList<>();
     int succeeded = 0;
     int failed = 0;
-    int skipped = 0;
     int discoveredMatches = 0;
     int createdMatches = 0;
     int updatedMatches = 0;
@@ -116,7 +115,6 @@ public class SofaScoreCurrentSeasonMatchIngestionService {
         currentSeasons.size(),
         succeeded,
         failed,
-        skipped,
         discoveredMatches,
         createdMatches,
         updatedMatches,
