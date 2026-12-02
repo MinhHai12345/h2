@@ -89,12 +89,25 @@ public class SofaScoreDatabaseMasterDataIngestionService {
                 mappedLeague.getSlug());
         int importedForSeason = 0;
         for (SofaScoreTeamSnapshot team : teamSnapshots) {
-          if (team == null || team.externalId() == null || team.externalId().isBlank()) {
+          if (team == null
+              || team.externalId() == null
+              || team.externalId().isBlank()
+              || team.name() == null
+              || team.name().isBlank()) {
             warnings.add(
-                "Skipped a team without SofaScore ID in canonical season " + season.getId());
+                "Skipped a team without a valid SofaScore ID and name in canonical season "
+                    + season.getId());
             continue;
           }
-          masterData.importTeam(PROVIDER, team.externalId(), team.name());
+          masterData.importTeam(
+              PROVIDER,
+              team.externalId(),
+              team.name(),
+              team.shortName(),
+              team.slug(),
+              team.logoUrl());
+          identities.updateProviderSlugs(
+              ResourceType.TEAM, PROVIDER, team.externalId(), team.slug(), null);
           uniqueSofaScoreTeamIds.add(parsePositiveId(team.externalId(), "team"));
           importedForSeason++;
         }
