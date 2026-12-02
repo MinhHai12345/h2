@@ -47,9 +47,9 @@ public class CanonicalRelationshipApplicationService {
   public Team assignHomeVenue(Long teamId, Long venueId) {
     Team team = teams.findById(teamId)
         .orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
-    venues.findById(venueId)
+    Venue venue = venues.findById(venueId)
         .orElseThrow(() -> new MasterDataNotFoundException("Venue", venueId));
-    team.assignHomeVenue(venueId);
+    team.assignHomeVenue(venue);
     return teams.save(team);
   }
 

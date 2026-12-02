@@ -28,8 +28,9 @@ public class Team extends AuditableEntity {
   private String gender;
   @Column(name = "founded_year")
   private Integer foundedYear;
-  @Column(name = "venue_id")
-  private Long venueId;
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "venue_id")
+  private Venue homeVenue;
   @Column(length = 300)
   private String website;
   @Column(name = "primary_color", length = 20)
@@ -49,7 +50,7 @@ public class Team extends AuditableEntity {
   public void updateProfile(
       String name, String code, String shortName, String displayName, String slug,
       String abbreviation, String logoUrl, String teamType, String gender, Integer foundedYear,
-      Long venueId, String website, String primaryColor, String secondaryColor, Boolean active) {
+      Venue homeVenue, String website, String primaryColor, String secondaryColor, Boolean active) {
     this.name = optional(name, 160, this.name);
     this.code = optional(code, 80, this.code);
     this.shortName = optional(shortName, 80, this.shortName);
@@ -64,17 +65,16 @@ public class Team extends AuditableEntity {
         throw new IllegalArgumentException("foundedYear is outside the supported range");
       this.foundedYear = foundedYear;
     }
-    if (venueId != null && venueId > 0) this.venueId = venueId;
+    if (homeVenue != null) this.homeVenue = homeVenue;
     this.website = optional(website, 300, this.website);
     this.primaryColor = optional(primaryColor, 20, this.primaryColor);
     this.secondaryColor = optional(secondaryColor, 20, this.secondaryColor);
     if (active != null) this.active = active;
   }
 
-  public void assignHomeVenue(Long venueId) {
-    if (venueId == null || venueId <= 0)
-      throw new IllegalArgumentException("venueId must be positive");
-    this.venueId = venueId;
+  public void assignHomeVenue(Venue venue) {
+    if (venue == null) throw new IllegalArgumentException("venue is required");
+    this.homeVenue = venue;
   }
 
   private static String required(String value, String field, int max) {
@@ -102,7 +102,8 @@ public class Team extends AuditableEntity {
   public String getTeamType() { return teamType; }
   public String getGender() { return gender; }
   public Integer getFoundedYear() { return foundedYear; }
-  public Long getVenueId() { return venueId; }
+  public Long getVenueId() { return homeVenue == null ? null : homeVenue.getId(); }
+  public Venue getHomeVenue() { return homeVenue; }
   public String getWebsite() { return website; }
   public String getPrimaryColor() { return primaryColor; }
   public String getSecondaryColor() { return secondaryColor; }
