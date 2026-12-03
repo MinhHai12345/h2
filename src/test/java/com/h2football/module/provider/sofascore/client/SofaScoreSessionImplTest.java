@@ -21,7 +21,7 @@ class SofaScoreSessionImplTest {
   @BeforeEach
   void setUp() {
     page = mock(Page.class);
-    session = new SofaScoreSessionImpl(page, 5_000);
+    session = new SofaScoreSessionImpl(page, 5_000, this);
   }
 
   @Test
