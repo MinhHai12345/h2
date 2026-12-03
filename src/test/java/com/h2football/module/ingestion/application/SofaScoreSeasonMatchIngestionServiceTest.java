@@ -2,36 +2,31 @@ package com.h2football.module.ingestion.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.h2football.module.provider.sofascore.dto.SofaScoreDtos;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class SofaScoreSeasonMatchIngestionServiceTest {
   private SofaScoreMatchIngestionService matches;
-  private SofaScoreMatchDetailIngestionService matchDetails;
   private SofaScoreSeasonMatchIngestionService service;
 
   @BeforeEach
   void setUp() {
     matches = mock(SofaScoreMatchIngestionService.class);
-    matchDetails = mock(SofaScoreMatchDetailIngestionService.class);
     when(matches.withProviderSession(any()))
         .thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(0)).get());
-    when(matchDetails.sync(anySet()))
-        .thenReturn(SofaScoreMatchDetailIngestionService.DetailSyncResult.empty());
-    service = new SofaScoreSeasonMatchIngestionService(matches, matchDetails);
+    service = new SofaScoreSeasonMatchIngestionService(matches);
   }
 
   @Test
-  void syncTraversesEveryDiscoveredRoundAndDeduplicatesEventsBeforeDetails() {
+  void syncTraversesEveryDiscoveredRoundAndDeduplicatesEvents() {
     var roundOne = new SofaScoreDtos.TournamentRound(1, "Round 1", null, null);
     var roundTwo = new SofaScoreDtos.TournamentRound(2, "Round 2", null, null);
     when(matches.fetchRounds(17L, 52186L, 900L)).thenReturn(List.of(roundOne, roundTwo));
@@ -56,7 +51,8 @@ class SofaScoreSeasonMatchIngestionServiceTest {
     assertThat(result.updatedMatches()).isEqualTo(1);
     assertThat(result.uniqueEvents()).isEqualTo(3);
     assertThat(result.rounds()).hasSize(2);
-    verify(matchDetails).sync(Set.of(1001L, 1002L, 1003L));
+    verify(matches, never()).sync(any(Long.class), any(Long.class), any(Long.class),
+        any(), any(Integer.class));
   }
 
   @Test
