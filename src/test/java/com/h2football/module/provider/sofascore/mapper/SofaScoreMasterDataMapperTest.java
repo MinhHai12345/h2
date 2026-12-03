@@ -80,4 +80,54 @@ class SofaScoreMasterDataMapperTest {
     assertThat(snapshot.seasonCode()).isEqualTo("1999");
     assertThat(snapshot.displayName()).isEqualTo("Champions League 99/00");
   }
+
+  @Test
+  void mapsPlayerRosterShirtNumberAndPhotoUrl() {
+    var snapshot =
+        mapper.toPlayerSnapshot(
+            new SofaScoreDtos.PlayerProfile(101L, "Player One", "P. One", "player-one", "F", "9"));
+
+    assertThat(snapshot.externalId()).isEqualTo("101");
+    assertThat(snapshot.position()).isEqualTo("F");
+    assertThat(snapshot.shirtNumber()).isEqualTo(9);
+    assertThat(snapshot.photoUrl())
+        .isEqualTo("https://img.sofascore.com/api/v1/player/101/image");
+  }
+
+  @Test
+  void ignoresInvalidPlayerShirtNumbers() {
+    var snapshot =
+        mapper.toPlayerSnapshot(
+            new SofaScoreDtos.PlayerProfile(101L, "Player One", "P. One", "player-one", "F", "0"));
+
+    assertThat(snapshot.shirtNumber()).isNull();
+  }
+
+  @Test
+  void mapsAvailablePlayerBiographicalDetails() {
+    var snapshot =
+        mapper.toPlayerSnapshot(
+            new SofaScoreDtos.PlayerProfile(
+                101L,
+                "Player One",
+                "P. One",
+                "player-one",
+                "F",
+                "9",
+                "Player",
+                "One",
+                946684800L,
+                182,
+                75,
+                "Right",
+                new SofaScoreDtos.Country("PT", "Portugal")));
+
+    assertThat(snapshot.firstName()).isEqualTo("Player");
+    assertThat(snapshot.lastName()).isEqualTo("One");
+    assertThat(snapshot.dateOfBirth()).isEqualTo(java.time.LocalDate.of(2000, 1, 1));
+    assertThat(snapshot.heightCm()).isEqualTo(182);
+    assertThat(snapshot.weightKg()).isEqualByComparingTo("75");
+    assertThat(snapshot.preferredFoot()).isEqualTo("Right");
+    assertThat(snapshot.nationality()).isEqualTo("Portugal");
+  }
 }

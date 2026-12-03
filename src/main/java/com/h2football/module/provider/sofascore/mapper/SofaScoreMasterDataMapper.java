@@ -2,9 +2,15 @@ package com.h2football.module.provider.sofascore.mapper;
 
 import com.h2football.module.provider.sofascore.dto.SofaScoreDtos;
 import com.h2football.module.provider.sofascore.model.SofaScoreLeagueSnapshot;
+import com.h2football.module.provider.sofascore.model.SofaScorePlayerSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreSeasonSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
 import com.h2football.module.provider.standardization.ProviderDataStandardizer;
+import java.math.BigDecimal;
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -50,12 +56,55 @@ public class SofaScoreMasterDataMapper {
         season.current());
   }
 
-  public com.h2football.module.provider.sofascore.model.SofaScorePlayerSnapshot toPlayerSnapshot(
-      SofaScoreDtos.PlayerProfile player) {
-    if (player == null || player.id() == null || player.id() <= 0
-        || player.name() == null || player.name().isBlank()) return null;
-    return new com.h2football.module.provider.sofascore.model.SofaScorePlayerSnapshot(
-        player.id().toString(), player.name().trim(), player.shortName(), player.slug(), player.position());
+  public SofaScorePlayerSnapshot toPlayerSnapshot(SofaScoreDtos.PlayerProfile player) {
+    if (player == null
+        || player.id() == null
+        || player.id() <= 0
+        || player.name() == null
+        || player.name().isBlank()) return null;
+    return new SofaScorePlayerSnapshot(
+        player.id().toString(),
+        player.name().trim(),
+        clean(player.shortName()),
+        clean(player.slug()),
+        clean(player.position()),
+        parseShirtNumber(player.jerseyNumber()),
+        "https://img.sofascore.com/api/v1/player/" + player.id() + "/image",
+        clean(player.firstName()),
+        clean(player.lastName()),
+        parseDateOfBirth(player.dateOfBirthTimestamp()),
+        validHeight(player.height()),
+        validWeight(player.weight()),
+        clean(player.preferredFoot()),
+        player.country() == null ? null : clean(player.country().name()),
+        null);
+  }
+
+  private static LocalDate parseDateOfBirth(Long timestamp) {
+    if (timestamp == null || timestamp <= 0) return null;
+    try {
+      return Instant.ofEpochSecond(timestamp).atZone(ZoneOffset.UTC).toLocalDate();
+    } catch (DateTimeException exception) {
+      return null;
+    }
+  }
+
+  private static Integer validHeight(Integer value) {
+    return value != null && value >= 100 && value <= 250 ? value : null;
+  }
+
+  private static BigDecimal validWeight(Integer value) {
+    return value != null && value >= 30 && value <= 250 ? BigDecimal.valueOf(value) : null;
+  }
+
+  private static Integer parseShirtNumber(String value) {
+    if (value == null || value.isBlank()) return null;
+    try {
+      int number = Integer.parseInt(value.trim());
+      return number >= 1 && number <= 99 ? number : null;
+    } catch (NumberFormatException ignored) {
+      return null;
+    }
   }
 
   public SofaScoreTeamSnapshot toTeamSnapshot(SofaScoreDtos.Team team) {

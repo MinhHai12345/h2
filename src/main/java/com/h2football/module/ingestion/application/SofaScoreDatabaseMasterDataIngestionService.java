@@ -6,14 +6,17 @@ import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.ingestion.application.SofaScorePlayerRosterIngestionService.PlayerRosterSyncResult;
 import com.h2football.module.masterdata.application.MasterDataImportApplicationService;
+import com.h2football.module.masterdata.application.TeamSeasonApplicationService;
 import com.h2football.module.masterdata.domain.model.Season;
+import com.h2football.module.masterdata.domain.model.Team;
+import com.h2football.module.masterdata.domain.model.TeamSeason;
 import com.h2football.module.masterdata.domain.repository.SeasonRepository;
 import com.h2football.module.provider.sofascore.SofaScoreMasterDataProvider;
 import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.time.LocalDate;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +28,7 @@ public class SofaScoreDatabaseMasterDataIngestionService {
   private final ExternalIdentityService identities;
   private final SofaScoreMasterDataProvider provider;
   private final MasterDataImportApplicationService masterData;
+  private final TeamSeasonApplicationService teamSeasons;
   private final SofaScorePlayerRosterIngestionService playerRosters;
 
   public SofaScoreDatabaseMasterDataIngestionService(
@@ -32,11 +36,13 @@ public class SofaScoreDatabaseMasterDataIngestionService {
       ExternalIdentityService identities,
       SofaScoreMasterDataProvider provider,
       MasterDataImportApplicationService masterData,
+      TeamSeasonApplicationService teamSeasons,
       SofaScorePlayerRosterIngestionService playerRosters) {
     this.seasons = seasons;
     this.identities = identities;
     this.provider = provider;
     this.masterData = masterData;
+    this.teamSeasons = teamSeasons;
     this.playerRosters = playerRosters;
   }
 
@@ -53,6 +59,8 @@ public class SofaScoreDatabaseMasterDataIngestionService {
     List<SeasonTeamSyncResult> seasonResults = new ArrayList<>();
     List<String> warnings = new ArrayList<>();
     Set<Long> uniqueSofaScoreTeamIds = new LinkedHashSet<>();
+    Set<String> rosterTargetKeys = new LinkedHashSet<>();
+    List<RosterTarget> rosterTargets = new ArrayList<>();
     int skippedSeasons = 0;
     int discoveredTeams = 0;
 
@@ -88,27 +96,34 @@ public class SofaScoreDatabaseMasterDataIngestionService {
                 mappedLeague.getCategorySlug(),
                 mappedLeague.getSlug());
         int importedForSeason = 0;
-        for (SofaScoreTeamSnapshot team : teamSnapshots) {
-          if (team == null
-              || team.externalId() == null
-              || team.externalId().isBlank()
-              || team.name() == null
-              || team.name().isBlank()) {
+        for (SofaScoreTeamSnapshot teamSnapshot : teamSnapshots) {
+          if (teamSnapshot == null
+              || teamSnapshot.externalId() == null
+              || teamSnapshot.externalId().isBlank()
+              || teamSnapshot.name() == null
+              || teamSnapshot.name().isBlank()) {
             warnings.add(
                 "Skipped a team without a valid SofaScore ID and name in canonical season "
                     + season.getId());
             continue;
           }
-          masterData.importTeam(
-              PROVIDER,
-              team.externalId(),
-              team.name(),
-              team.shortName(),
-              team.slug(),
-              team.logoUrl());
+          Team team =
+              masterData.importTeam(
+                  PROVIDER,
+                  teamSnapshot.externalId(),
+                  teamSnapshot.name(),
+                  teamSnapshot.shortName(),
+                  teamSnapshot.slug(),
+                  teamSnapshot.logoUrl());
           identities.updateProviderSlugs(
-              ResourceType.TEAM, PROVIDER, team.externalId(), team.slug(), null);
-          uniqueSofaScoreTeamIds.add(parsePositiveId(team.externalId(), "team"));
+              ResourceType.TEAM, PROVIDER, teamSnapshot.externalId(), teamSnapshot.slug(), null);
+          TeamSeason teamSeason = teamSeasons.upsert(team, season);
+          long sofaScoreTeamId = parsePositiveId(teamSnapshot.externalId(), "team");
+          uniqueSofaScoreTeamIds.add(sofaScoreTeamId);
+          String rosterKey = team.getId() + ":" + season.getId();
+          if (rosterTargetKeys.add(rosterKey)) {
+            rosterTargets.add(new RosterTarget(sofaScoreTeamId, teamSeason));
+          }
           importedForSeason++;
         }
         discoveredTeams += importedForSeason;
@@ -131,16 +146,25 @@ public class SofaScoreDatabaseMasterDataIngestionService {
     int rosterRequests = 0;
     int discoveredPlayers = 0;
     int importedPlayers = 0;
-    for (Long sofaScoreTeamId : uniqueSofaScoreTeamIds) {
+    int upsertedMemberships = 0;
+    int closedMemberships = 0;
+    for (RosterTarget target : rosterTargets) {
       try {
-//        PlayerRosterSyncResult roster = playerRosters.sync(sofaScoreTeamId);
+        PlayerRosterSyncResult roster =
+            playerRosters.sync(target.sofaScoreTeamId(), target.teamSeason());
         rosterRequests++;
-//        discoveredPlayers += roster.discoveredPlayers();
-//        importedPlayers += roster.importedPlayers();
+        discoveredPlayers += roster.discoveredPlayers();
+        importedPlayers += roster.importedPlayers();
+        upsertedMemberships += roster.upsertedMemberships();
+        closedMemberships += roster.closedMemberships();
       } catch (RuntimeException exception) {
         warnings.add(
-            "Failed to synchronize player roster for SofaScore team " + sofaScoreTeamId
-                + ": " + exception.getMessage());
+            "Failed to synchronize player roster for SofaScore team "
+                + target.sofaScoreTeamId()
+                + " in season "
+                + target.teamSeason().getSeason().getId()
+                + ": "
+                + exception.getMessage());
       }
     }
 
@@ -154,6 +178,8 @@ public class SofaScoreDatabaseMasterDataIngestionService {
         rosterRequests,
         discoveredPlayers,
         importedPlayers,
+        upsertedMemberships,
+        closedMemberships,
         List.copyOf(seasonResults),
         List.copyOf(warnings));
   }
@@ -171,6 +197,8 @@ public class SofaScoreDatabaseMasterDataIngestionService {
           exception);
     }
   }
+
+  private record RosterTarget(long sofaScoreTeamId, TeamSeason teamSeason) {}
 
   public record SeasonTeamSyncResult(
       Long canonicalSeasonId,
@@ -190,6 +218,8 @@ public class SofaScoreDatabaseMasterDataIngestionService {
       int rosterRequests,
       int discoveredPlayerRecords,
       int importedPlayerProfiles,
+      int upsertedMemberships,
+      int closedMemberships,
       List<SeasonTeamSyncResult> seasons,
       List<String> warnings) {}
 }

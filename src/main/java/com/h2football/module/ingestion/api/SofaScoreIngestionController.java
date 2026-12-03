@@ -8,7 +8,6 @@ import com.h2football.module.ingestion.application.SofaScoreMatchIngestionServic
 import com.h2football.module.ingestion.application.SofaScoreMatchLineupIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreMatchStatisticsIngestionService;
 import com.h2football.module.ingestion.application.SofaScorePlayerMatchStatisticsIngestionService;
-import com.h2football.module.ingestion.application.SofaScorePlayerRosterIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreSeasonMatchIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreCurrentSeasonMatchIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreStandingsIngestionService;
@@ -31,7 +30,6 @@ public class SofaScoreIngestionController {
   private final SofaScoreMatchLineupIngestionService lineupIngestion;
   private final SofaScoreMatchIncidentIngestionService incidentIngestion;
   private final SofaScorePlayerMatchStatisticsIngestionService playerStatisticsIngestion;
-  private final SofaScorePlayerRosterIngestionService playerRosterIngestion;
 
   public SofaScoreIngestionController(
       SofaScoreMasterDataIngestionService masterDataIngestion,
@@ -41,7 +39,6 @@ public class SofaScoreIngestionController {
       SofaScoreMatchLineupIngestionService lineupIngestion,
       SofaScoreMatchIncidentIngestionService incidentIngestion,
       SofaScorePlayerMatchStatisticsIngestionService playerStatisticsIngestion,
-      SofaScorePlayerRosterIngestionService playerRosterIngestion,
       SofaScoreDatabaseMasterDataIngestionService databaseMasterDataIngestion,
       SofaScorePageUrlService pageUrlService,
       SofaScoreStandingsIngestionService standingsIngestion,
@@ -57,7 +54,6 @@ public class SofaScoreIngestionController {
     this.lineupIngestion = lineupIngestion;
     this.incidentIngestion = incidentIngestion;
     this.playerStatisticsIngestion = playerStatisticsIngestion;
-    this.playerRosterIngestion = playerRosterIngestion;
   }
 
   @PostMapping("/leagues/sync")
@@ -135,8 +131,8 @@ public class SofaScoreIngestionController {
   }
 
   @PostMapping("/teams/players/sync")
-  public ResponseEntity<?> syncTeamPlayers(@RequestParam long teamId) {
-    return ResponseEntity.ok(playerRosterIngestion.sync(teamId));
+  public ResponseEntity<?> syncTeamPlayers() {
+    return ResponseEntity.ok(databaseMasterDataIngestion.sync());
   }
 
   @PostMapping("/matches/player-statistics/sync")
