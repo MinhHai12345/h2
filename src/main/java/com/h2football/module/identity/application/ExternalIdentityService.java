@@ -29,6 +29,15 @@ public class ExternalIdentityService {
   }
 
   @Transactional(readOnly = true)
+  public List<ExternalIdentity> findAllActiveIdentities(
+      ResourceType resourceType, Provider provider) {
+    if (resourceType == null || provider == null) {
+      throw new IllegalArgumentException("resourceType and provider must not be null");
+    }
+    return identities.findAllByResourceTypeAndProviderAndActiveTrue(resourceType, provider);
+  }
+
+  @Transactional(readOnly = true)
   public Optional<Long> findCanonicalId(
       ResourceType resourceType, Provider provider, String externalId) {
     return identities
