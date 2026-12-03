@@ -145,6 +145,30 @@ public class SofaScoreClientImpl implements SofaScoreClient {
   }
 
   @Override
+  public List<SofaScoreDtos.TournamentRound> fetchTournamentRounds(
+      long tournamentId, long seasonId, String categorySlug, String tournamentSlug) {
+    SofaScorePageSpec spec = SofaScorePageSpecs.tournamentRounds(
+        properties.getWebUrl(), tournamentId, seasonId, categorySlug, tournamentSlug);
+    SofaScoreDtos.TournamentRoundsResponse payload = browser.withPage(
+        page -> captureJson(page, spec, SofaScoreDtos.TournamentRoundsResponse.class,
+            "SofaScore tournament rounds request failed"));
+    return payload.rounds() == null ? List.of() : payload.rounds().stream()
+        .filter(java.util.Objects::nonNull)
+        .filter(round -> round.round() != null && round.round() > 0)
+        .toList();
+  }
+
+  @Override
+  public SofaScoreDtos.EventsResponse fetchEventsByRound(
+      long tournamentId, long seasonId, String categorySlug, String tournamentSlug,
+      SofaScoreDtos.TournamentRound round, int pageNumber) {
+    SofaScorePageSpec spec = SofaScorePageSpecs.eventsByRound(
+        properties.getWebUrl(), tournamentId, seasonId, categorySlug, tournamentSlug, round, pageNumber);
+    return browser.withPage(page -> captureJson(page, spec, SofaScoreDtos.EventsResponse.class,
+        "SofaScore round " + round.round() + " events request failed"));
+  }
+
+  @Override
   public SofaScoreDtos.EventStatisticsResponse fetchEventStatistics(long eventId) {
     return fetchEventEndpoint(
         eventId,
