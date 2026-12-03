@@ -113,6 +113,7 @@ class SofaScoreCurrentSeasonMatchIngestionServiceTest {
         17L,
         52186L,
         101L,
+        1,
         discovered,
         created,
         updated,
