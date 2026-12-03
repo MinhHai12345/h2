@@ -251,11 +251,13 @@ public class SofaScoreClientImpl implements SofaScoreClient {
     return browser.withPage(
         page -> {
           try {
-            page.navigate(
-                homePage,
-                new Page.NavigateOptions()
-                    .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
-                    .setTimeout(properties.getNavigationTimeoutMillis()));
+            if (!homePage.equals(page.url())) {
+              page.navigate(
+                  homePage,
+                  new Page.NavigateOptions()
+                      .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
+                      .setTimeout(properties.getNavigationTimeoutMillis()));
+            }
             @SuppressWarnings("unchecked")
             Map<String, Object> result =
                 (Map<String, Object>)
