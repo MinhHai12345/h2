@@ -1,6 +1,7 @@
 package com.h2football.module.provider.sofascore;
 
 import com.h2football.module.provider.sofascore.client.SofaScoreClient;
+import com.h2football.module.provider.sofascore.dto.SofaScoreDtos;
 import com.h2football.module.provider.sofascore.mapper.SofaScoreMatchMapper;
 import com.h2football.module.provider.sofascore.mapper.SofaScoreStatisticsMapper;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventSnapshot;
@@ -31,33 +32,42 @@ public class SofaScoreMatchProvider {
       String tournamentSlug,
       SofaScoreEventWindow window,
       int page) {
-    return client.fetchEvents(
-            tournamentId, seasonId, categorySlug, tournamentSlug, window, page)
+    return client
+        .fetchEvents(tournamentId, seasonId, categorySlug, tournamentSlug, window, page)
         .stream()
         .map(mapper::toSnapshot)
         .filter(java.util.Objects::nonNull)
         .toList();
   }
 
-  public List<com.h2football.module.provider.sofascore.dto.SofaScoreDtos.TournamentRound> fetchRounds(
+  public List<SofaScoreDtos.TournamentRound> fetchRounds(
       long tournamentId, long seasonId, String categorySlug, String tournamentSlug) {
     return client.fetchTournamentRounds(tournamentId, seasonId, categorySlug, tournamentSlug);
   }
 
   public RoundEventsSnapshot fetchEventsByRound(
-      long tournamentId, long seasonId, String categorySlug, String tournamentSlug,
-      com.h2football.module.provider.sofascore.dto.SofaScoreDtos.TournamentRound round, int page) {
-    var response = client.fetchEventsByRound(
-        tournamentId, seasonId, categorySlug, tournamentSlug, round, page);
-    List<SofaScoreEventSnapshot> events = response.events() == null ? List.of()
-        : response.events().stream().map(mapper::toSnapshot)
-            .filter(java.util.Objects::nonNull).toList();
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug,
+      SofaScoreDtos.TournamentRound round,
+      int page) {
+    var response =
+        client.fetchEventsByRound(
+            tournamentId, seasonId, categorySlug, tournamentSlug, round, page);
+    List<SofaScoreEventSnapshot> events =
+        response.events() == null
+            ? List.of()
+            : response.events().stream()
+                .map(mapper::toSnapshot)
+                .filter(java.util.Objects::nonNull)
+                .toList();
     return new RoundEventsSnapshot(events, Boolean.TRUE.equals(response.hasNextPage()));
   }
-
-  public record RoundEventsSnapshot(List<SofaScoreEventSnapshot> events, boolean hasNextPage) {}
 
   public List<SofaScoreStatisticSnapshot> fetchStatistics(long eventId) {
     return statisticsMapper.toSnapshots(client.fetchEventStatistics(eventId));
   }
+
+  public record RoundEventsSnapshot(List<SofaScoreEventSnapshot> events, boolean hasNextPage) {}
 }
