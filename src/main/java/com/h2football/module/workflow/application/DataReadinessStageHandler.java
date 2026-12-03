@@ -19,14 +19,16 @@ public class DataReadinessStageHandler implements WorkflowStageHandler {
     SofaScoreSeasonWorkflowRequest request =
         objectMapper.readValue(context.requestPayload(), SofaScoreSeasonWorkflowRequest.class);
     var report = readiness.inspect(request.canonicalSeasonId(), Provider.SOFASCORE);
-    if (!report.consistent()) {
+    if (!report.consistent() || !report.dataValid()) {
       throw new WorkflowStageRejectedException(
           "Data readiness gate rejected season "
               + report.seasonId()
               + ": totalMatches="
               + report.totalMatches()
               + ", finishedMatchesWithoutScore="
-              + report.finishedMatchesWithoutScore());
+              + report.finishedMatchesWithoutScore()
+              + ", dataQualityIssueCount="
+              + report.dataQualityIssueCount());
     }
     return objectMapper.writeValueAsString(report);
   }
