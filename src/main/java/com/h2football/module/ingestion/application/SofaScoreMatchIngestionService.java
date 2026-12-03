@@ -38,7 +38,9 @@ public class SofaScoreMatchIngestionService {
     this.matches = matches;
   }
 
-  public <T> T withProviderSession(Supplier<T> action) { return provider.withSession(action); }
+  public <T> T withProviderSession(Supplier<T> action) {
+    return provider.withSession(action);
+  }
 
   public MatchSyncResult sync(
       long tournamentId,
