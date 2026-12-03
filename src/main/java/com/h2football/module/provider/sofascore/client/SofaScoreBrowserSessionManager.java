@@ -38,7 +38,21 @@ public class SofaScoreBrowserSessionManager {
     }
     try {
       ensureBrowser();
-      return new SofaScoreSessionImpl(context.newPage(), properties.getResponseTimeoutMillis());
+      Page page = context.newPage();
+      SofaScoreSession session =
+          new SofaScoreSessionImpl(page, properties.getResponseTimeoutMillis());
+      try {
+        String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
+        page.navigate(
+            homePage,
+            new Page.NavigateOptions()
+                .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
+                .setTimeout(properties.getNavigationTimeoutMillis()));
+        return session;
+      } catch (Exception exception) {
+        session.close();
+        throw exception;
+      }
     } catch (Exception exception) {
       throw new SofaScoreFetchException("Could not open SofaScore API session", exception);
     }
