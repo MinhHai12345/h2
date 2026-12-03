@@ -23,7 +23,8 @@ public class SofaScoreSeasonMatchIngestionService {
   }
 
   public SeasonMatchSyncResult sync(long tournamentId, long sofaSeasonId, long canonicalSeasonId) {
-    return matches.withProviderSession(() -> syncWithinSession(tournamentId, sofaSeasonId, canonicalSeasonId));
+    return matches.withProviderSession(
+        () -> syncWithinSession(tournamentId, sofaSeasonId, canonicalSeasonId));
   }
 
   private SeasonMatchSyncResult syncWithinSession(long tournamentId, long sofaSeasonId, long canonicalSeasonId) {
