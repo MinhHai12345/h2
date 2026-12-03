@@ -1,6 +1,7 @@
 package com.h2football.module.provider.sofascore.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.h2football.module.provider.sofascore.client.SofaScoreSession.SofaScoreApiResponse;
 import org.springframework.stereotype.Component;
 
 /** Opens reusable browser sessions and provides typed JSON deserialization. */
