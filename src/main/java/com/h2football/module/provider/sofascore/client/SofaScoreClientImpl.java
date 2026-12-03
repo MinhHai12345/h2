@@ -145,6 +145,50 @@ public class SofaScoreClientImpl implements SofaScoreClient {
   }
 
   @Override
+  public List<SofaScoreDtos.TournamentRound> fetchTournamentRounds(
+      long tournamentId, long seasonId, String categorySlug, String tournamentSlug) {
+    SofaScorePageSpec spec =
+        SofaScorePageSpecs.tournamentRounds(
+            properties.getWebUrl(), tournamentId, seasonId, categorySlug, tournamentSlug);
+    SofaScoreDtos.TournamentRoundsResponse payload =
+        browser.withPage(
+            page ->
+                fetchApiJson(
+                    page,
+                    spec.requiredEndpoint().matcher(),
+                    SofaScoreDtos.TournamentRoundsResponse.class,
+                    "tournament rounds"));
+    return payload.rounds() == null
+        ? List.of()
+        : payload.rounds().stream()
+            .filter(java.util.Objects::nonNull)
+            .filter(round -> round.round() != null && round.round() > 0)
+            .toList();
+  }
+
+  @Override
+  public SofaScoreDtos.EventsResponse fetchEventsByRound(
+      long tournamentId, long seasonId, String categorySlug, String tournamentSlug,
+      SofaScoreDtos.TournamentRound round, int pageNumber) {
+    SofaScorePageSpec spec =
+        SofaScorePageSpecs.eventsByRound(
+            properties.getWebUrl(),
+            tournamentId,
+            seasonId,
+            categorySlug,
+            tournamentSlug,
+            round,
+            pageNumber);
+    return browser.withPage(
+        page ->
+            fetchApiJson(
+                page,
+                spec.requiredEndpoint().matcher(),
+                SofaScoreDtos.EventsResponse.class,
+                "round " + round.round() + " events"));
+  }
+
+  @Override
   public SofaScoreDtos.EventStatisticsResponse fetchEventStatistics(long eventId) {
     return fetchEventEndpoint(
         eventId,
@@ -218,6 +262,34 @@ public class SofaScoreClientImpl implements SofaScoreClient {
                 "Failed to fetch SofaScore event " + resource + " for event " + eventId, exception);
           }
         });
+  }
+
+  private <T> T fetchApiJson(
+      Page page, String apiPath, Class<T> responseType, String resource) {
+    String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
+    try {
+      page.navigate(
+          homePage,
+          new Page.NavigateOptions()
+              .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
+              .setTimeout(properties.getNavigationTimeoutMillis()));
+      @SuppressWarnings("unchecked")
+      Map<String, Object> result =
+          (Map<String, Object>)
+              page.evaluate(
+                  "(url) => fetch(url).then(async response => ({status: response.status, body: await response.text()}))",
+                  apiPath);
+      int status = ((Number) result.get("status")).intValue();
+      if (status < 200 || status >= 300) {
+        throw new SofaScoreFetchException(
+            "SofaScore " + resource + " request failed with HTTP " + status);
+      }
+      return objectMapper.readValue((String) result.get("body"), responseType);
+    } catch (SofaScoreFetchException exception) {
+      throw exception;
+    } catch (Exception exception) {
+      throw new SofaScoreFetchException("Failed to fetch SofaScore " + resource, exception);
+    }
   }
 
   private <T> T captureJson(

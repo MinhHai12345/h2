@@ -19,6 +19,17 @@ public interface SofaScoreClient {
       SofaScoreEventWindow window,
       int page);
 
+  List<SofaScoreDtos.TournamentRound> fetchTournamentRounds(
+      long tournamentId, long seasonId, String categorySlug, String tournamentSlug);
+
+  SofaScoreDtos.EventsResponse fetchEventsByRound(
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug,
+      SofaScoreDtos.TournamentRound round,
+      int page);
+
   SofaScoreDtos.EventStatisticsResponse fetchEventStatistics(long eventId);
 
   SofaScoreDtos.EventLineupsResponse fetchEventLineups(long eventId);

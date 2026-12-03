@@ -51,7 +51,17 @@ public final class SofaScoreDtos {
   public record Team(Long id, String name, String slug, String shortName) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record EventsResponse(List<Event> events) {}
+  public record EventsResponse(
+      List<Event> events, @JsonProperty("hasNextPage") Boolean hasNextPage) {
+    public EventsResponse(List<Event> events) {
+      this(events, false);
+    }
+  }
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record TournamentRoundsResponse(
+      List<TournamentRound> rounds,
+      @JsonProperty("currentRound") TournamentRound currentRound) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record Event(Long id, Long startTimestamp, Team homeTeam, Team awayTeam,
@@ -90,7 +100,11 @@ public final class SofaScoreDtos {
   public record Referee(Long id, String name) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record TournamentRound(Integer round, String name, String slug) {}
+  public record TournamentRound(Integer round, String name, String slug, String prefix) {
+    public TournamentRound(Integer round, String name, String slug) {
+      this(round, name, slug, null);
+    }
+  }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record EventStatisticsResponse(@JsonProperty("statistics") List<StatisticPeriod> statistics) {}

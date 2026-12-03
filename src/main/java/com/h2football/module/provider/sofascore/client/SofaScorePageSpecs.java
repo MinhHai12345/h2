@@ -1,5 +1,6 @@
 package com.h2football.module.provider.sofascore.client;
 
+import com.h2football.module.provider.sofascore.dto.SofaScoreDtos;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import java.util.List;
 import java.util.Locale;
@@ -54,6 +55,97 @@ public final class SofaScorePageSpecs {
       throw new IllegalArgumentException(field + " must be a valid SofaScore slug");
     }
     return value;
+  }
+
+  public static SofaScorePageSpec tournamentRounds(
+      String webUrl,
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug) {
+    requirePositive(tournamentId, "tournamentId");
+    requirePositive(seasonId, "seasonId");
+    String normalizedCategorySlug = requireSlug(categorySlug, "categorySlug");
+    String normalizedTournamentSlug = requireSlug(tournamentSlug, "tournamentSlug");
+    String base = normalizeBaseUrl(webUrl);
+    return new SofaScorePageSpec(
+        base
+            + "/football/tournament/"
+            + normalizedCategorySlug
+            + "/"
+            + normalizedTournamentSlug
+            + "/"
+            + tournamentId
+            + "#id:"
+            + seasonId,
+        List.of(
+            SofaScoreEndpointSpec.required(
+                "/api/v1/unique-tournament/" + tournamentId + "/season/" + seasonId + "/rounds")));
+  }
+
+  public static SofaScorePageSpec eventsByRound(
+      String webUrl,
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug,
+      SofaScoreDtos.TournamentRound round,
+      int page) {
+    requirePositive(tournamentId, "tournamentId");
+    requirePositive(seasonId, "seasonId");
+    if (round == null || round.round() == null || round.round() <= 0) {
+      throw new IllegalArgumentException("round number must be positive");
+    }
+    if (page < 0) {
+      throw new IllegalArgumentException("page must not be negative");
+    }
+    String normalizedCategorySlug = requireSlug(categorySlug, "categorySlug");
+    String normalizedTournamentSlug = requireSlug(tournamentSlug, "tournamentSlug");
+    String endpoint =
+        "/api/v1/unique-tournament/"
+            + tournamentId
+            + "/season/"
+            + seasonId
+            + "/events/round/"
+            + round.round()
+            + roundQuery(round, page);
+    String base = normalizeBaseUrl(webUrl);
+    return new SofaScorePageSpec(
+        base
+            + "/football/tournament/"
+            + normalizedCategorySlug
+            + "/"
+            + normalizedTournamentSlug
+            + "/"
+            + tournamentId
+            + "#id:"
+            + seasonId,
+        List.of(SofaScoreEndpointSpec.required(endpoint)));
+  }
+
+  public static String roundQuery(SofaScoreDtos.TournamentRound round, int page) {
+    if (round == null) {
+      throw new IllegalArgumentException("round must not be null");
+    }
+    if (page < 0) {
+      throw new IllegalArgumentException("page must not be negative");
+    }
+    StringBuilder query = new StringBuilder("?page=").append(page);
+    if (round.slug() != null && !round.slug().isBlank()) {
+      query
+          .append("&slug=")
+          .append(
+              java.net.URLEncoder.encode(
+                  round.slug(), java.nio.charset.StandardCharsets.UTF_8));
+    }
+    if (round.prefix() != null && !round.prefix().isBlank()) {
+      query
+          .append("&prefix=")
+          .append(
+              java.net.URLEncoder.encode(
+                  round.prefix(), java.nio.charset.StandardCharsets.UTF_8));
+    }
+    return query.toString();
   }
 
   public static SofaScorePageSpec events(
