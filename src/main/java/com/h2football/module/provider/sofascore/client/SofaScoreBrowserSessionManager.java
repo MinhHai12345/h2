@@ -22,13 +22,29 @@ public class SofaScoreBrowserSessionManager {
   private final SofaScoreProperties properties;
   private Playwright playwright;
   private BrowserContext context;
+  private final ThreadLocal<Page> activeSessionPage = new ThreadLocal<>();
 
   public SofaScoreBrowserSessionManager(SofaScoreProperties properties) {
     this.properties = properties;
   }
 
+  public synchronized <T> T withSession(Function<Page, T> action) {
+    Page currentPage = activeSessionPage.get();
+    if (currentPage != null) return action.apply(currentPage);
+    return withPage(page -> {
+      activeSessionPage.set(page);
+      try {
+        return action.apply(page);
+      } finally {
+        activeSessionPage.remove();
+      }
+    });
+  }
+
   public synchronized <T> T withPage(Function<Page, T> action) {
     if (!properties.isEnabled()) throw new IllegalStateException("SofaScore provider is disabled");
+    Page sessionPage = activeSessionPage.get();
+    if (sessionPage != null && !sessionPage.isClosed()) return action.apply(sessionPage);
     for (int attempt = 1; attempt <= 2; attempt++) {
       Page page = null;
       try {
