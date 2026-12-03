@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -30,6 +31,25 @@ public class SofaScoreClientImpl implements SofaScoreClient {
     this.browser = browser;
     this.properties = properties;
     this.objectMapper = objectMapper;
+  }
+
+  @Override
+  public <T> T withSession(Supplier<T> action) {
+    return browser.withSession(page -> {
+      String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
+      try {
+        page.navigate(
+            homePage,
+            new Page.NavigateOptions()
+                .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
+                .setTimeout(properties.getNavigationTimeoutMillis()));
+        return action.get();
+      } catch (SofaScoreFetchException exception) {
+        throw exception;
+      } catch (Exception exception) {
+        throw new SofaScoreFetchException("Failed to initialize SofaScore API session", exception);
+      }
+    });
   }
 
   @Override
@@ -266,13 +286,7 @@ public class SofaScoreClientImpl implements SofaScoreClient {
 
   private <T> T fetchApiJson(
       Page page, String apiPath, Class<T> responseType, String resource) {
-    String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
     try {
-      page.navigate(
-          homePage,
-          new Page.NavigateOptions()
-              .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
-              .setTimeout(properties.getNavigationTimeoutMillis()));
       @SuppressWarnings("unchecked")
       Map<String, Object> result =
           (Map<String, Object>)
