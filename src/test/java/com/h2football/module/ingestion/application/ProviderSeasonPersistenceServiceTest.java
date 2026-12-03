@@ -183,7 +183,33 @@ class ProviderSeasonPersistenceServiceTest {
     assertThat(result.created()).isZero();
     assertThat(result.linkedToExistingMatches()).isEqualTo(1);
     verify(identities).register(ResourceType.MATCH, Provider.FOOTBALL_DATA, "match-3", 300L);
-    verify(existingMatch).updateSnapshot(kickoff, MatchStatus.FINISHED, null, null, "1");
+    verify(existingMatch)
+        .updateSnapshot(
+            kickoff,
+            MatchStatus.FINISHED,
+            null,
+            null,
+            null,
+            null,
+            null,
+            1,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
     verify(matches, never()).save(any(Match.class));
   }
 }
