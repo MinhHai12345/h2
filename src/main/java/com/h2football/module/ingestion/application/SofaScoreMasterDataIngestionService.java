@@ -10,6 +10,7 @@ import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.provider.sofascore.SofaScoreMasterDataProvider;
 import com.h2football.module.provider.sofascore.model.SofaScoreLeagueSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreSeasonSnapshot;
+import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -163,7 +164,7 @@ public class SofaScoreMasterDataIngestionService {
         continue;
       }
 
-      List<com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot> snapshots;
+      List<SofaScoreTeamSnapshot> snapshots;
       try {
         snapshots = provider.fetchTeams(
             tournamentId,
