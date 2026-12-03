@@ -28,6 +28,22 @@ public class SofaScoreBrowserSessionManager {
     this.properties = properties;
   }
 
+  /**
+   * Opens an independently managed page backed by the shared persistent browser context.
+   * The returned session owns and closes its page; the browser context remains application-managed.
+   */
+  public synchronized SofaScoreSession openSession() {
+    if (!properties.isEnabled()) {
+      throw new IllegalStateException("SofaScore provider is disabled");
+    }
+    try {
+      ensureBrowser();
+      return new SofaScoreSessionImpl(context.newPage(), properties.getResponseTimeoutMillis());
+    } catch (Exception exception) {
+      throw new SofaScoreFetchException("Could not open SofaScore API session", exception);
+    }
+  }
+
   public synchronized <T> T withSession(Function<Page, T> action) {
     Page currentPage = activeSessionPage.get();
     if (currentPage != null) {
