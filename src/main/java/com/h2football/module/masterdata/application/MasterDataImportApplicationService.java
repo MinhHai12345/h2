@@ -106,6 +106,11 @@ public class MasterDataImportApplicationService {
     return leagues.findById(leagueId);
   }
 
+  @Transactional(readOnly = true)
+  public List<Season> findCurrentSeasons() {
+    return seasons.findAllByCurrentTrueAndLeague_ActiveTrueOrderByLeague_NameAscStartDateDesc();
+  }
+
   public Season importSeason(
       Provider provider, League league, String externalId, String seasonCode, String displayName) {
     return importSeason(provider, league, externalId, seasonCode, displayName, null);

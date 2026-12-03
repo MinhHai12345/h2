@@ -6,9 +6,11 @@ import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.masterdata.application.MasterDataImportApplicationService;
 import com.h2football.module.masterdata.domain.model.League;
+import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.provider.sofascore.SofaScoreMasterDataProvider;
 import com.h2football.module.provider.sofascore.model.SofaScoreLeagueSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreSeasonSnapshot;
+import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -124,51 +126,86 @@ public class SofaScoreMasterDataIngestionService {
   }
 
   @Transactional
-  public TeamSyncResult syncTeams(long tournamentId, long seasonId) {
-    if (tournamentId <= 0 || seasonId <= 0) {
-      throw new IllegalArgumentException("IDs must be positive");
-    }
-    ExternalIdentity leagueIdentity =
-        identities
-            .findIdentityByExternalId(
-                ResourceType.LEAGUE, PROVIDER, Long.toString(tournamentId))
-            .orElseThrow(
-                () ->
-                    new IllegalStateException(
-                        "No SofaScore tournament mapping exists for tournament " + tournamentId));
-    if (leagueIdentity.getSlug() == null || leagueIdentity.getCategorySlug() == null) {
-      throw new IllegalStateException(
-          "SofaScore league slug metadata is missing; synchronize leagues before teams");
-    }
-    var snapshots =
-        provider.fetchTeams(
-            tournamentId, seasonId, leagueIdentity.getCategorySlug(), leagueIdentity.getSlug());
+  public TeamSyncResult syncTeams() {
+    List<Season> currentSeasons = masterData.findCurrentSeasons();
+    int discoveredTeams = 0;
     int importedTeams = 0;
     int skippedTeams = 0;
     List<String> warnings = new ArrayList<>();
-    for (var snapshot : snapshots) {
-      if (snapshot == null
-          || snapshot.externalId() == null
-          || snapshot.externalId().isBlank()
-          || snapshot.name() == null
-          || snapshot.name().isBlank()) {
-        skippedTeams++;
-        warnings.add("Skipped SofaScore team without a valid external ID and name");
+
+    for (Season season : currentSeasons) {
+      League league = season.getLeague();
+      String seasonLabel = league.getName() + " / " + season.getDisplayName();
+      ExternalIdentity leagueIdentity =
+          identities.findIdentity(ResourceType.LEAGUE, PROVIDER, league.getId()).orElse(null);
+      ExternalIdentity seasonIdentity =
+          identities.findIdentity(ResourceType.SEASON, PROVIDER, season.getId()).orElse(null);
+
+      if (leagueIdentity == null || !leagueIdentity.isActive()) {
+        warnings.add("Skipped " + seasonLabel + ": active SofaScore league mapping is missing");
         continue;
       }
-      masterData.importTeam(
-          PROVIDER,
-          snapshot.externalId(),
-          snapshot.name(),
-          snapshot.shortName(),
-          snapshot.slug(),
-          snapshot.logoUrl());
-      identities.updateProviderSlugs(
-          ResourceType.TEAM, PROVIDER, snapshot.externalId(), snapshot.slug(), null);
-      importedTeams++;
+      if (seasonIdentity == null || !seasonIdentity.isActive()) {
+        warnings.add("Skipped " + seasonLabel + ": active SofaScore season mapping is missing");
+        continue;
+      }
+      if (leagueIdentity.getSlug() == null || leagueIdentity.getCategorySlug() == null) {
+        warnings.add("Skipped " + seasonLabel + ": SofaScore league slug metadata is missing");
+        continue;
+      }
+
+      long tournamentId;
+      long sofaSeasonId;
+      try {
+        tournamentId = Long.parseLong(leagueIdentity.getExternalId());
+        sofaSeasonId = Long.parseLong(seasonIdentity.getExternalId());
+      } catch (NumberFormatException exception) {
+        warnings.add("Skipped " + seasonLabel + ": stored SofaScore identifiers are invalid");
+        continue;
+      }
+
+      List<SofaScoreTeamSnapshot> snapshots;
+      try {
+        snapshots = provider.fetchTeams(
+            tournamentId,
+            sofaSeasonId,
+            leagueIdentity.getCategorySlug(),
+            leagueIdentity.getSlug());
+      } catch (RuntimeException exception) {
+        warnings.add("Failed to fetch teams for " + seasonLabel + ": " + exception.getMessage());
+        continue;
+      }
+
+      if (snapshots == null) {
+        warnings.add("SofaScore returned no team response for " + seasonLabel);
+        continue;
+      }
+      discoveredTeams += snapshots.size();
+      for (var snapshot : snapshots) {
+        if (snapshot == null
+            || snapshot.externalId() == null
+            || snapshot.externalId().isBlank()
+            || snapshot.name() == null
+            || snapshot.name().isBlank()) {
+          skippedTeams++;
+          warnings.add("Skipped a SofaScore team without a valid external ID and name for "
+              + seasonLabel);
+          continue;
+        }
+        masterData.importTeam(
+            PROVIDER,
+            snapshot.externalId(),
+            snapshot.name(),
+            snapshot.shortName(),
+            snapshot.slug(),
+            snapshot.logoUrl());
+        identities.updateProviderSlugs(
+            ResourceType.TEAM, PROVIDER, snapshot.externalId(), snapshot.slug(), null);
+        importedTeams++;
+      }
     }
     return new TeamSyncResult(
-        snapshots.size(), importedTeams, skippedTeams, List.copyOf(warnings));
+        discoveredTeams, importedTeams, skippedTeams, List.copyOf(warnings));
   }
 
   public record DiscoveredSeasonItem(
