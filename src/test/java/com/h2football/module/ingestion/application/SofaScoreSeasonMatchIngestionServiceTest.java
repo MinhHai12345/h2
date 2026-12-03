@@ -1,6 +1,7 @@
 package com.h2football.module.ingestion.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.h2football.module.provider.sofascore.dto.SofaScoreDtos;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +23,8 @@ class SofaScoreSeasonMatchIngestionServiceTest {
   void setUp() {
     matches = mock(SofaScoreMatchIngestionService.class);
     matchDetails = mock(SofaScoreMatchDetailIngestionService.class);
+    when(matches.withProviderSession(any()))
+        .thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(0)).get());
     when(matchDetails.sync(anySet()))
         .thenReturn(SofaScoreMatchDetailIngestionService.DetailSyncResult.empty());
     service = new SofaScoreSeasonMatchIngestionService(matches, matchDetails);
