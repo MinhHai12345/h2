@@ -247,17 +247,10 @@ public class SofaScoreClientImpl implements SofaScoreClient {
   private <T> T fetchEventEndpoint(
       long eventId, String apiPath, String resource, Class<T> responseType) {
     if (eventId <= 0) throw new IllegalArgumentException("resource ID must be positive");
-    String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
     return browser.withPage(
         page -> {
           try {
-            if (!homePage.equals(page.url())) {
-              page.navigate(
-                  homePage,
-                  new Page.NavigateOptions()
-                      .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
-                      .setTimeout(properties.getNavigationTimeoutMillis()));
-            }
+            ensureHomePage(page);
             @SuppressWarnings("unchecked")
             Map<String, Object> result =
                 (Map<String, Object>)
@@ -286,9 +279,21 @@ public class SofaScoreClientImpl implements SofaScoreClient {
         });
   }
 
+  private void ensureHomePage(Page page) {
+    String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
+    if (!homePage.equals(page.url())) {
+      page.navigate(
+          homePage,
+          new Page.NavigateOptions()
+              .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
+              .setTimeout(properties.getNavigationTimeoutMillis()));
+    }
+  }
+
   private <T> T fetchApiJson(
       Page page, String apiPath, Class<T> responseType, String resource) {
     try {
+      ensureHomePage(page);
       @SuppressWarnings("unchecked")
       Map<String, Object> result =
           (Map<String, Object>)
