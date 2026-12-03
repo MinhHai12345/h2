@@ -64,20 +64,54 @@ public final class SofaScoreDtos {
       @JsonProperty("currentRound") TournamentRound currentRound) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Event(Long id, Long startTimestamp, Team homeTeam, Team awayTeam,
-      EventStatus status, Score homeScore, Score awayScore, RoundInfo roundInfo,
-      Venue venue, Referee referee, Integer attendance,
+  public record Event(
+      Long id,
+      Long startTimestamp,
+      Team homeTeam,
+      Team awayTeam,
+      EventStatus status,
+      Score homeScore,
+      Score awayScore,
+      RoundInfo roundInfo,
+      Venue venue,
+      Referee referee,
+      Integer attendance,
       @JsonProperty("neutralGround") Boolean neutralGround,
-      TournamentRound tournamentRound) {
+      TournamentRound tournamentRound,
+      String customId,
+      String slug,
+      Integer winnerCode) {
     public Event(Long id, Long startTimestamp, Team homeTeam, Team awayTeam,
         EventStatus status, Score homeScore, Score awayScore, RoundInfo roundInfo) {
       this(id, startTimestamp, homeTeam, awayTeam, status, homeScore, awayScore,
-          roundInfo, null, null, null, null, null);
+          roundInfo, null, null, null, null, null, null, null, null);
+    }
+
+    public Event(Long id, Long startTimestamp, Team homeTeam, Team awayTeam,
+        EventStatus status, Score homeScore, Score awayScore, RoundInfo roundInfo,
+        Venue venue, Referee referee, Integer attendance, Boolean neutralGround,
+        TournamentRound tournamentRound) {
+      this(id, startTimestamp, homeTeam, awayTeam, status, homeScore, awayScore,
+          roundInfo, venue, referee, attendance, neutralGround, tournamentRound,
+          null, null, null);
     }
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record EventStatus(String code, String description, String type) {}
+  public record EventStatus(Integer code, String description, String type) {
+    public EventStatus(String code, String description, String type) {
+      this(parseCode(code), description, type);
+    }
+
+    private static Integer parseCode(String code) {
+      if (code == null || code.isBlank()) return null;
+      try {
+        return Integer.valueOf(code);
+      } catch (NumberFormatException ignored) {
+        return null;
+      }
+    }
+  }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record Score(Integer current, Integer display, Integer period1, Integer period2,
@@ -88,7 +122,7 @@ public final class SofaScoreDtos {
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record RoundInfo(String name) {}
+  public record RoundInfo(Integer round) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record Venue(Long id, String name, City city) {}
