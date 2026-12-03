@@ -126,11 +126,12 @@ public class Match extends AuditableEntity {
       String roundName, String stageName, String groupName,
       String venueName, String venueCity, String refereeName,
       Integer attendance, boolean neutralVenue) {
-    this(season, homeTeam, awayTeam, kickoffAt, status, null, null, null, null, null,
-        null, null, null, homeScore, awayScore, homeHalfTimeScore, awayHalfTimeScore,
+    this(season, homeTeam, awayTeam, kickoffAt, status,
+        null, null, null, null, null, null,
+        homeScore, awayScore, homeHalfTimeScore, awayHalfTimeScore,
         null, null, null, null, homeExtraTimeScore, awayExtraTimeScore,
-        homePenaltyScore, awayPenaltyScore, null, null, null, roundName,
-        stageName, groupName, venueName, venueCity, refereeName, attendance, neutralVenue);
+        homePenaltyScore, awayPenaltyScore,
+        venueName, venueCity, refereeName, attendance, neutralVenue);
   }
 
   public Match(Season season, Team homeTeam, Team awayTeam, Instant kickoffAt,
