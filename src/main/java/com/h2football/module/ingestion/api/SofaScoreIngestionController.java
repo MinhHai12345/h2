@@ -10,6 +10,7 @@ import com.h2football.module.ingestion.application.SofaScoreMatchStatisticsInges
 import com.h2football.module.ingestion.application.SofaScorePlayerMatchStatisticsIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreSeasonMatchIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreCurrentSeasonMatchIngestionService;
+import com.h2football.module.ingestion.application.SofaScoreCurrentSeasonMatchDetailIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreStandingsIngestionService;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import java.util.List;
@@ -25,6 +26,7 @@ public class SofaScoreIngestionController {
   private final SofaScoreStandingsIngestionService standingsIngestion;
   private final SofaScoreSeasonMatchIngestionService seasonMatchIngestion;
   private final SofaScoreCurrentSeasonMatchIngestionService currentSeasonMatchIngestion;
+  private final SofaScoreCurrentSeasonMatchDetailIngestionService currentSeasonMatchDetailIngestion;
   private final SofaScoreMatchIngestionService matchIngestion;
   private final SofaScoreMatchStatisticsIngestionService statisticsIngestion;
   private final SofaScoreMatchLineupIngestionService lineupIngestion;
@@ -42,13 +44,15 @@ public class SofaScoreIngestionController {
       SofaScoreDatabaseMasterDataIngestionService databaseMasterDataIngestion,
       SofaScorePageUrlService pageUrlService,
       SofaScoreStandingsIngestionService standingsIngestion,
-      SofaScoreCurrentSeasonMatchIngestionService currentSeasonMatchIngestion) {
+      SofaScoreCurrentSeasonMatchIngestionService currentSeasonMatchIngestion,
+      SofaScoreCurrentSeasonMatchDetailIngestionService currentSeasonMatchDetailIngestion) {
     this.masterDataIngestion = masterDataIngestion;
     this.databaseMasterDataIngestion = databaseMasterDataIngestion;
     this.pageUrlService = pageUrlService;
     this.standingsIngestion = standingsIngestion;
     this.seasonMatchIngestion = seasonMatchIngestion;
     this.currentSeasonMatchIngestion = currentSeasonMatchIngestion;
+    this.currentSeasonMatchDetailIngestion = currentSeasonMatchDetailIngestion;
     this.matchIngestion = matchIngestion;
     this.statisticsIngestion = statisticsIngestion;
     this.lineupIngestion = lineupIngestion;
@@ -102,6 +106,11 @@ public class SofaScoreIngestionController {
   @PostMapping("/matches/sync")
   public ResponseEntity<?> syncCurrentSeasonMatches() {
     return ResponseEntity.ok(currentSeasonMatchIngestion.sync());
+  }
+
+  @PostMapping("/matches/details/sync")
+  public ResponseEntity<?> syncCurrentSeasonMatchDetails() {
+    return ResponseEntity.ok(currentSeasonMatchDetailIngestion.sync());
   }
 
   @PostMapping("/matches/page/sync")
