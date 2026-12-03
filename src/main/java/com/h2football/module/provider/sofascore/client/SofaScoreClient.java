@@ -4,8 +4,11 @@ import com.h2football.module.provider.sofascore.dto.SofaScoreDtos;
 import com.h2football.module.provider.sofascore.dto.SofaScoreLeagueCatalogue;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import java.util.List;
+import java.util.function.Supplier;
 
 public interface SofaScoreClient {
+  <T> T withSession(Supplier<T> action);
+
   SofaScoreLeagueCatalogue fetchLeagueCatalogue(List<Long> selectedTournamentIds);
 
   List<SofaScoreDtos.StandingGroup> fetchStandings(

@@ -101,6 +101,7 @@ app:
       profile-directory: ${SOFASCORE_PROFILE_DIRECTORY:sofascore-profile}
       navigation-timeout-millis: ${SOFASCORE_NAVIGATION_TIMEOUT_MILLIS:60000}
       response-timeout-millis: ${SOFASCORE_RESPONSE_TIMEOUT_MILLIS:20000}
+      session-idle-timeout-millis: ${SOFASCORE_SESSION_IDLE_TIMEOUT_MILLIS:300000}
     understat:
       enabled: ${UNDERSTAT_ENABLED:false}
     football-data:
