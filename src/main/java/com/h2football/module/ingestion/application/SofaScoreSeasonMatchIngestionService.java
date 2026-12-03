@@ -27,7 +27,8 @@ public class SofaScoreSeasonMatchIngestionService {
         () -> syncWithinSession(tournamentId, sofaSeasonId, canonicalSeasonId));
   }
 
-  private SeasonMatchSyncResult syncWithinSession(long tournamentId, long sofaSeasonId, long canonicalSeasonId) {
+  private SeasonMatchSyncResult syncWithinSession(
+      long tournamentId, long sofaSeasonId, long canonicalSeasonId) {
     if (tournamentId <= 0 || sofaSeasonId <= 0 || canonicalSeasonId <= 0) {
       throw new IllegalArgumentException("All season identifiers must be positive");
     }
