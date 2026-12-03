@@ -8,6 +8,9 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ExternalIdentityRepository extends JpaRepository<ExternalIdentity, Long> {
+  List<ExternalIdentity> findAllByResourceTypeAndProviderAndActiveTrue(
+      ResourceType resourceType, Provider provider);
+
   Optional<ExternalIdentity> findByResourceTypeAndProviderAndExternalId(
       ResourceType resourceType, Provider provider, String externalId);
 
