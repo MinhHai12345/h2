@@ -9,6 +9,7 @@ import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import com.h2football.module.provider.sofascore.model.SofaScoreLeagueSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScorePlayerSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreStandingSnapshot;
+import com.h2football.module.provider.sofascore.model.SofaScoreSeasonSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,6 +41,16 @@ public class SofaScoreMasterDataProvider {
                 mapper.toLeagueSnapshot(
                     tournament,
                     catalogue.seasonsByTournamentId().getOrDefault(tournament.id(), List.of())))
+        .filter(java.util.Objects::nonNull)
+        .toList();
+  }
+
+  public List<SofaScoreSeasonSnapshot> fetchSeasons(long tournamentId) {
+    if (tournamentId <= 0) {
+      throw new IllegalArgumentException("tournamentId must be positive");
+    }
+    return client.fetchSeasons(tournamentId).stream()
+        .map(mapper::toSeasonSnapshot)
         .filter(java.util.Objects::nonNull)
         .toList();
   }

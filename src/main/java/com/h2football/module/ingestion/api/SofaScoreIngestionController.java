@@ -67,6 +67,11 @@ public class SofaScoreIngestionController {
     return ResponseEntity.ok(masterDataIngestion.syncLeagues(ids));
   }
 
+  @PostMapping("/seasons/sync")
+  public ResponseEntity<?> syncSeasons() {
+    return ResponseEntity.ok(masterDataIngestion.syncSeasons());
+  }
+
   @GetMapping("/leagues/{leagueId}/seasons/{seasonId}/page-url")
   public ResponseEntity<SofaScorePageUrlService.PageUrl> getTournamentSeasonPageUrl(
       @PathVariable Long leagueId, @PathVariable Long seasonId) {

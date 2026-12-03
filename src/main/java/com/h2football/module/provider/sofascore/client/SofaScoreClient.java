@@ -11,27 +11,21 @@ public interface SofaScoreClient {
 
   SofaScoreLeagueCatalogue fetchLeagueCatalogue(List<Long> selectedTournamentIds);
 
+  List<SofaScoreDtos.Season> fetchSeasons(long tournamentId);
+
   List<SofaScoreDtos.StandingGroup> fetchStandings(
       long tournamentId, long seasonId, String categorySlug, String tournamentSlug);
 
   List<SofaScoreDtos.Event> fetchEvents(
-      long tournamentId,
-      long seasonId,
-      String categorySlug,
-      String tournamentSlug,
-      SofaScoreEventWindow window,
-      int page);
+      long tournamentId, long seasonId, String categorySlug, String tournamentSlug,
+      SofaScoreEventWindow window, int page);
 
   List<SofaScoreDtos.TournamentRound> fetchTournamentRounds(
       long tournamentId, long seasonId, String categorySlug, String tournamentSlug);
 
   SofaScoreDtos.EventsResponse fetchEventsByRound(
-      long tournamentId,
-      long seasonId,
-      String categorySlug,
-      String tournamentSlug,
-      SofaScoreDtos.TournamentRound round,
-      int page);
+      long tournamentId, long seasonId, String categorySlug, String tournamentSlug,
+      SofaScoreDtos.TournamentRound round, int page);
 
   SofaScoreDtos.EventStatisticsResponse fetchEventStatistics(long eventId);
 
