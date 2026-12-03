@@ -36,32 +36,29 @@ public class SofaScoreSeasonMatchSyncJob extends QuartzJobBean implements Interr
     executionThread.set(Thread.currentThread());
 
     log.info(
-        "Starting SofaScore season synchronization: tournamentId={}, sofaSeasonId={}, canonicalSeasonId={}",
+        "Starting SofaScore match synchronization: tournamentId={}, sofaSeasonId={}, canonicalSeasonId={}",
         tournamentId,
         sofaSeasonId,
         canonicalSeasonId);
     try {
       var result = ingestionService.sync(tournamentId, sofaSeasonId, canonicalSeasonId);
       log.info(
-          "Completed SofaScore season synchronization: tournamentId={}, sofaSeasonId={}, discovered={}, created={}, updated={}, skipped={}, statistics={}, lineups={}, incidents={}, playerStatistics={}, warnings={}",
+          "Completed SofaScore match synchronization: tournamentId={}, sofaSeasonId={}, discovered={}, created={}, updated={}, skipped={}, uniqueEvents={}, warnings={}",
           tournamentId,
           sofaSeasonId,
           result.discoveredEvents(),
           result.createdMatches(),
           result.updatedMatches(),
           result.skippedEvents(),
-          result.matchDetails().statisticsSucceeded(),
-          result.matchDetails().lineupsSucceeded(),
-          result.matchDetails().incidentsSucceeded(),
-          result.matchDetails().playerStatisticsSucceeded(),
+          result.uniqueEvents(),
           result.warnings().size());
     } catch (RuntimeException exception) {
       log.error(
-          "SofaScore season synchronization failed: tournamentId={}, sofaSeasonId={}",
+          "SofaScore match synchronization failed: tournamentId={}, sofaSeasonId={}",
           tournamentId,
           sofaSeasonId,
           exception);
-      throw new JobExecutionException("SofaScore season synchronization failed", exception, false);
+      throw new JobExecutionException("SofaScore match synchronization failed", exception, false);
     } finally {
       executionThread.set(null);
       Thread.interrupted();
