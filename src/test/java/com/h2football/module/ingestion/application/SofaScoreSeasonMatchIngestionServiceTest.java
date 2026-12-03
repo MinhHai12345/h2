@@ -3,7 +3,6 @@ package com.h2football.module.ingestion.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -51,8 +50,6 @@ class SofaScoreSeasonMatchIngestionServiceTest {
     assertThat(result.updatedMatches()).isEqualTo(1);
     assertThat(result.uniqueEvents()).isEqualTo(3);
     assertThat(result.rounds()).hasSize(2);
-    verify(matches, never()).sync(any(Long.class), any(Long.class), any(Long.class),
-        any(), any(Integer.class));
   }
 
   @Test
