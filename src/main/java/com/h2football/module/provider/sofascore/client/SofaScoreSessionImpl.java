@@ -41,10 +41,6 @@ final class SofaScoreSessionImpl implements SofaScoreSession {
     this.browserLock = browserLock;
   }
 
-  Page page() {
-    return page;
-  }
-
   @Override
   @SuppressWarnings("unchecked")
   public synchronized SofaScoreApiResponse fetch(String endpoint) {
