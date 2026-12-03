@@ -140,9 +140,30 @@ public class ProviderSeasonPersistenceService {
                     away,
                     record.kickoffAt(),
                     status,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    parseRoundNumber(record.roundName()),
                     record.homeScore(),
                     record.awayScore(),
-                    record.roundName()));
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null));
         identities.register(ResourceType.MATCH, provider, record.externalMatchId(), match.getId());
         canonicalMatches.add(match);
         created++;
@@ -156,7 +177,31 @@ public class ProviderSeasonPersistenceService {
                 ? MatchStatus.FINISHED
                 : status;
         match.updateSnapshot(
-            record.kickoffAt(), effectiveStatus, homeScore, awayScore, record.roundName());
+            record.kickoffAt(),
+            effectiveStatus,
+            null,
+            null,
+            null,
+            null,
+            null,
+            parseRoundNumber(record.roundName()),
+            homeScore,
+            awayScore,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
         updated++;
       }
       persistExpectedGoals(match, provider, record);
@@ -164,6 +209,19 @@ public class ProviderSeasonPersistenceService {
 
     return new ProviderSeasonSyncResult(
         provider, seasonId, records.size(), created, updated, linked, skipped);
+  }
+
+  private static Integer parseRoundNumber(String sourceRound) {
+    if (sourceRound == null || sourceRound.isBlank()) return null;
+    java.util.regex.Matcher matcher =
+        java.util.regex.Pattern.compile("(?:^|\\D)(\\d+)(?:\\D|$)")
+            .matcher(sourceRound.trim());
+    if (!matcher.find()) return null;
+    try {
+      return Integer.valueOf(matcher.group(1));
+    } catch (NumberFormatException ignored) {
+      return null;
+    }
   }
 
   private void persistExpectedGoals(Match match, Provider provider, ProviderMatchRecord record) {
