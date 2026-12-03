@@ -8,6 +8,7 @@ import com.h2football.module.provider.sofascore.model.SofaScoreEventSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import com.h2football.module.provider.sofascore.model.SofaScoreStatisticSnapshot;
 import java.util.List;
+import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -24,6 +25,8 @@ public class SofaScoreMatchProvider {
     this.mapper = mapper;
     this.statisticsMapper = statisticsMapper;
   }
+
+  public <T> T withSession(Supplier<T> action) { return client.withSession(action); }
 
   public List<SofaScoreEventSnapshot> fetchEvents(
       long tournamentId,
