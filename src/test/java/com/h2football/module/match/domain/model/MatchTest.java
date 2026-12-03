@@ -80,7 +80,7 @@ class MatchTest {
     assertThatThrownBy(() -> new Match(
         mock(Season.class), mock(Team.class), mock(Team.class),
         Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.FINISHED,
-        null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null,
         -1, 0, null, null, null, null, null, null, null, null, null, null,
         null, null, null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
@@ -89,7 +89,7 @@ class MatchTest {
     assertThatThrownBy(() -> new Match(
         mock(Season.class), mock(Team.class), mock(Team.class),
         Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.FINISHED,
-        null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null,
         0, 0, null, null, null, null, null, null, null, null, null, null,
         null, null, null, -1, null))
         .isInstanceOf(IllegalArgumentException.class)
