@@ -35,21 +35,17 @@ public class SofaScoreClientImpl implements SofaScoreClient {
 
   @Override
   public <T> T withSession(Supplier<T> action) {
-    return browser.withSession(page -> {
-      String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
-      try {
-        page.navigate(
-            homePage,
-            new Page.NavigateOptions()
-                .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
-                .setTimeout(properties.getNavigationTimeoutMillis()));
-        return action.get();
-      } catch (SofaScoreFetchException exception) {
-        throw exception;
-      } catch (Exception exception) {
-        throw new SofaScoreFetchException("Failed to initialize SofaScore API session", exception);
-      }
-    });
+    return browser.withSession(
+        page -> {
+          try {
+            return action.get();
+          } catch (SofaScoreFetchException exception) {
+            throw exception;
+          } catch (Exception exception) {
+            throw new SofaScoreFetchException(
+                "Failed to execute operation in SofaScore session", exception);
+          }
+        });
   }
 
   @Override
