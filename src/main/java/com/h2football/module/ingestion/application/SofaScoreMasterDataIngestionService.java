@@ -5,6 +5,7 @@ import com.h2football.module.identity.domain.model.ExternalIdentity;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.masterdata.application.MasterDataImportApplicationService;
+import com.h2football.module.masterdata.domain.model.League;
 import com.h2football.module.provider.sofascore.SofaScoreMasterDataProvider;
 import com.h2football.module.provider.sofascore.model.SofaScoreLeagueSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreSeasonSnapshot;
@@ -70,35 +71,34 @@ public class SofaScoreMasterDataIngestionService {
 
   @Transactional
   public SeasonSyncResult syncSeasons() {
-    List<SofaScoreLeagueSnapshot> leagues = provider.fetchLeagues(List.of());
+    List<ExternalIdentity> leagueIdentities =
+        identities.findAllActiveIdentities(ResourceType.LEAGUE, PROVIDER);
     int discoveredSeasons = 0;
     int importedSeasons = 0;
     int skippedSeasons = 0;
     List<DiscoveredSeasonItem> discovered = new ArrayList<>();
     List<String> warnings = new ArrayList<>();
 
-    for (SofaScoreLeagueSnapshot snapshot : leagues) {
-      if (snapshot == null || snapshot.externalId() == null || snapshot.externalId().isBlank()) {
-        warnings.add("Skipped seasons because the SofaScore league identifier is invalid");
+    for (ExternalIdentity leagueIdentity : leagueIdentities) {
+      if (leagueIdentity.getExternalId() == null || leagueIdentity.getExternalId().isBlank()) {
+        warnings.add("Skipped seasons because the stored SofaScore league identifier is invalid");
         skippedSeasons++;
         continue;
       }
-      var league = masterData.importLeague(
-          PROVIDER,
-          snapshot.externalId(),
-          "SOFASCORE_" + snapshot.externalId(),
-          snapshot.name(),
-          snapshot.slug(),
-          snapshot.logoUrl());
-      identities.updateProviderSlugs(
-          ResourceType.LEAGUE, PROVIDER, snapshot.externalId(),
-          snapshot.slug(), snapshot.categorySlug());
-
+      League league = masterData.findLeagueById(leagueIdentity.getCanonicalId())
+          .orElse(null);
+      if (league == null) {
+        warnings.add("Skipped seasons because canonical league "
+            + leagueIdentity.getCanonicalId() + " no longer exists");
+        skippedSeasons++;
+        continue;
+      }
       long tournamentId;
       try {
-        tournamentId = Long.parseLong(snapshot.externalId());
+        tournamentId = Long.parseLong(leagueIdentity.getExternalId());
       } catch (NumberFormatException exception) {
-        warnings.add("Skipped seasons for invalid SofaScore league ID " + snapshot.externalId());
+        warnings.add("Skipped seasons for invalid stored SofaScore league ID "
+            + leagueIdentity.getExternalId());
         skippedSeasons++;
         continue;
       }
@@ -114,12 +114,12 @@ public class SofaScoreMasterDataIngestionService {
             season.displayName(), season.current());
         importedSeasons++;
         discovered.add(new DiscoveredSeasonItem(
-            snapshot.externalId(), snapshot.name(), season.externalId(),
+            leagueIdentity.getExternalId(), league.getName(), season.externalId(),
             season.seasonCode(), season.displayName(), season.current()));
       }
     }
     return new SeasonSyncResult(
-        leagues.size(), discoveredSeasons, importedSeasons, skippedSeasons,
+        leagueIdentities.size(), discoveredSeasons, importedSeasons, skippedSeasons,
         List.copyOf(discovered), List.copyOf(warnings));
   }
 

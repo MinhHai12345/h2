@@ -57,18 +57,13 @@ class SofaScoreMasterDataIngestionServiceTest {
   void syncSeasonsImportsSeasonsUsingTheCanonicalLeagueReturnedByImport() {
     League league = mock(League.class);
     Season season = mock(Season.class);
-    when(masterData.importLeague(
-            Provider.SOFASCORE, "17", "SOFASCORE_17", "Premier League",
-            "premier-league",
-            "https://img.sofascore.com/api/v1/unique-tournament/17/image"))
-        .thenReturn(league);
     when(masterData.importSeason(
             Provider.SOFASCORE, league, "52186", "2025", "2025/2026", true))
         .thenReturn(season);
-    when(provider.fetchLeagues(List.of()))
-        .thenReturn(List.of(new SofaScoreLeagueSnapshot(
-            "17", "Premier League", "premier-league", "england",
-            "https://img.sofascore.com/api/v1/unique-tournament/17/image", List.of())));
+    when(identities.findAllActiveIdentities(ResourceType.LEAGUE, Provider.SOFASCORE))
+        .thenReturn(List.of(new ExternalIdentity(
+            ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L)));
+    when(masterData.findLeagueById(10L)).thenReturn(java.util.Optional.of(league));
     when(provider.fetchSeasons(17L))
         .thenReturn(List.of(new SofaScoreSeasonSnapshot("52186", "2025", "2025/2026", true)));
 
@@ -78,6 +73,9 @@ class SofaScoreMasterDataIngestionServiceTest {
     assertThat(result.importedSeasons()).isEqualTo(1);
     verify(masterData).importSeason(
         Provider.SOFASCORE, league, "52186", "2025", "2025/2026", true);
+    verify(provider, never()).fetchLeagues(anyList());
+    verify(masterData, never()).importLeague(
+        any(), anyString(), anyString(), anyString(), any(), any());
   }
 
   @Test

@@ -98,6 +98,14 @@ public class MasterDataImportApplicationService {
     return league;
   }
 
+  @Transactional(readOnly = true)
+  public java.util.Optional<League> findLeagueById(Long leagueId) {
+    if (leagueId == null || leagueId <= 0) {
+      throw new IllegalArgumentException("leagueId must be positive");
+    }
+    return leagues.findById(leagueId);
+  }
+
   public Season importSeason(
       Provider provider, League league, String externalId, String seasonCode, String displayName) {
     return importSeason(provider, league, externalId, seasonCode, displayName, null);
