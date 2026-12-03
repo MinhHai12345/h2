@@ -79,20 +79,35 @@ class SofaScoreMasterDataIngestionServiceTest {
   }
 
   @Test
-  void loadsTeamsUsingStoredLeagueSlugs() {
+  void syncTeamsDiscoversAllCurrentSeasonsFromDatabaseAndImportsTeams() {
+    League league = mock(League.class);
+    Season season = mock(Season.class);
+    when(league.getId()).thenReturn(10L);
+    when(league.getName()).thenReturn("Premier League");
+    when(season.getId()).thenReturn(20L);
+    when(season.getLeague()).thenReturn(league);
+    when(season.getDisplayName()).thenReturn("2025/2026");
+    when(masterData.findCurrentSeasons()).thenReturn(List.of(season));
+
     ExternalIdentity leagueIdentity =
         new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L);
     leagueIdentity.updateSlugs("premier-league", "england");
-    when(identities.findIdentityByExternalId(ResourceType.LEAGUE, Provider.SOFASCORE, "17"))
+    ExternalIdentity seasonIdentity =
+        new ExternalIdentity(ResourceType.SEASON, Provider.SOFASCORE, "96668", 20L);
+    when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
         .thenReturn(java.util.Optional.of(leagueIdentity));
+    when(identities.findIdentity(ResourceType.SEASON, Provider.SOFASCORE, 20L))
+        .thenReturn(java.util.Optional.of(seasonIdentity));
     when(provider.fetchTeams(17L, 96668L, "england", "premier-league"))
         .thenReturn(List.of(new SofaScoreTeamSnapshot(
             "1", "Arsenal", "Arsenal", "arsenal",
             "https://img.sofascore.com/api/v1/team/1/image")));
 
-    var result = service.syncTeams(17L, 96668L);
+    var result = service.syncTeams();
 
+    assertThat(result.discoveredTeams()).isEqualTo(1);
     assertThat(result.importedTeams()).isEqualTo(1);
+    verify(masterData).findCurrentSeasons();
     verify(provider).fetchTeams(17L, 96668L, "england", "premier-league");
     verify(masterData).importTeam(
         Provider.SOFASCORE, "1", "Arsenal", "Arsenal", "arsenal",
@@ -102,14 +117,26 @@ class SofaScoreMasterDataIngestionServiceTest {
   }
 
   @Test
-  void rejectsTeamSyncWhenLeagueSlugsAreMissing() {
-    when(identities.findIdentityByExternalId(ResourceType.LEAGUE, Provider.SOFASCORE, "17"))
+  void skipsCurrentSeasonWhenSofaScoreLeagueSlugMetadataIsMissing() {
+    League league = mock(League.class);
+    Season season = mock(Season.class);
+    when(league.getId()).thenReturn(10L);
+    when(league.getName()).thenReturn("Premier League");
+    when(season.getId()).thenReturn(20L);
+    when(season.getLeague()).thenReturn(league);
+    when(season.getDisplayName()).thenReturn("2025/2026");
+    when(masterData.findCurrentSeasons()).thenReturn(List.of(season));
+    when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
         .thenReturn(java.util.Optional.of(
             new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L)));
+    when(identities.findIdentity(ResourceType.SEASON, Provider.SOFASCORE, 20L))
+        .thenReturn(java.util.Optional.of(
+            new ExternalIdentity(ResourceType.SEASON, Provider.SOFASCORE, "96668", 20L)));
 
-    org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.syncTeams(17L, 96668L))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("slug metadata is missing");
-    verifyNoInteractions(provider, masterData);
+    var result = service.syncTeams();
+
+    assertThat(result.importedTeams()).isZero();
+    assertThat(result.warnings()).anyMatch(message -> message.contains("slug metadata is missing"));
+    verifyNoInteractions(provider);
   }
 }
