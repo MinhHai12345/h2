@@ -42,7 +42,7 @@ class DataReadinessServiceTest {
                 "total_matches", 10L,
                 "finished_matches", 8L,
                 "finished_without_score", 0L));
-    doReturn(6, 4, 5, 3)
+    doReturn(6, 4, 5, 3, 0)
         .when(jdbcTemplate)
         .queryForObject(anyString(), eq(Integer.class), any(Object[].class));
     doReturn(Timestamp.from(Instant.parse("2026-11-19T09:00:00Z")))
@@ -58,6 +58,8 @@ class DataReadinessServiceTest {
     assertThat(report.consistent()).isTrue();
     assertThat(report.stale()).isFalse();
     assertThat(report.totalMatches()).isEqualTo(10);
+    assertThat(report.dataQualityIssueCount()).isZero();
+    assertThat(report.dataValid()).isTrue();
     assertThat(report.expectedGoalsCoveragePercent()).hasToString("75.00");
     assertThat(report.confirmedLineupCoveragePercent()).hasToString("50.00");
     assertThat(report.incidentCoveragePercent()).hasToString("62.50");
@@ -73,7 +75,7 @@ class DataReadinessServiceTest {
                 "total_matches", 10L,
                 "finished_matches", 8L,
                 "finished_without_score", 1L));
-    doReturn(4, 3, 2, 1)
+    doReturn(4, 3, 2, 1, 2)
         .when(jdbcTemplate)
         .queryForObject(anyString(), eq(Integer.class), any(Object[].class));
     doReturn(Timestamp.from(Instant.parse("2026-11-15T00:00:00Z")))
@@ -89,5 +91,7 @@ class DataReadinessServiceTest {
     assertThat(report.consistent()).isFalse();
     assertThat(report.stale()).isTrue();
     assertThat(report.finishedMatchesWithoutScore()).isEqualTo(1);
+    assertThat(report.dataQualityIssueCount()).isEqualTo(2);
+    assertThat(report.dataValid()).isFalse();
   }
 }
