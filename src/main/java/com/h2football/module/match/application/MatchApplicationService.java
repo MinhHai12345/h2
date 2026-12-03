@@ -41,19 +41,43 @@ public class MatchApplicationService {
       Instant kickoffAt, MatchStatus status, Integer homeScore, Integer awayScore,
       String roundName) {
     return upsertFromProvider(provider, externalId, seasonId, homeTeamId, awayTeamId,
-        kickoffAt, status, homeScore, awayScore, null, null, null, null, null, null,
-        roundName, null, null, null, null, null, null, false);
+        kickoffAt, status, null, null, null, null, null, null, null,
+        homeScore, awayScore, null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null, null, null, null, null,
+        null, null, null, null);
   }
 
   public boolean upsertFromProvider(
-      Provider provider, String externalId, Long seasonId, Long homeTeamId, Long awayTeamId,
-      Instant kickoffAt, MatchStatus status, Integer homeScore, Integer awayScore,
-      Integer homeHalfTimeScore, Integer awayHalfTimeScore,
-      Integer homeExtraTimeScore, Integer awayExtraTimeScore,
-      Integer homePenaltyScore, Integer awayPenaltyScore,
-      String roundName, String stageName, String groupName,
-      String venueName, String venueCity, String refereeName,
-      Integer attendance, boolean neutralVenue) {
+      Provider provider,
+      String externalId,
+      Long seasonId,
+      Long homeTeamId,
+      Long awayTeamId,
+      Instant kickoffAt,
+      MatchStatus status,
+      Integer providerStatusCode,
+      String providerStatusDescription,
+      Integer winnerCode,
+      String providerCustomId,
+      String slug,
+      Integer round,
+      Integer homeScore,
+      Integer awayScore,
+      Integer homeHalfTimeScore,
+      Integer awayHalfTimeScore,
+      Integer homeSecondHalfScore,
+      Integer awaySecondHalfScore,
+      Integer homeNormalTimeScore,
+      Integer awayNormalTimeScore,
+      Integer homeExtraTimeScore,
+      Integer awayExtraTimeScore,
+      Integer homePenaltyScore,
+      Integer awayPenaltyScore,
+      String venueName,
+      String venueCity,
+      String refereeName,
+      Integer attendance,
+      Boolean neutralVenue) {
     if (provider == null) throw new IllegalArgumentException("provider must not be null");
     if (externalId == null || externalId.isBlank())
       throw new IllegalArgumentException("externalId must not be blank");
@@ -74,10 +98,13 @@ public class MatchApplicationService {
         throw new IllegalStateException(
             "Provider match identity conflicts with canonical season or participants");
       }
-      existing.updateSnapshot(kickoffAt, status, homeScore, awayScore,
-          homeHalfTimeScore, awayHalfTimeScore, homeExtraTimeScore, awayExtraTimeScore,
-          homePenaltyScore, awayPenaltyScore, roundName, stageName, groupName,
-          venueName, venueCity, refereeName, attendance, neutralVenue);
+      existing.updateSnapshot(
+          kickoffAt, status, providerStatusCode, providerStatusDescription, winnerCode,
+          providerCustomId, slug, round, homeScore, awayScore, homeHalfTimeScore,
+          awayHalfTimeScore, homeSecondHalfScore, awaySecondHalfScore,
+          homeNormalTimeScore, awayNormalTimeScore, homeExtraTimeScore, awayExtraTimeScore,
+          homePenaltyScore, awayPenaltyScore, venueName, venueCity, refereeName,
+          attendance, neutralVenue);
       return false;
     }
 
@@ -87,10 +114,13 @@ public class MatchApplicationService {
         .orElseThrow(() -> new MasterDataNotFoundException("Team", homeTeamId));
     Team awayTeam = teams.findById(awayTeamId)
         .orElseThrow(() -> new MasterDataNotFoundException("Team", awayTeamId));
-    Match match = matches.save(new Match(season, homeTeam, awayTeam, kickoffAt, status,
+    Match match = matches.save(new Match(
+        season, homeTeam, awayTeam, kickoffAt, status, providerStatusCode,
+        providerStatusDescription, winnerCode, providerCustomId, slug, round,
         homeScore, awayScore, homeHalfTimeScore, awayHalfTimeScore,
+        homeSecondHalfScore, awaySecondHalfScore, homeNormalTimeScore, awayNormalTimeScore,
         homeExtraTimeScore, awayExtraTimeScore, homePenaltyScore, awayPenaltyScore,
-        roundName, stageName, groupName, venueName, venueCity, refereeName, attendance, neutralVenue));
+        venueName, venueCity, refereeName, attendance, neutralVenue));
     identities.register(ResourceType.MATCH, provider, externalId.trim(), match.getId());
     return true;
   }
