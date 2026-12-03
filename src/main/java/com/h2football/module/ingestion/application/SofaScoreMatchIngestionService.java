@@ -44,6 +44,13 @@ public class SofaScoreMatchIngestionService {
     return persistEvents(events, canonicalSeasonId);
   }
 
+  public List<SofaScoreDtos.TournamentRound> fetchRounds(long tournamentId,
+      long sofaScoreSeasonId, long canonicalSeasonId) {
+    ProviderContext context = resolveContext(tournamentId, sofaScoreSeasonId, canonicalSeasonId);
+    return provider.fetchRounds(tournamentId, sofaScoreSeasonId,
+        context.categorySlug(), context.tournamentSlug());
+  }
+
   public RoundMatchSyncResult syncByRound(long tournamentId, long sofaScoreSeasonId,
       long canonicalSeasonId, SofaScoreDtos.TournamentRound round, int page) {
     if (round == null || round.round() == null || round.round() <= 0)
