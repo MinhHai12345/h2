@@ -86,14 +86,6 @@ public class Match extends AuditableEntity {
   @Column(name = "away_penalty_score")
   private Integer awayPenaltyScore;
 
-  @Column(name = "round_name", length = 100)
-  private String roundName;
-
-  @Column(name = "stage_name", length = 100)
-  private String stageName;
-
-  @Column(name = "group_name", length = 100)
-  private String groupName;
 
   @Column(name = "venue_name", length = 160)
   private String venueName;
@@ -111,28 +103,6 @@ public class Match extends AuditableEntity {
   private Boolean neutralVenue;
 
   protected Match() {}
-
-  public Match(Season season, Team homeTeam, Team awayTeam, Instant kickoffAt,
-      MatchStatus status, Integer homeScore, Integer awayScore, String roundName) {
-    this(season, homeTeam, awayTeam, kickoffAt, status, homeScore, awayScore,
-        null, null, null, null, null, null, roundName, null, null, null, null, null, null, false);
-  }
-
-  public Match(Season season, Team homeTeam, Team awayTeam, Instant kickoffAt,
-      MatchStatus status, Integer homeScore, Integer awayScore,
-      Integer homeHalfTimeScore, Integer awayHalfTimeScore,
-      Integer homeExtraTimeScore, Integer awayExtraTimeScore,
-      Integer homePenaltyScore, Integer awayPenaltyScore,
-      String roundName, String stageName, String groupName,
-      String venueName, String venueCity, String refereeName,
-      Integer attendance, boolean neutralVenue) {
-    this(season, homeTeam, awayTeam, kickoffAt, status,
-        null, null, null, null, null, null,
-        homeScore, awayScore, homeHalfTimeScore, awayHalfTimeScore,
-        null, null, null, null, homeExtraTimeScore, awayExtraTimeScore,
-        homePenaltyScore, awayPenaltyScore,
-        venueName, venueCity, refereeName, attendance, neutralVenue);
-  }
 
   public Match(Season season, Team homeTeam, Team awayTeam, Instant kickoffAt,
       MatchStatus status, Integer providerStatusCode, String providerStatusDescription,
@@ -259,9 +229,6 @@ public class Match extends AuditableEntity {
   public Integer getAwayExtraTimeScore() { return awayExtraTimeScore; }
   public Integer getHomePenaltyScore() { return homePenaltyScore; }
   public Integer getAwayPenaltyScore() { return awayPenaltyScore; }
-  public String getRoundName() { return roundName; }
-  public String getStageName() { return stageName; }
-  public String getGroupName() { return groupName; }
   public String getVenueName() { return venueName; }
   public String getVenueCity() { return venueCity; }
   public String getRefereeName() { return refereeName; }
