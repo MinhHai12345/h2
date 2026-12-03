@@ -135,8 +135,28 @@ public final class SofaScoreDtos {
   public record MissingPlayer(PlayerProfile player, String reason) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record PlayerProfile(Long id, String name, String shortName, String slug,
-      String position, String jerseyNumber) {}
+  public record PlayerProfile(
+      Long id,
+      String name,
+      String shortName,
+      String slug,
+      String position,
+      String jerseyNumber,
+      String firstName,
+      String lastName,
+      Long dateOfBirthTimestamp,
+      Integer height,
+      Integer weight,
+      String preferredFoot,
+      Country country) {
+    public PlayerProfile(
+        Long id, String name, String shortName, String slug, String position, String jerseyNumber) {
+      this(id, name, shortName, slug, position, jerseyNumber, null, null, null, null, null, null, null);
+    }
+  }
+
+  @JsonIgnoreProperties(ignoreUnknown = true)
+  public record Country(String alpha2, String name) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record TeamPlayersResponse(List<TeamPlayer> players) {}

@@ -38,6 +38,9 @@ public class Player extends AuditableEntity {
   @Column(name = "known_name", length = 120)
   private String knownName;
 
+  @Column(length = 80)
+  private String nationality;
+
   @Column(name = "date_of_birth")
   private LocalDate dateOfBirth;
 
@@ -114,6 +117,32 @@ public class Player extends AuditableEntity {
     if (active != null) this.active = active;
   }
 
+  public void updateProviderDetails(
+      String firstName,
+      String lastName,
+      LocalDate dateOfBirth,
+      Integer heightCm,
+      BigDecimal weightKg,
+      String preferredFoot,
+      String nationality,
+      String primaryPosition,
+      String secondaryPosition,
+      String photoUrl) {
+    updateDetails(
+        firstName,
+        lastName,
+        null,
+        dateOfBirth,
+        heightCm,
+        weightKg,
+        preferredFoot,
+        primaryPosition,
+        secondaryPosition,
+        photoUrl,
+        null);
+    this.nationality = merge(this.nationality, nationality, 80);
+  }
+
   private static String required(String value, int max) {
     String normalized = merge(null, value, max);
     if (normalized == null) throw new IllegalArgumentException("Player name is required");
@@ -136,6 +165,7 @@ public class Player extends AuditableEntity {
   public String getFirstName() { return firstName; }
   public String getLastName() { return lastName; }
   public String getKnownName() { return knownName; }
+  public String getNationality() { return nationality; }
   public LocalDate getDateOfBirth() { return dateOfBirth; }
   public Integer getHeightCm() { return heightCm; }
   public BigDecimal getWeightKg() { return weightKg; }

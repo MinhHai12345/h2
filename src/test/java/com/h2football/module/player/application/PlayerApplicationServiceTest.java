@@ -81,4 +81,44 @@ class PlayerApplicationServiceTest {
     assertThat(player.getSlug()).isEqualTo("player-one");
     assertThat(player.getPosition()).isEqualTo("F");
   }
+
+  @Test
+  void updatesBiographicalPlayerDetailsFromProviderSnapshot() {
+    Player existing = mock(Player.class);
+    when(identities.findCanonicalId(any(), eq(Provider.SOFASCORE), eq("101")))
+        .thenReturn(Optional.of(55L));
+    when(players.findById(55L)).thenReturn(Optional.of(existing));
+    when(existing.getId()).thenReturn(55L);
+
+    service.upsertFromProvider(
+        Provider.SOFASCORE,
+        "101",
+        new PlayerApplicationService.PlayerInput(
+            "Player One",
+            "P. One",
+            "player-one",
+            "F",
+            "https://img.sofascore.com/api/v1/player/101/image",
+            "Player",
+            "One",
+            java.time.LocalDate.of(2000, 1, 1),
+            182,
+            java.math.BigDecimal.valueOf(75),
+            "Right",
+            "Portugal",
+            null));
+
+    verify(existing)
+        .updateProviderDetails(
+            "Player",
+            "One",
+            java.time.LocalDate.of(2000, 1, 1),
+            182,
+            java.math.BigDecimal.valueOf(75),
+            "Right",
+            "Portugal",
+            "F",
+            null,
+            "https://img.sofascore.com/api/v1/player/101/image");
+  }
 }
