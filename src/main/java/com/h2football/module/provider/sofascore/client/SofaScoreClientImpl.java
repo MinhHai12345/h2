@@ -158,18 +158,27 @@ public class SofaScoreClientImpl implements SofaScoreClient {
                     spec.requiredEndpoint().matcher(),
                     SofaScoreDtos.TournamentRoundsResponse.class,
                     "tournament rounds"));
-    return payload.rounds() == null ? List.of() : payload.rounds().stream()
-        .filter(java.util.Objects::nonNull)
-        .filter(round -> round.round() != null && round.round() > 0)
-        .toList();
+    return payload.rounds() == null
+        ? List.of()
+        : payload.rounds().stream()
+            .filter(java.util.Objects::nonNull)
+            .filter(round -> round.round() != null && round.round() > 0)
+            .toList();
   }
 
   @Override
   public SofaScoreDtos.EventsResponse fetchEventsByRound(
       long tournamentId, long seasonId, String categorySlug, String tournamentSlug,
       SofaScoreDtos.TournamentRound round, int pageNumber) {
-    SofaScorePageSpec spec = SofaScorePageSpecs.eventsByRound(
-        properties.getWebUrl(), tournamentId, seasonId, categorySlug, tournamentSlug, round, pageNumber);
+    SofaScorePageSpec spec =
+        SofaScorePageSpecs.eventsByRound(
+            properties.getWebUrl(),
+            tournamentId,
+            seasonId,
+            categorySlug,
+            tournamentSlug,
+            round,
+            pageNumber);
     return browser.withPage(
         page ->
             fetchApiJson(
@@ -268,7 +277,7 @@ public class SofaScoreClientImpl implements SofaScoreClient {
       Map<String, Object> result =
           (Map<String, Object>)
               page.evaluate(
-                  "(url) => fetch(url).then(async response -> ({status: response.status, body: await response.text()}))",
+                  "(url) => fetch(url).then(async response => ({status: response.status, body: await response.text()}))",
                   apiPath);
       int status = ((Number) result.get("status")).intValue();
       if (status < 200 || status >= 300) {
