@@ -27,11 +27,7 @@ public class SofaScoreSeasonIngestionStageHandler implements WorkflowStageHandle
             result.createdMatches(),
             result.updatedMatches(),
             result.skippedEvents(),
-            result.uniqueEvents(),
-            result.matchDetails().statisticsSucceeded(),
-            result.matchDetails().lineupsSucceeded(),
-            result.matchDetails().incidentsSucceeded(),
-            result.matchDetails().playerStatisticsSucceeded()));
+            result.uniqueEvents()));
   }
 
   public record IngestionCheckpoint(
@@ -39,9 +35,5 @@ public class SofaScoreSeasonIngestionStageHandler implements WorkflowStageHandle
       int createdMatches,
       int updatedMatches,
       int skippedEvents,
-      int uniqueEvents,
-      int statisticsSucceeded,
-      int lineupsSucceeded,
-      int incidentsSucceeded,
-      int playerStatisticsSucceeded) {}
+      int uniqueEvents) {}
 }
