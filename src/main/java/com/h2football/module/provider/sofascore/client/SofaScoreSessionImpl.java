@@ -39,6 +39,10 @@ final class SofaScoreSessionImpl implements SofaScoreSession {
     this.requestTimeoutMillis = requestTimeoutMillis;
   }
 
+  Page page() {
+    return page;
+  }
+
   @Override
   @SuppressWarnings("unchecked")
   public synchronized SofaScoreApiResponse fetch(String endpoint) {
