@@ -43,26 +43,14 @@ public class SofaScoreMatchIngestionService {
   }
 
   public MatchSyncResult sync(
-      long tournamentId,
-      long sofaScoreSeasonId,
-      long canonicalSeasonId,
-      SofaScoreEventWindow window,
-      int page) {
-    if (window == null) {
-      throw new IllegalArgumentException("window must not be null");
-    }
-    if (page < 0) {
-      throw new IllegalArgumentException("page must not be negative");
-    }
+      long tournamentId, long sofaScoreSeasonId, long canonicalSeasonId,
+      SofaScoreEventWindow window, int page) {
+    if (window == null) throw new IllegalArgumentException("window must not be null");
+    if (page < 0) throw new IllegalArgumentException("page must not be negative");
     ProviderContext context = resolveContext(tournamentId, sofaScoreSeasonId, canonicalSeasonId);
     List<SofaScoreEventSnapshot> events =
-        provider.fetchEvents(
-            tournamentId,
-            sofaScoreSeasonId,
-            context.categorySlug(),
-            context.tournamentSlug(),
-            window,
-            page);
+        provider.fetchEvents(tournamentId, sofaScoreSeasonId, context.categorySlug(),
+            context.tournamentSlug(), window, page);
     return persistEvents(events, canonicalSeasonId);
   }
 
@@ -74,26 +62,16 @@ public class SofaScoreMatchIngestionService {
   }
 
   public RoundMatchSyncResult syncByRound(
-      long tournamentId,
-      long sofaScoreSeasonId,
-      long canonicalSeasonId,
-      SofaScoreDtos.TournamentRound round,
-      int page) {
+      long tournamentId, long sofaScoreSeasonId, long canonicalSeasonId,
+      SofaScoreDtos.TournamentRound round, int page) {
     if (round == null || round.round() == null || round.round() <= 0) {
       throw new IllegalArgumentException("round must contain a positive round number");
     }
-    if (page < 0) {
-      throw new IllegalArgumentException("page must not be negative");
-    }
+    if (page < 0) throw new IllegalArgumentException("page must not be negative");
     ProviderContext context = resolveContext(tournamentId, sofaScoreSeasonId, canonicalSeasonId);
     var pageResult =
-        provider.fetchEventsByRound(
-            tournamentId,
-            sofaScoreSeasonId,
-            context.categorySlug(),
-            context.tournamentSlug(),
-            round,
-            page);
+        provider.fetchEventsByRound(tournamentId, sofaScoreSeasonId, context.categorySlug(),
+            context.tournamentSlug(), round, page);
     return new RoundMatchSyncResult(
         persistEvents(pageResult.events(), canonicalSeasonId), pageResult.hasNextPage());
   }
@@ -106,29 +84,24 @@ public class SofaScoreMatchIngestionService {
     }
     Season canonicalSeason = seasons.get(canonicalSeasonId);
     var leagueIdentity =
-        identities
-            .findIdentityByExternalId(ResourceType.LEAGUE, PROVIDER, Long.toString(tournamentId))
-            .orElseThrow(
-                () ->
-                    new IllegalStateException(
-                        "SofaScore tournament mapping not found; sync leagues before matches"));
+        identities.findIdentityByExternalId(
+            ResourceType.LEAGUE, PROVIDER, Long.toString(tournamentId))
+            .orElseThrow(() -> new IllegalStateException(
+                "SofaScore tournament mapping not found; sync leagues before matches"));
     if (leagueIdentity.getCategorySlug() == null || leagueIdentity.getSlug() == null) {
       throw new IllegalStateException(
           "SofaScore league URL metadata is missing; sync league master data before matches");
     }
     Long canonicalLeagueId =
-        identities
-            .findCanonicalId(ResourceType.LEAGUE, PROVIDER, Long.toString(tournamentId))
-            .orElseThrow(
-                () ->
-                    new IllegalStateException(
-                        "SofaScore tournament is not mapped; sync leagues before matches"));
+        identities.findCanonicalId(ResourceType.LEAGUE, PROVIDER, Long.toString(tournamentId))
+            .orElseThrow(() -> new IllegalStateException(
+                "SofaScore tournament is not mapped; sync leagues before matches"));
     if (!canonicalSeason.getLeague().getId().equals(canonicalLeagueId)) {
       throw new IllegalArgumentException(
           "Canonical season does not belong to the selected SofaScore tournament");
     }
-    identities.register(
-        ResourceType.SEASON, PROVIDER, Long.toString(sofaScoreSeasonId), canonicalSeasonId);
+    identities.register(ResourceType.SEASON, PROVIDER,
+        Long.toString(sofaScoreSeasonId), canonicalSeasonId);
     return new ProviderContext(leagueIdentity.getCategorySlug(), leagueIdentity.getSlug());
   }
 
@@ -153,53 +126,33 @@ public class SofaScoreMatchIngestionService {
       Optional<Long> awayTeamId =
           identities.findCanonicalId(ResourceType.TEAM, PROVIDER, event.awayTeamExternalId());
       if (homeTeamId.isEmpty() || awayTeamId.isEmpty()) {
-        warnings.add(
-            "Skipped SofaScore event "
-                + event.externalId()
-                + ": one or both teams are not mapped to canonical teams.");
+        warnings.add("Skipped SofaScore event " + event.externalId()
+            + ": one or both teams are not mapped to canonical teams.");
         skipped++;
         continue;
       }
-      boolean inserted =
-          matches.upsertFromProvider(
-              PROVIDER,
-              event.externalId(),
-              canonicalSeasonId,
-              homeTeamId.get(),
-              awayTeamId.get(),
-              event.kickoffAt(),
-              normalizeStatus(event.statusCode()),
-              event.homeScore(),
-              event.awayScore(),
-              event.homeHalfTimeScore(),
-              event.awayHalfTimeScore(),
-              event.homeExtraTimeScore(),
-              event.awayExtraTimeScore(),
-              event.homePenaltyScore(),
-              event.awayPenaltyScore(),
-              event.roundName(),
-              event.stageName(),
-              event.groupName(),
-              event.venueName(),
-              event.venueCity(),
-              event.refereeName(),
-              event.attendance(),
-              event.neutralVenue());
+      boolean inserted = matches.upsertFromProvider(
+          PROVIDER, event.externalId(), canonicalSeasonId, homeTeamId.get(), awayTeamId.get(),
+          event.kickoffAt(), normalizeStatus(event.statusCode()),
+          event.providerStatusCode(), event.providerStatusDescription(), event.winnerCode(),
+          event.customId(), event.slug(), event.round(),
+          event.homeScore(), event.awayScore(),
+          event.homeHalfTimeScore(), event.awayHalfTimeScore(),
+          event.homeSecondHalfScore(), event.awaySecondHalfScore(),
+          event.homeNormalTimeScore(), event.awayNormalTimeScore(),
+          event.homeExtraTimeScore(), event.awayExtraTimeScore(),
+          event.homePenaltyScore(), event.awayPenaltyScore(),
+          event.venueName(), event.venueCity(), event.refereeName(),
+          event.attendance(), event.neutralVenue());
       eventIds.add(eventId);
-      if (inserted) {
-        created++;
-      } else {
-        updated++;
-      }
+      if (inserted) created++; else updated++;
     }
     return new MatchSyncResult(
         events.size(), created, updated, skipped, List.copyOf(eventIds), List.copyOf(warnings));
   }
 
   private MatchStatus normalizeStatus(String statusCode) {
-    if (statusCode == null) {
-      return MatchStatus.UNKNOWN;
-    }
+    if (statusCode == null) return MatchStatus.UNKNOWN;
     return switch (statusCode.toLowerCase(Locale.ROOT)) {
       case "notstarted" -> MatchStatus.NOT_STARTED;
       case "inprogress" -> MatchStatus.IN_PROGRESS;
@@ -213,14 +166,8 @@ public class SofaScoreMatchIngestionService {
   }
 
   private record ProviderContext(String categorySlug, String tournamentSlug) {}
-
   public record RoundMatchSyncResult(MatchSyncResult result, boolean hasNextPage) {}
-
   public record MatchSyncResult(
-      int discoveredEvents,
-      int createdMatches,
-      int updatedMatches,
-      int skippedEvents,
-      List<Long> eventIds,
-      List<String> warnings) {}
+      int discoveredEvents, int createdMatches, int updatedMatches, int skippedEvents,
+      List<Long> eventIds, List<String> warnings) {}
 }

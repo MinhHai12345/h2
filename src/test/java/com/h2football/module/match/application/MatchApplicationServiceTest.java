@@ -44,20 +44,16 @@ class MatchApplicationServiceTest {
 
     boolean created =
         service.upsertFromProvider(
-            Provider.SOFASCORE,
-            "event-1",
-            3L,
-            10L,
-            20L,
-            kickoff,
-            MatchStatus.FINISHED,
-            2,
-            0,
-            "Round 1");
+            Provider.SOFASCORE, "event-1", 3L, 10L, 20L, kickoff,
+            MatchStatus.FINISHED, 100, "Ended", 1, "custom-1", "home-away", 2,
+            2, 0, 1, 0, 1, 0, 2, 0, 0, 0, null, null,
+            "Stadium", "City", "Referee", 50000, false);
 
     assertThat(created).isFalse();
-    verify(existing).updateSnapshot(kickoff, MatchStatus.FINISHED, 2, 0,
-        null, null, null, null, null, null, "Round 1", null, null, null, null, null, null, false);
+    verify(existing).updateSnapshot(
+        kickoff, MatchStatus.FINISHED, 100, "Ended", 1, "custom-1", "home-away", 2,
+        2, 0, 1, 0, 1, 0, 2, 0, 0, 0, null, null,
+        "Stadium", "City", "Referee", 50000, false);
     verify(matches, never()).save(any(Match.class));
   }
 
@@ -79,16 +75,11 @@ class MatchApplicationServiceTest {
 
     boolean created =
         service.upsertFromProvider(
-            Provider.SOFASCORE,
-            "event-2",
-            3L,
-            10L,
-            20L,
-            Instant.parse("2026-11-18T10:00:00Z"),
-            MatchStatus.NOT_STARTED,
-            null,
-            null,
-            "Round 2");
+            Provider.SOFASCORE, "event-2", 3L, 10L, 20L,
+            Instant.parse("2026-11-18T10:00:00Z"), MatchStatus.NOT_STARTED,
+            null, null, null, null, null, 2,
+            null, null, null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null);
 
     assertThat(created).isTrue();
     verify(matches).save(any(Match.class));

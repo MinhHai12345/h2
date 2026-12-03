@@ -8,46 +8,70 @@ import org.springframework.stereotype.Component;
 @Component
 public class SofaScoreMatchMapper {
   public SofaScoreEventSnapshot toSnapshot(SofaScoreDtos.Event event) {
+    return toSnapshot(event, null);
+  }
+
+  public SofaScoreEventSnapshot toSnapshot(
+      SofaScoreDtos.Event event, Integer fallbackRound) {
     if (event == null || event.id() == null || event.startTimestamp() == null
         || event.homeTeam() == null || event.homeTeam().id() == null
         || event.awayTeam() == null || event.awayTeam().id() == null) {
       return null;
     }
+
     SofaScoreDtos.Score home = event.homeScore();
     SofaScoreDtos.Score away = event.awayScore();
     SofaScoreDtos.Venue venue = event.venue();
-    String venueCity = venue == null || venue.city() == null ? null : venue.city().name();
-    String referee = event.referee() == null ? null : event.referee().name();
-    String stage = event.tournamentRound() == null ? null : event.tournamentRound().name();
-    String group = null;
+    Integer round = event.roundInfo() == null ? null : event.roundInfo().round();
+    if (round == null && event.tournamentRound() != null) {
+      round = event.tournamentRound().round();
+    }
+    if (round == null) {
+      round = fallbackRound;
+    }
+
     return new SofaScoreEventSnapshot(
         event.id().toString(),
         Instant.ofEpochSecond(event.startTimestamp()),
         event.homeTeam().id().toString(),
         event.awayTeam().id().toString(),
         event.status() == null ? null : event.status().type(),
-        score(home, true),
-        score(away, true),
-        score(home, false),
-        score(away, false),
+        event.status() == null ? null : event.status().code(),
+        event.status() == null ? null : event.status().description(),
+        event.winnerCode(),
+        event.customId(),
+        event.slug(),
+        round,
+        currentScore(home),
+        currentScore(away),
+        periodScore(home, true),
+        periodScore(away, true),
+        periodScore(home, false),
+        periodScore(away, false),
+        normalTimeScore(home),
+        normalTimeScore(away),
         home == null ? null : home.overtime(),
         away == null ? null : away.overtime(),
         home == null ? null : home.penalties(),
         away == null ? null : away.penalties(),
-        event.roundInfo() == null ? null : event.roundInfo().name(),
-        stage,
-        group,
         venue == null ? null : venue.name(),
-        venueCity,
-        referee,
+        venue == null || venue.city() == null ? null : venue.city().name(),
+        event.referee() == null ? null : event.referee().name(),
         event.attendance(),
-        Boolean.TRUE.equals(event.neutralGround()));
+        event.neutralGround());
   }
 
-  private Integer score(SofaScoreDtos.Score score, boolean current) {
+  private Integer currentScore(SofaScoreDtos.Score score) {
     if (score == null) return null;
-    if (current) return score.current() != null ? score.current() : score.display();
-    if (score.period1() != null) return score.period1();
-    return null;
+    return score.current() != null ? score.current() : score.display();
+  }
+
+  private Integer periodScore(SofaScoreDtos.Score score, boolean firstHalf) {
+    if (score == null) return null;
+    return firstHalf ? score.period1() : score.period2();
+  }
+
+  private Integer normalTimeScore(SofaScoreDtos.Score score) {
+    return score == null ? null : score.normaltime();
   }
 }
