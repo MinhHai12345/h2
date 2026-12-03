@@ -32,11 +32,13 @@ final class SofaScoreSessionImpl implements SofaScoreSession {
 
   private final Page page;
   private final int requestTimeoutMillis;
+  private final Object browserLock;
   private boolean closed;
 
-  SofaScoreSessionImpl(Page page, int requestTimeoutMillis) {
+  SofaScoreSessionImpl(Page page, int requestTimeoutMillis, Object browserLock) {
     this.page = page;
     this.requestTimeoutMillis = requestTimeoutMillis;
+    this.browserLock = browserLock;
   }
 
   Page page() {
@@ -49,17 +51,22 @@ final class SofaScoreSessionImpl implements SofaScoreSession {
     if (!isActive()) {
       throw new IllegalStateException("SofaScore session is closed");
     }
-    if (endpoint == null || endpoint.isBlank()) {
-      throw new IllegalArgumentException("endpoint must not be blank");
+    if (endpoint == null || endpoint.isBlank() || !endpoint.startsWith("/") || endpoint.startsWith("//")) {
+      throw new IllegalArgumentException("endpoint must be a non-empty SofaScore-relative path");
     }
     try {
-      Map<String, Object> result =
-          (Map<String, Object>)
-              page.evaluate(
-                  FETCH_SCRIPT,
-                  Map.of("endpoint", endpoint, "timeoutMillis", requestTimeoutMillis));
-      return new SofaScoreApiResponse(
-          ((Number) result.get("status")).intValue(), (String) result.get("body"));
+      synchronized (browserLock) {
+        if (!isActive()) {
+          throw new IllegalStateException("SofaScore session is closed");
+        }
+        Map<String, Object> result =
+            (Map<String, Object>)
+                page.evaluate(
+                    FETCH_SCRIPT,
+                    Map.of("endpoint", endpoint, "timeoutMillis", requestTimeoutMillis));
+        return new SofaScoreApiResponse(
+            ((Number) result.get("status")).intValue(), (String) result.get("body"));
+      }
     } catch (Exception exception) {
       throw new SofaScoreFetchException("Failed to fetch SofaScore endpoint " + endpoint, exception);
     }
@@ -67,7 +74,9 @@ final class SofaScoreSessionImpl implements SofaScoreSession {
 
   @Override
   public synchronized boolean isActive() {
-    return !closed && !page.isClosed();
+    synchronized (browserLock) {
+      return !closed && !page.isClosed();
+    }
   }
 
   @Override
@@ -77,8 +86,10 @@ final class SofaScoreSessionImpl implements SofaScoreSession {
     }
     closed = true;
     try {
-      if (!page.isClosed()) {
-        page.close();
+      synchronized (browserLock) {
+        if (!page.isClosed()) {
+          page.close();
+        }
       }
     } catch (Exception exception) {
       log.debug("Unable to close SofaScore session page cleanly", exception);
