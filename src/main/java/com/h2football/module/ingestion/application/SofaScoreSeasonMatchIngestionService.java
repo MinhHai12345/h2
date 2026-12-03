@@ -7,19 +7,15 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 
-/** Synchronizes every discoverable round for one SofaScore season. */
+/** Synchronizes only match records for every discoverable round in one SofaScore season. */
 @Service
 public class SofaScoreSeasonMatchIngestionService {
   private static final int MAX_PAGES_PER_ROUND = 50;
 
   private final SofaScoreMatchIngestionService matches;
-  private final SofaScoreMatchDetailIngestionService matchDetails;
 
-  public SofaScoreSeasonMatchIngestionService(
-      SofaScoreMatchIngestionService matches,
-      SofaScoreMatchDetailIngestionService matchDetails) {
+  public SofaScoreSeasonMatchIngestionService(SofaScoreMatchIngestionService matches) {
     this.matches = matches;
-    this.matchDetails = matchDetails;
   }
 
   public SeasonMatchSyncResult sync(long tournamentId, long sofaSeasonId, long canonicalSeasonId) {
@@ -98,14 +94,6 @@ public class SofaScoreSeasonMatchIngestionService {
               List.copyOf(warnings)));
     }
 
-    var detailResult = matchDetails.sync(eventIds);
-    if (detailResult.hasFailures()) {
-      throw new IllegalStateException(
-          "SofaScore match-detail ingestion completed with "
-              + detailResult.failures().size()
-              + " failed stream tasks");
-    }
-
     List<String> warnings =
         roundResults.stream().flatMap(result -> result.warnings().stream()).toList();
     return new SeasonMatchSyncResult(
@@ -118,14 +106,13 @@ public class SofaScoreSeasonMatchIngestionService {
         updated,
         skipped,
         eventIds.size(),
-        detailResult,
         List.copyOf(roundResults),
         warnings);
   }
 
   private void ensureNotInterrupted() {
     if (Thread.currentThread().isInterrupted()) {
-      throw new IllegalStateException("SofaScore season synchronization was interrupted");
+      throw new IllegalStateException("SofaScore season match synchronization was interrupted");
     }
   }
 
@@ -151,7 +138,6 @@ public class SofaScoreSeasonMatchIngestionService {
       int updatedMatches,
       int skippedEvents,
       int uniqueEvents,
-      SofaScoreMatchDetailIngestionService.DetailSyncResult matchDetails,
       List<RoundSyncResult> rounds,
       List<String> warnings) {}
 }
