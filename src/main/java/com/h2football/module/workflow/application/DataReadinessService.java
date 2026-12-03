@@ -77,6 +77,42 @@ public class DataReadinessService {
         AND statistic.provider = ?
       """;
 
+  private static final String DATA_QUALITY_ISSUES_SQL =
+      """
+      SELECT COUNT(*)
+      FROM (
+        SELECT match_record.id AS issue_id
+        FROM matches match_record
+        WHERE match_record.season_id = ?
+          AND (match_record.home_team_id = match_record.away_team_id
+            OR match_record.home_score < 0 OR match_record.away_score < 0
+            OR match_record.home_half_time_score < 0 OR match_record.away_half_time_score < 0)
+        UNION ALL
+        SELECT statistic.id
+        FROM match_statistics statistic
+        JOIN matches match_record ON match_record.id = statistic.match_id
+        WHERE match_record.season_id = ? AND statistic.provider = ?
+          AND (statistic.home_value < 0 OR statistic.away_value < 0)
+        UNION ALL
+        SELECT statistic.id
+        FROM match_player_statistics statistic
+        JOIN matches match_record ON match_record.id = statistic.match_id
+        WHERE match_record.season_id = ? AND statistic.provider = ?
+          AND (statistic.minutes_played < 0 OR statistic.goals < 0 OR statistic.assists < 0
+            OR statistic.total_shots < 0 OR statistic.shots_on_target < 0
+            OR statistic.accurate_passes < 0 OR statistic.total_passes < 0
+            OR statistic.shots_on_target > statistic.total_shots
+            OR statistic.accurate_passes > statistic.total_passes)
+        UNION ALL
+        SELECT incident.id
+        FROM match_incidents incident
+        JOIN matches match_record ON match_record.id = incident.match_id
+        WHERE match_record.season_id = ? AND incident.provider = ?
+          AND (incident.minute < 0 OR incident.added_time < 0
+            OR incident.home_score < 0 OR incident.away_score < 0)
+      ) quality_issues
+      """;
+
   private static final String FRESHNESS_SQL =
       """
       SELECT MAX(updated_at) AS latest_update
@@ -135,7 +171,7 @@ public class DataReadinessService {
     int xgMatches = count(XG_COVERAGE_SQL, seasonId, provider.name());
     int lineupMatches = count(LINEUP_COVERAGE_SQL, seasonId, provider.name());
     int incidentMatches = count(INCIDENT_COVERAGE_SQL, seasonId, provider.name());
-    int playerStatisticMatches = count(PLAYER_STAT_COVERAGE_SQL, seasonId, provider.name());
+    int playerStatisticMatches = count(PLAYER_STAT_COVERAGE_SQL, seasonId, provider.name());\n    int dataQualityIssueCount = countQualityIssues(seasonId, provider.name());
     Timestamp timestamp =
         jdbcTemplate.queryForObject(
             FRESHNESS_SQL,
@@ -175,7 +211,7 @@ public class DataReadinessService {
         status);
   }
 
-  private int count(String sql, Long seasonId, String provider) {
+  private int countQualityIssues(Long seasonId, String provider) {\n    Integer result =\n        jdbcTemplate.queryForObject(\n            DATA_QUALITY_ISSUES_SQL,\n            Integer.class,\n            seasonId,\n            seasonId,\n            provider,\n            seasonId,\n            provider,\n            seasonId,\n            provider);\n    return result == null ? 0 : result;\n  }\n\n  private int count(String sql, Long seasonId, String provider) {
     Integer result = jdbcTemplate.queryForObject(sql, Integer.class, seasonId, provider);
     return result == null ? 0 : result;
   }
