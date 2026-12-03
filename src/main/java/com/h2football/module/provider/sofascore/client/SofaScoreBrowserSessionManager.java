@@ -30,15 +30,18 @@ public class SofaScoreBrowserSessionManager {
 
   public synchronized <T> T withSession(Function<Page, T> action) {
     Page currentPage = activeSessionPage.get();
-    if (currentPage != null) return action.apply(currentPage);
-    return withPage(page -> {
-      activeSessionPage.set(page);
-      try {
-        return action.apply(page);
-      } finally {
-        activeSessionPage.remove();
-      }
-    });
+    if (currentPage != null) {
+      return action.apply(currentPage);
+    }
+    return withPage(
+        page -> {
+          activeSessionPage.set(page);
+          try {
+            return action.apply(page);
+          } finally {
+            activeSessionPage.remove();
+          }
+        });
   }
 
   public synchronized <T> T withPage(Function<Page, T> action) {
