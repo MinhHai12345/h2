@@ -11,21 +11,68 @@ import org.junit.jupiter.api.Test;
 
 class MatchTest {
   @Test
-  void storesScoreByPeriodAndMatchContext() {
+  void storesAllEventResultAndMatchContextFields() {
     Match match = new Match(
         mock(Season.class), mock(Team.class), mock(Team.class),
         Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.FINISHED,
-        2, 1, 1, 0, 0, 0, null, null,
-        "Round 10", "League stage", null, "Main Stadium", "London",
-        "Referee", 60000, false);
+        100, "Ended", 1, "custom-id", "home-away", 2,
+        4, 1, 1, 0, 3, 1, 4, 1, 0, 0, null, null,
+        "Main Stadium", "London", "Referee", 60000, false);
 
-    assertThat(match.getHomeScore()).isEqualTo(2);
+    assertThat(match.getProviderStatusCode()).isEqualTo(100);
+    assertThat(match.getProviderStatusDescription()).isEqualTo("Ended");
+    assertThat(match.getWinnerCode()).isEqualTo(1);
+    assertThat(match.getProviderCustomId()).isEqualTo("custom-id");
+    assertThat(match.getSlug()).isEqualTo("home-away");
+    assertThat(match.getRound()).isEqualTo(2);
+    assertThat(match.getHomeScore()).isEqualTo(4);
     assertThat(match.getAwayScore()).isEqualTo(1);
     assertThat(match.getHomeHalfTimeScore()).isEqualTo(1);
     assertThat(match.getAwayHalfTimeScore()).isZero();
+    assertThat(match.getHomeSecondHalfScore()).isEqualTo(3);
+    assertThat(match.getAwaySecondHalfScore()).isEqualTo(1);
+    assertThat(match.getHomeNormalTimeScore()).isEqualTo(4);
+    assertThat(match.getAwayNormalTimeScore()).isEqualTo(1);
     assertThat(match.getVenueName()).isEqualTo("Main Stadium");
     assertThat(match.getRefereeName()).isEqualTo("Referee");
     assertThat(match.getAttendance()).isEqualTo(60000);
+    assertThat(match.getNeutralVenue()).isFalse();
+  }
+
+  @Test
+  void keepsPreviouslyKnownValuesWhenProviderSnapshotOmitsThem() {
+    Match match = new Match(
+        mock(Season.class), mock(Team.class), mock(Team.class),
+        Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.FINISHED,
+        100, "Ended", 1, "custom-id", "home-away", 2,
+        4, 1, 1, 0, 3, 1, 4, 1, 0, 0, 4, 3,
+        "Main Stadium", "London", "Referee", 60000, true);
+
+    match.updateSnapshot(
+        Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.UNKNOWN,
+        null, null, null, null, null, null,
+        null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null, null, null, null);
+
+    assertThat(match.getStatus()).isEqualTo(MatchStatus.FINISHED);
+    assertThat(match.getHomeScore()).isEqualTo(4);
+    assertThat(match.getAwayScore()).isEqualTo(1);
+    assertThat(match.getWinnerCode()).isEqualTo(1);
+    assertThat(match.getRound()).isEqualTo(2);
+    assertThat(match.getVenueName()).isEqualTo("Main Stadium");
+    assertThat(match.getNeutralVenue()).isTrue();
+  }
+
+  @Test
+  void allowsNullNeutralVenueWhenProviderDoesNotSupplyIt() {
+    Match match = new Match(
+        mock(Season.class), mock(Team.class), mock(Team.class),
+        Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.NOT_STARTED,
+        null, null, null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null, null, null, null, null, null, null, null);
+
+    assertThat(match.getNeutralVenue()).isNull();
+    assertThat(match.isNeutralVenue()).isFalse();
   }
 
   @Test
@@ -33,16 +80,18 @@ class MatchTest {
     assertThatThrownBy(() -> new Match(
         mock(Season.class), mock(Team.class), mock(Team.class),
         Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.FINISHED,
-        -1, 0, null, null, null, null, null, null,
-        null, null, null, null, null, null, null, false))
+        null, null, null, null, null, null, null, null,
+        -1, 0, null, null, null, null, null, null, null, null, null, null,
+        null, null, null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("homeScore");
 
     assertThatThrownBy(() -> new Match(
         mock(Season.class), mock(Team.class), mock(Team.class),
         Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.FINISHED,
-        0, 0, null, null, null, null, null, null,
-        null, null, null, null, null, null, -1, false))
+        null, null, null, null, null, null, null, null,
+        0, 0, null, null, null, null, null, null, null, null, null, null,
+        null, null, null, -1, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("attendance");
   }
