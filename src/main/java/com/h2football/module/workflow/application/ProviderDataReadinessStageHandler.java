@@ -20,7 +20,7 @@ public class ProviderDataReadinessStageHandler implements WorkflowStageHandler {
     ProviderSeasonWorkflowRequest request =
         objectMapper.readValue(context.requestPayload(), ProviderSeasonWorkflowRequest.class);
     DataReadinessReport report = readiness.inspect(request.canonicalSeasonId(), request.provider());
-    if (!report.consistent()) {
+    if (!report.consistent() || !report.dataValid()) {
       throw new WorkflowStageRejectedException(
           "Data readiness gate rejected season "
               + report.seasonId()
