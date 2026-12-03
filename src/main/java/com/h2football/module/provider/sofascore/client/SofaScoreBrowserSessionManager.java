@@ -40,7 +40,7 @@ public class SofaScoreBrowserSessionManager {
       ensureBrowser();
       Page page = context.newPage();
       SofaScoreSession session =
-          new SofaScoreSessionImpl(page, properties.getResponseTimeoutMillis());
+          new SofaScoreSessionImpl(page, properties.getResponseTimeoutMillis(), this);
       try {
         String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
         page.navigate(
