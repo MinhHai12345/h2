@@ -26,7 +26,9 @@ public class SofaScoreMatchProvider {
     this.statisticsMapper = statisticsMapper;
   }
 
-  public <T> T withSession(Supplier<T> action) { return client.withSession(action); }
+  public <T> T withSession(Supplier<T> action) {
+    return client.withSession(action);
+  }
 
   public List<SofaScoreEventSnapshot> fetchEvents(
       long tournamentId,
