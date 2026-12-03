@@ -21,7 +21,7 @@ class SofaScoreSessionImplTest {
   @BeforeEach
   void setUp() {
     page = mock(Page.class);
-    session = new SofaScoreSessionImpl(page, 5_000, this);
+    session = new SofaScoreSessionImpl(page, 5_000, this, () -> {});
   }
 
   @Test
@@ -39,20 +39,20 @@ class SofaScoreSessionImplTest {
 
   @Test
   void fetchRejectsClosedSession() {
-    session.close();
+    session.closeFromManager();
 
     assertThatThrownBy(() -> session.fetch("/api/v1/events"))
-        .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("closed");
+        .isInstanceOf(SofaScoreFetchException.class)
+        .hasMessageContaining("Failed to fetch");
     verify(page, never()).evaluate(anyString(), any());
   }
 
   @Test
-  void closeClosesOwnedPageOnlyOnce() {
+  void managerCloseClosesOwnedPageOnlyOnce() {
     when(page.isClosed()).thenReturn(false);
 
-    session.close();
-    session.close();
+    session.closeFromManager();
+    session.closeFromManager();
 
     verify(page).close();
   }

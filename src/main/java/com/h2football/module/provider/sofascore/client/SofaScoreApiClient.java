@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.h2football.module.provider.sofascore.client.SofaScoreSession.SofaScoreApiResponse;
 import org.springframework.stereotype.Component;
 
-/** Opens reusable browser sessions and provides typed JSON deserialization. */
+/** Fetches SofaScore endpoints through the application-wide managed session. */
 @Component
 public class SofaScoreApiClient {
   private final SofaScoreBrowserSessionManager sessions;
@@ -17,13 +17,20 @@ public class SofaScoreApiClient {
     this.objectMapper = objectMapper;
   }
 
-  /** Opens a reusable session initialized on the default football route. */
-  public SofaScoreSession openSession() {
-    return sessions.openSession();
+  /** Returns the shared session; the caller must not close or otherwise manage its lifecycle. */
+  public SofaScoreSession getSession() {
+    return sessions.getSession();
   }
 
-  public SofaScoreSession.SofaScoreApiResponse fetchRaw(
-      SofaScoreSession session, String endpoint) {
+  /**
+   * @deprecated Use {@link #getSession()} because sessions are shared and manager-owned.
+   */
+  @Deprecated(forRemoval = false)
+  public SofaScoreSession openSession() {
+    return getSession();
+  }
+
+  public SofaScoreApiResponse fetchRaw(SofaScoreSession session, String endpoint) {
     if (session == null || !session.isActive()) {
       throw new IllegalStateException("An active SofaScore session is required");
     }
@@ -45,7 +52,8 @@ public class SofaScoreApiClient {
     try {
       return objectMapper.readValue(response.body(), responseType);
     } catch (Exception exception) {
-      throw new SofaScoreFetchException("Failed to deserialize SofaScore endpoint " + endpoint, exception);
+      throw new SofaScoreFetchException(
+          "Failed to deserialize SofaScore endpoint " + endpoint, exception);
     }
   }
 }

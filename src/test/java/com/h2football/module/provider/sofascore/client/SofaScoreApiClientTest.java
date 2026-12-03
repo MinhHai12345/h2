@@ -19,13 +19,13 @@ class SofaScoreApiClientTest {
     sessions = mock(SofaScoreBrowserSessionManager.class);
     session = mock(SofaScoreSession.class);
     client = new SofaScoreApiClient(sessions, new ObjectMapper());
-    when(sessions.openSession()).thenReturn(session);
+    when(sessions.getSession()).thenReturn(session);
     when(session.isActive()).thenReturn(true);
   }
 
   @Test
-  void openSessionDelegatesToSessionManager() {
-    assertThat(client.openSession()).isSameAs(session);
+  void getSessionDelegatesToCentralSessionManager() {
+    assertThat(client.getSession()).isSameAs(session);
   }
 
   @Test

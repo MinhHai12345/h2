@@ -5,8 +5,8 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Playwright-backed implementation of a reusable SofaScore API session. */
-final class SofaScoreSessionImpl implements SofaScoreSession {
+/** Playwright-backed implementation of the centrally managed SofaScore API session. */
+class SofaScoreSessionImpl implements SofaScoreSession {
   private static final Logger log = LoggerFactory.getLogger(SofaScoreSessionImpl.class);
   private static final String FETCH_SCRIPT =
       """
@@ -33,23 +33,28 @@ final class SofaScoreSessionImpl implements SofaScoreSession {
   private final Page page;
   private final int requestTimeoutMillis;
   private final Object browserLock;
+  private final Runnable activityCallback;
   private boolean closed;
 
-  SofaScoreSessionImpl(Page page, int requestTimeoutMillis, Object browserLock) {
+  SofaScoreSessionImpl(
+      Page page, int requestTimeoutMillis, Object browserLock, Runnable activityCallback) {
     this.page = page;
     this.requestTimeoutMillis = requestTimeoutMillis;
     this.browserLock = browserLock;
+    this.activityCallback = activityCallback;
   }
 
   @Override
   @SuppressWarnings("unchecked")
-  public synchronized SofaScoreApiResponse fetch(String endpoint) {
-    if (!isActive()) {
-      throw new IllegalStateException("SofaScore session is closed");
+  public SofaScoreApiResponse fetch(String endpoint) {
+    if (endpoint == null
+        || endpoint.isBlank()
+        || !endpoint.startsWith("/")
+        || endpoint.startsWith("//")) {
+      throw new IllegalArgumentException(
+          "endpoint must be a non-empty SofaScore-relative path");
     }
-    if (endpoint == null || endpoint.isBlank() || !endpoint.startsWith("/") || endpoint.startsWith("//")) {
-      throw new IllegalArgumentException("endpoint must be a non-empty SofaScore-relative path");
-    }
+
     try {
       synchronized (browserLock) {
         if (!isActive()) {
@@ -60,35 +65,45 @@ final class SofaScoreSessionImpl implements SofaScoreSession {
                 page.evaluate(
                     FETCH_SCRIPT,
                     Map.of("endpoint", endpoint, "timeoutMillis", requestTimeoutMillis));
+        activityCallback.run();
         return new SofaScoreApiResponse(
             ((Number) result.get("status")).intValue(), (String) result.get("body"));
       }
+    } catch (IllegalArgumentException exception) {
+      throw exception;
     } catch (Exception exception) {
-      throw new SofaScoreFetchException("Failed to fetch SofaScore endpoint " + endpoint, exception);
+      throw new SofaScoreFetchException(
+          "Failed to fetch SofaScore endpoint " + endpoint, exception);
     }
   }
 
   @Override
-  public synchronized boolean isActive() {
+  public boolean isActive() {
     synchronized (browserLock) {
-      return !closed && !page.isClosed();
+      if (closed) {
+        return false;
+      }
+      try {
+        return !page.isClosed();
+      } catch (Exception exception) {
+        return false;
+      }
     }
   }
 
-  @Override
-  public synchronized void close() {
-    if (closed) {
-      return;
-    }
-    closed = true;
-    try {
-      synchronized (browserLock) {
+  void closeFromManager() {
+    synchronized (browserLock) {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      try {
         if (!page.isClosed()) {
           page.close();
         }
+      } catch (Exception exception) {
+        log.debug("Unable to close managed SofaScore page cleanly", exception);
       }
-    } catch (Exception exception) {
-      log.debug("Unable to close SofaScore session page cleanly", exception);
     }
   }
 }

@@ -12,6 +12,7 @@ public class SofaScoreProperties {
   private String profileDirectory = "sofascore-profile";
   private int navigationTimeoutMillis = 60000;
   private int responseTimeoutMillis = 20000;
+  private long sessionIdleTimeoutMillis = 300000;
 
   public boolean isEnabled() {
     return enabled;
@@ -75,5 +76,13 @@ public class SofaScoreProperties {
 
   public void setResponseTimeoutMillis(int responseTimeoutMillis) {
     this.responseTimeoutMillis = responseTimeoutMillis;
+  }
+
+  public long getSessionIdleTimeoutMillis() {
+    return sessionIdleTimeoutMillis;
+  }
+
+  public void setSessionIdleTimeoutMillis(long sessionIdleTimeoutMillis) {
+    this.sessionIdleTimeoutMillis = sessionIdleTimeoutMillis;
   }
 }
