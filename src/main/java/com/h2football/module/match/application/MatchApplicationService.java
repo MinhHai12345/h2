@@ -40,11 +40,12 @@ public class MatchApplicationService {
       Provider provider, String externalId, Long seasonId, Long homeTeamId, Long awayTeamId,
       Instant kickoffAt, MatchStatus status, Integer homeScore, Integer awayScore,
       String roundName) {
-    return upsertFromProvider(provider, externalId, seasonId, homeTeamId, awayTeamId,
-        kickoffAt, status, null, null, null, null, null, null, null,
-        homeScore, awayScore, null, null, null, null, null, null, null, null,
+    return upsertFromProvider(
+        provider, externalId, seasonId, homeTeamId, awayTeamId, kickoffAt, status,
+        null, null, null, null, null, null,
+        homeScore, awayScore,
         null, null, null, null, null, null, null, null, null, null,
-        null, null, null, null);
+        null, null, null, null, false);
   }
 
   public boolean upsertFromProvider(
