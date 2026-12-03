@@ -54,27 +54,7 @@ public class SofaScoreMasterDataIngestionService {
           snapshot.slug(),
           snapshot.categorySlug());
 
-      discoveredSeasons += snapshot.seasons().size();
-      List<DiscoveredSeason> seasonResults = new ArrayList<>();
-      for (SofaScoreSeasonSnapshot season : snapshot.seasons()) {
-        seasonResults.add(
-            new DiscoveredSeason(
-                season.externalId(), season.seasonCode(), season.displayName(), season.current()));
-        if (season.externalId() == null || season.externalId().isBlank()) {
-          skippedSeasons++;
-        } else {
-          masterData.importSeason(
-              PROVIDER,
-              league,
-              season.externalId(),
-              season.seasonCode(),
-              season.displayName(),
-              season.current());
-          importedSeasons++;
-        }
-      }
-      discovered.add(
-          new DiscoveredLeague(snapshot.externalId(), snapshot.name(), List.copyOf(seasonResults)));
+      discovered.add(new DiscoveredLeague(snapshot.externalId(), snapshot.name(), List.of()));
     }
     return new LeagueSyncResult(
         snapshots.size(),
@@ -85,6 +65,62 @@ public class SofaScoreMasterDataIngestionService {
         importedSeasons,
         List.copyOf(discovered),
         List.of());
+  }
+
+
+  @Transactional
+  public SeasonSyncResult syncSeasons() {
+    List<SofaScoreLeagueSnapshot> leagues = provider.fetchLeagues(List.of());
+    int discoveredSeasons = 0;
+    int importedSeasons = 0;
+    int skippedSeasons = 0;
+    List<DiscoveredSeasonItem> discovered = new ArrayList<>();
+    List<String> warnings = new ArrayList<>();
+
+    for (SofaScoreLeagueSnapshot snapshot : leagues) {
+      if (snapshot == null || snapshot.externalId() == null || snapshot.externalId().isBlank()) {
+        warnings.add("Skipped seasons because the SofaScore league identifier is invalid");
+        skippedSeasons++;
+        continue;
+      }
+      var league = masterData.importLeague(
+          PROVIDER,
+          snapshot.externalId(),
+          "SOFASCORE_" + snapshot.externalId(),
+          snapshot.name(),
+          snapshot.slug(),
+          snapshot.logoUrl());
+      identities.updateProviderSlugs(
+          ResourceType.LEAGUE, PROVIDER, snapshot.externalId(),
+          snapshot.slug(), snapshot.categorySlug());
+
+      long tournamentId;
+      try {
+        tournamentId = Long.parseLong(snapshot.externalId());
+      } catch (NumberFormatException exception) {
+        warnings.add("Skipped seasons for invalid SofaScore league ID " + snapshot.externalId());
+        skippedSeasons++;
+        continue;
+      }
+      List<SofaScoreSeasonSnapshot> seasons = provider.fetchSeasons(tournamentId);
+      discoveredSeasons += seasons.size();
+      for (SofaScoreSeasonSnapshot season : seasons) {
+        if (season == null || season.externalId() == null || season.externalId().isBlank()) {
+          skippedSeasons++;
+          continue;
+        }
+        masterData.importSeason(
+            PROVIDER, league, season.externalId(), season.seasonCode(),
+            season.displayName(), season.current());
+        importedSeasons++;
+        discovered.add(new DiscoveredSeasonItem(
+            snapshot.externalId(), snapshot.name(), season.externalId(),
+            season.seasonCode(), season.displayName(), season.current()));
+      }
+    }
+    return new SeasonSyncResult(
+        leagues.size(), discoveredSeasons, importedSeasons, skippedSeasons,
+        List.copyOf(discovered), List.copyOf(warnings));
   }
 
   @Transactional
@@ -134,6 +170,14 @@ public class SofaScoreMasterDataIngestionService {
     return new TeamSyncResult(
         snapshots.size(), importedTeams, skippedTeams, List.copyOf(warnings));
   }
+
+  public record DiscoveredSeasonItem(
+      String tournamentExternalId, String leagueName, String externalId,
+      String seasonCode, String displayName, boolean current) {}
+
+  public record SeasonSyncResult(
+      int discoveredLeagues, int discoveredSeasons, int importedSeasons,
+      int skippedSeasons, List<DiscoveredSeasonItem> seasons, List<String> warnings) {}
 
   public record DiscoveredSeason(
       String externalId, String seasonCode, String displayName, boolean current) {}
