@@ -8,6 +8,7 @@ import com.h2football.module.provider.sofascore.model.SofaScoreEventSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import com.h2football.module.provider.sofascore.model.SofaScoreStatisticSnapshot;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
 
@@ -41,7 +42,7 @@ public class SofaScoreMatchProvider {
         .fetchEvents(tournamentId, seasonId, categorySlug, tournamentSlug, window, page)
         .stream()
         .map(mapper::toSnapshot)
-        .filter(java.util.Objects::nonNull)
+        .filter(Objects::nonNull)
         .toList();
   }
 
@@ -64,8 +65,8 @@ public class SofaScoreMatchProvider {
         response.events() == null
             ? List.of()
             : response.events().stream()
-                .map(mapper::toSnapshot)
-                .filter(java.util.Objects::nonNull)
+                .map(event -> mapper.toSnapshot(event, round.round()))
+                .filter(Objects::nonNull)
                 .toList();
     return new RoundEventsSnapshot(events, Boolean.TRUE.equals(response.hasNextPage()));
   }
