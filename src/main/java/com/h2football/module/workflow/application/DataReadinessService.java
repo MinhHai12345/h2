@@ -171,7 +171,8 @@ public class DataReadinessService {
     int xgMatches = count(XG_COVERAGE_SQL, seasonId, provider.name());
     int lineupMatches = count(LINEUP_COVERAGE_SQL, seasonId, provider.name());
     int incidentMatches = count(INCIDENT_COVERAGE_SQL, seasonId, provider.name());
-    int playerStatisticMatches = count(PLAYER_STAT_COVERAGE_SQL, seasonId, provider.name());\n    int dataQualityIssueCount = countQualityIssues(seasonId, provider.name());
+    int playerStatisticMatches = count(PLAYER_STAT_COVERAGE_SQL, seasonId, provider.name());
+    int dataQualityIssueCount = countQualityIssues(seasonId, provider.name());
     Timestamp timestamp =
         jdbcTemplate.queryForObject(
             FRESHNESS_SQL,
@@ -192,7 +193,8 @@ public class DataReadinessService {
     boolean stale =
         latestUpdate == null || Duration.between(latestUpdate, now).compareTo(staleAfter) > 0;
     boolean consistent = totalMatches > 0 && finishedWithoutScore == 0;
-    String status = !consistent ? "NEEDS_ATTENTION" : stale ? "STALE" : "READY";
+    boolean dataValid = dataQualityIssueCount == 0;
+    String status = !consistent || !dataValid ? "NEEDS_ATTENTION" : stale ? "STALE" : "READY";
 
     return new DataReadinessReport(
         seasonId,
@@ -200,6 +202,7 @@ public class DataReadinessService {
         totalMatches,
         finishedMatches,
         finishedWithoutScore,
+        dataQualityIssueCount,
         percentage(xgMatches, finishedMatches),
         percentage(lineupMatches, finishedMatches),
         percentage(incidentMatches, finishedMatches),
@@ -208,10 +211,26 @@ public class DataReadinessService {
         ageMinutes,
         stale,
         consistent,
+        dataValid,
         status);
   }
 
-  private int countQualityIssues(Long seasonId, String provider) {\n    Integer result =\n        jdbcTemplate.queryForObject(\n            DATA_QUALITY_ISSUES_SQL,\n            Integer.class,\n            seasonId,\n            seasonId,\n            provider,\n            seasonId,\n            provider,\n            seasonId,\n            provider);\n    return result == null ? 0 : result;\n  }\n\n  private int count(String sql, Long seasonId, String provider) {
+  private int countQualityIssues(Long seasonId, String provider) {
+    Integer result =
+        jdbcTemplate.queryForObject(
+            DATA_QUALITY_ISSUES_SQL,
+            Integer.class,
+            seasonId,
+            seasonId,
+            provider,
+            seasonId,
+            provider,
+            seasonId,
+            provider);
+    return result == null ? 0 : result;
+  }
+
+  private int count(String sql, Long seasonId, String provider) {
     Integer result = jdbcTemplate.queryForObject(sql, Integer.class, seasonId, provider);
     return result == null ? 0 : result;
   }
@@ -235,6 +254,7 @@ public class DataReadinessService {
       int totalMatches,
       int finishedMatches,
       int finishedMatchesWithoutScore,
+      int dataQualityIssueCount,
       BigDecimal expectedGoalsCoveragePercent,
       BigDecimal confirmedLineupCoveragePercent,
       BigDecimal incidentCoveragePercent,
@@ -243,5 +263,6 @@ public class DataReadinessService {
       long dataAgeMinutes,
       boolean stale,
       boolean consistent,
+      boolean dataValid,
       String status) {}
 }
