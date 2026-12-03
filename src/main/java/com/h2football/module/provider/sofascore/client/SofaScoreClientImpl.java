@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -30,6 +31,25 @@ public class SofaScoreClientImpl implements SofaScoreClient {
     this.browser = browser;
     this.properties = properties;
     this.objectMapper = objectMapper;
+  }
+
+  @Override
+  public <T> T withSession(Supplier<T> action) {
+    return browser.withSession(page -> {
+      String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
+      try {
+        page.navigate(
+            homePage,
+            new Page.NavigateOptions()
+                .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
+                .setTimeout(properties.getNavigationTimeoutMillis()));
+        return action.get();
+      } catch (SofaScoreFetchException exception) {
+        throw exception;
+      } catch (Exception exception) {
+        throw new SofaScoreFetchException("Failed to initialize SofaScore API session", exception);
+      }
+    });
   }
 
   @Override
@@ -227,15 +247,10 @@ public class SofaScoreClientImpl implements SofaScoreClient {
   private <T> T fetchEventEndpoint(
       long eventId, String apiPath, String resource, Class<T> responseType) {
     if (eventId <= 0) throw new IllegalArgumentException("resource ID must be positive");
-    String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
     return browser.withPage(
         page -> {
           try {
-            page.navigate(
-                homePage,
-                new Page.NavigateOptions()
-                    .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
-                    .setTimeout(properties.getNavigationTimeoutMillis()));
+            ensureHomePage(page);
             @SuppressWarnings("unchecked")
             Map<String, Object> result =
                 (Map<String, Object>)
@@ -264,15 +279,21 @@ public class SofaScoreClientImpl implements SofaScoreClient {
         });
   }
 
-  private <T> T fetchApiJson(
-      Page page, String apiPath, Class<T> responseType, String resource) {
+  private void ensureHomePage(Page page) {
     String homePage = properties.getWebUrl().replaceAll("/+$", "") + "/football";
-    try {
+    if (!homePage.equals(page.url())) {
       page.navigate(
           homePage,
           new Page.NavigateOptions()
               .setWaitUntil(com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
               .setTimeout(properties.getNavigationTimeoutMillis()));
+    }
+  }
+
+  private <T> T fetchApiJson(
+      Page page, String apiPath, Class<T> responseType, String resource) {
+    try {
+      ensureHomePage(page);
       @SuppressWarnings("unchecked")
       Map<String, Object> result =
           (Map<String, Object>)
