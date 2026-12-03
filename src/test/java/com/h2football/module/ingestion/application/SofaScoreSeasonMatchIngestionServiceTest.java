@@ -21,7 +21,8 @@ class SofaScoreSeasonMatchIngestionServiceTest {
   void setUp() {
     matches = mock(SofaScoreMatchIngestionService.class);
     matchDetails = mock(SofaScoreMatchDetailIngestionService.class);
-    when(matchDetails.sync(anySet())).thenReturn(SofaScoreMatchDetailIngestionService.DetailSyncResult.empty());
+    when(matchDetails.sync(anySet()))
+        .thenReturn(SofaScoreMatchDetailIngestionService.DetailSyncResult.empty());
     service = new SofaScoreSeasonMatchIngestionService(matches, matchDetails);
   }
 
@@ -31,11 +32,17 @@ class SofaScoreSeasonMatchIngestionServiceTest {
     var roundTwo = new SofaScoreDtos.TournamentRound(2, "Round 2", null, null);
     when(matches.fetchRounds(17L, 52186L, 900L)).thenReturn(List.of(roundOne, roundTwo));
     when(matches.syncByRound(17L, 52186L, 900L, roundOne, 0))
-        .thenReturn(new SofaScoreMatchIngestionService.RoundMatchSyncResult(
-            new SofaScoreMatchIngestionService.MatchSyncResult(2, 2, 0, 0, List.of(1001L, 1002L), List.of()), false));
+        .thenReturn(
+            new SofaScoreMatchIngestionService.RoundMatchSyncResult(
+                new SofaScoreMatchIngestionService.MatchSyncResult(
+                    2, 2, 0, 0, List.of(1001L, 1002L), List.of()),
+                false));
     when(matches.syncByRound(17L, 52186L, 900L, roundTwo, 0))
-        .thenReturn(new SofaScoreMatchIngestionService.RoundMatchSyncResult(
-            new SofaScoreMatchIngestionService.MatchSyncResult(2, 1, 1, 0, List.of(1002L, 1003L), List.of()), false));
+        .thenReturn(
+            new SofaScoreMatchIngestionService.RoundMatchSyncResult(
+                new SofaScoreMatchIngestionService.MatchSyncResult(
+                    2, 1, 1, 0, List.of(1002L, 1003L), List.of()),
+                false));
 
     var result = service.sync(17L, 52186L, 900L);
 
@@ -53,11 +60,17 @@ class SofaScoreSeasonMatchIngestionServiceTest {
     var round = new SofaScoreDtos.TournamentRound(1, "Round 1", null, null);
     when(matches.fetchRounds(17L, 52186L, 900L)).thenReturn(List.of(round));
     when(matches.syncByRound(17L, 52186L, 900L, round, 0))
-        .thenReturn(new SofaScoreMatchIngestionService.RoundMatchSyncResult(
-            new SofaScoreMatchIngestionService.MatchSyncResult(1, 1, 0, 0, List.of(1001L), List.of()), true));
+        .thenReturn(
+            new SofaScoreMatchIngestionService.RoundMatchSyncResult(
+                new SofaScoreMatchIngestionService.MatchSyncResult(
+                    1, 1, 0, 0, List.of(1001L), List.of()),
+                true));
     when(matches.syncByRound(17L, 52186L, 900L, round, 1))
-        .thenReturn(new SofaScoreMatchIngestionService.RoundMatchSyncResult(
-            new SofaScoreMatchIngestionService.MatchSyncResult(1, 1, 0, 0, List.of(1002L), List.of()), false));
+        .thenReturn(
+            new SofaScoreMatchIngestionService.RoundMatchSyncResult(
+                new SofaScoreMatchIngestionService.MatchSyncResult(
+                    1, 1, 0, 0, List.of(1002L), List.of()),
+                false));
 
     var result = service.sync(17L, 52186L, 900L);
 
@@ -70,7 +83,8 @@ class SofaScoreSeasonMatchIngestionServiceTest {
   void rejectsMissingRoundMetadata() {
     when(matches.fetchRounds(17L, 52186L, 900L)).thenReturn(List.of());
     org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.sync(17L, 52186L, 900L))
-        .isInstanceOf(IllegalStateException.class).hasMessageContaining("no rounds");
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("no rounds");
   }
 
   @Test
