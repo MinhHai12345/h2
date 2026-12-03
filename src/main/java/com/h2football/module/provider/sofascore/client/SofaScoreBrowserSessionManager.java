@@ -91,6 +91,13 @@ public class SofaScoreBrowserSessionManager {
     }
   }
 
+  /**
+   * Executes a Page-based provider operation on the shared Page.
+   *
+   * <p>Legacy page-capture operations may still navigate to their required SofaScore route, but
+   * they no longer create independent Pages. A failed operation invalidates the Page and retries
+   * once with a newly initialized shared session.
+   */
   public synchronized <T> T withPage(Function<Page, T> action) {
     if (!properties.isEnabled()) {
       throw new IllegalStateException("SofaScore provider is disabled");
@@ -102,19 +109,14 @@ public class SofaScoreBrowserSessionManager {
     }
 
     for (int attempt = 1; attempt <= 2; attempt++) {
-      Page page = null;
       try {
-        ensureBrowser();
-        page = context.newPage();
-        return action.apply(page);
+        return withSession(action);
       } catch (Exception exception) {
         if (attempt == 2) {
           throw new SofaScoreFetchException("SofaScore browser session failed", exception);
         }
-        log.warn("Browser session failed; rebuilding browser session before retry", exception);
-        shutdownResources();
-      } finally {
-        closePage(page);
+        log.warn("SofaScore page operation failed; rebuilding the shared Page before retry", exception);
+        closeManagedSession();
       }
     }
     throw new IllegalStateException("Unreachable browser retry state");
@@ -156,7 +158,9 @@ public class SofaScoreBrowserSessionManager {
   private synchronized void closeIdleSessionSafely() {
     try {
       if (managedSession != null && isIdleExpired()) {
-        log.info("Closing idle SofaScore session after {} ms", properties.getSessionIdleTimeoutMillis());
+        log.info(
+            "Closing idle SofaScore session after {} ms",
+            properties.getSessionIdleTimeoutMillis());
         closeManagedSession();
       }
     } catch (Exception exception) {
