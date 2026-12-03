@@ -162,7 +162,6 @@ public class ProviderSeasonPersistenceService {
                     null,
                     null,
                     null,
-                    null,
                     null));
         identities.register(ResourceType.MATCH, provider, record.externalMatchId(), match.getId());
         canonicalMatches.add(match);
