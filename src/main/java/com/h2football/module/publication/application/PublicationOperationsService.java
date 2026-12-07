@@ -1,0 +1,104 @@
+package com.h2football.module.publication.application;
+
+import com.h2football.module.publication.domain.model.Publication;
+import com.h2football.module.publication.domain.model.PublicationStatus;
+import com.h2football.module.publication.domain.repository.PublicationRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class PublicationOperationsService {
+  private static final Duration REPORTING_WINDOW = Duration.ofHours(24);
+
+  private final PublicationRepository publications;
+  private final Clock clock;
+  private final long staleSendingMinutes;
+
+  public PublicationOperationsService(
+      PublicationRepository publications,
+      Clock clock,
+      @Value("${app.publication.operations.stale-sending-minutes:15}")
+          long staleSendingMinutes) {
+    if (staleSendingMinutes < 1 || staleSendingMinutes > 1440) {
+      throw new IllegalArgumentException(
+          "staleSendingMinutes must be between 1 and 1440");
+    }
+    this.publications = publications;
+    this.clock = clock;
+    this.staleSendingMinutes = staleSendingMinutes;
+  }
+
+  public Summary summary() {
+    Instant since = Instant.now(clock).minus(REPORTING_WINDOW);
+    long published = publications.countByStatus(PublicationStatus.PUBLISHED);
+    long failed = publications.countByStatus(PublicationStatus.FAILED);
+    long terminal = published + failed;
+    double successRate = terminal == 0 ? 0.0 : roundOneDecimal(published * 100.0 / terminal);
+
+    return new Summary(
+        publications.count(),
+        publications.countByStatus(PublicationStatus.PENDING),
+        publications.countByStatus(PublicationStatus.SENDING),
+        published,
+        failed,
+        publications.countByStatus(PublicationStatus.DELIVERY_UNKNOWN),
+        publications.countByStatusAndPublishedAtAfter(PublicationStatus.PUBLISHED, since),
+        publications.countByStatusAndUpdatedAtAfter(PublicationStatus.FAILED, since),
+        successRate,
+        since);
+  }
+
+  public Page<Publication> findAll(PublicationStatus status, Pageable pageable) {
+    if (pageable == null) {
+      throw new IllegalArgumentException("Pageable is required");
+    }
+    return status == null
+        ? publications.findAllByOrderByUpdatedAtDesc(pageable)
+        : publications.findAllByStatusOrderByUpdatedAtDesc(status, pageable);
+  }
+
+  public AttentionQueue attentionQueue() {
+    Instant now = Instant.now(clock);
+    Instant staleBefore = now.minus(Duration.ofMinutes(staleSendingMinutes));
+    List<Publication> staleSending =
+        publications.findAllByStatusAndUpdatedAtBeforeOrderByUpdatedAtAsc(
+            PublicationStatus.SENDING, staleBefore);
+    List<Publication> deliveryUnknown =
+        publications.findAllByStatusOrderByUpdatedAtAsc(PublicationStatus.DELIVERY_UNKNOWN);
+    return new AttentionQueue(staleSendingMinutes, staleSending, deliveryUnknown);
+  }
+
+  private double roundOneDecimal(double value) {
+    return Math.round(value * 10.0) / 10.0;
+  }
+
+  public record Summary(
+      long total,
+      long pending,
+      long sending,
+      long published,
+      long failed,
+      long deliveryUnknown,
+      long publishedInLast24Hours,
+      long failedInLast24Hours,
+      double terminalSuccessRatePercent,
+      Instant reportingWindowStart) {}
+
+  public record AttentionQueue(
+      long staleSendingThresholdMinutes,
+      List<Publication> staleSending,
+      List<Publication> deliveryUnknown) {
+    public AttentionQueue {
+      staleSending = List.copyOf(staleSending);
+      deliveryUnknown = List.copyOf(deliveryUnknown);
+    }
+  }
+}
