@@ -31,14 +31,15 @@ import org.springframework.transaction.annotation.Transactional;
 public class MatchAnalyticsApplicationService {
   private static final int FORM_PERIOD = 5;
   private static final int XG_HISTORY_LIMIT = 10;
+  private static final String EXPECTED_GOALS_KEY = "expectedGoals";
+  private static final String ALL_PERIOD = "ALL";
+  private static final String MODEL_VERSION = "poisson-ema-player-impact-readiness-v3";
+
   @Value("${app.analytics.readiness.minimum-history-matches:2}")
   private int minimumTeamHistoryMatches = 2;
 
   @Value("${app.analytics.readiness.minimum-xg-observations:2}")
   private int minimumXgObservations = 2;
-  private static final String EXPECTED_GOALS_KEY = "expectedGoals";
-  private static final String ALL_PERIOD = "ALL";
-  private static final String MODEL_VERSION = "poisson-ema-player-impact-readiness-v3";
 
   private final MatchRepository matches;
   private final MatchStatisticRepository matchStatistics;
