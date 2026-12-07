@@ -56,7 +56,7 @@ public class ModelDegradationMonitoringService {
     if (evaluated.size() < windowSize * 2) {
       return new ModelMonitoringReport(seasonId, provider, champion.getModelVersion(),
           MonitoringStatus.INSUFFICIENT_DATA, windowSize, thresholdPercent,
-          evaluated.size(), null, null, null, null, null,
+          evaluated.size(), null, null, null, null, null, null,
           "At least two complete windows of evaluated matches are required");
     }
 
