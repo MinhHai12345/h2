@@ -100,8 +100,8 @@ class SeasonDataQualityExecutionApplicationServiceTest {
     when(remediation.remediate(13L, Provider.SOFASCORE, 100, true)).thenReturn(result(0));
     var results = service.executeScheduledBatch(List.of(12L, 13L), 100, true);
     assertThat(results).extracting("status").containsExactly("FAILED", "COMPLETED");
-    verify(snapshots).capture(12L, 12L, Provider.SOFASCORE);
-    verify(snapshots).capture(13L, 13L, Provider.SOFASCORE);
+    verify(snapshots).capture(1L, 12L, Provider.SOFASCORE);
+    verify(snapshots).capture(1L, 13L, Provider.SOFASCORE);
   }
 
   private SeasonAnalyticsDataQualityRemediationApplicationService.RemediationResult result(

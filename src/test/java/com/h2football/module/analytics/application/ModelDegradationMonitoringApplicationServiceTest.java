@@ -54,10 +54,11 @@ class ModelDegradationMonitoringApplicationServiceTest {
 
     var report = service.monitor(5L, Provider.SOFASCORE, 2, new BigDecimal("25"));
 
-    assertThat(report.status()).isEqualTo(
-        ModelDegradationMonitoringApplicationService.MonitoringStatus.DEGRADATION_DETECTED);
     assertThat(report.brierScore().baselineAverage()).isEqualByComparingTo("0.10000000");
     assertThat(report.brierScore().recentAverage()).isEqualByComparingTo("0.20000000");
+    assertThat(report.brierScore().degraded()).isTrue();
+    assertThat(report.status()).isEqualTo(
+        ModelDegradationMonitoringApplicationService.MonitoringStatus.DEGRADATION_DETECTED);
     assertThat(report.brierScore().increasePercent()).isEqualByComparingTo("100.00000000");
   }
 
@@ -105,13 +106,15 @@ class ModelDegradationMonitoringApplicationServiceTest {
     for (int index = 0; index < all.size(); index++) {
       Match match = mock(Match.class);
       when(match.getId()).thenReturn((long) index + 1);
-      when(match.getKickoffAt()).thenReturn(Instant.parse("2026-01-01T00:00:00Z").plusSeconds(index * 86400L));
-      MatchPredictionSnapshot snapshot = new MatchPredictionSnapshot(
-          match, Provider.SOFASCORE, "model-v3",
-          Instant.parse("2025-12-31T12:00:00Z").plusSeconds(index),
-          new BigDecimal("0.70"), new BigDecimal("0.20"), new BigDecimal("0.10"));
-      snapshot.evaluate(1, 0, new BigDecimal(all.get(index)), new BigDecimal("0.5"),
-          Instant.parse("2026-01-02T00:00:00Z"));
+      when(match.getKickoffAt()).thenReturn(
+          Instant.parse("2026-01-01T00:00:00Z").plusSeconds(index * 86400L));
+      MatchPredictionSnapshot snapshot = mock(MatchPredictionSnapshot.class);
+      when(snapshot.getMatch()).thenReturn(match);
+      when(snapshot.getModelVersion()).thenReturn("model-v3");
+      when(snapshot.getComputedAt()).thenReturn(
+          Instant.parse("2025-12-31T12:00:00Z").plusSeconds(index));
+      when(snapshot.isEvaluated()).thenReturn(true);
+      when(snapshot.getBrierScore()).thenReturn(new BigDecimal(all.get(index)));
       result.add(snapshot);
     }
     return result;
