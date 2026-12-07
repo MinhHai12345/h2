@@ -36,6 +36,14 @@ public class ModelEvaluationController {
     return evaluation.findSeasonEvaluation(seasonId, provider);
   }
 
+  @GetMapping("/comparison")
+  public ModelEvaluationApplicationService.ModelComparisonReport compare(
+      @PathVariable Long seasonId,
+      @RequestParam(defaultValue = "SOFASCORE") Provider provider,
+      @RequestParam(defaultValue = "30") int minimumSampleSize) {
+    return evaluation.compareSeasonModels(seasonId, provider, minimumSampleSize);
+  }
+
   @PostMapping("/rebuild")
   public ResponseEntity<?> rebuild(
       @PathVariable Long seasonId,
