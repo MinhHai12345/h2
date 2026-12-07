@@ -50,7 +50,10 @@ public class ModelRegistryApplicationService {
     if (modelVersion == null || modelVersion.isBlank()) {
       throw new IllegalArgumentException("modelVersion is required");
     }
-    ModelRegistryEntry challenger = registry.findByProviderAndModelVersion(provider, modelVersion.trim())
+    List<ModelRegistryEntry> lockedEntries = registry.findAllByProviderForUpdate(provider);
+    ModelRegistryEntry challenger = lockedEntries.stream()
+        .filter(entry -> entry.getModelVersion().equals(modelVersion.trim()))
+        .findFirst()
         .orElseThrow(() -> new IllegalArgumentException("Registered model version was not found"));
     if (challenger.getStatus() != ModelRegistryStatus.CHALLENGER) {
       throw new IllegalStateException("Only a challenger can be promoted");
@@ -73,7 +76,9 @@ public class ModelRegistryApplicationService {
     }
 
     Instant now = Instant.now(clock);
-    registry.findByProviderAndStatusForUpdate(provider, ModelRegistryStatus.CHAMPION)
+    lockedEntries.stream()
+        .filter(entry -> entry.getStatus() == ModelRegistryStatus.CHAMPION)
+        .findFirst()
         .ifPresent(current -> current.retire(now));
     challenger.promote(now);
     registry.save(challenger);

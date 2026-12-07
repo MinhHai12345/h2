@@ -19,7 +19,6 @@ public interface ModelRegistryEntryRepository extends JpaRepository<ModelRegistr
   Optional<ModelRegistryEntry> findFirstByProviderAndStatus(Provider provider, ModelRegistryStatus status);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  @Query("select entry from ModelRegistryEntry entry where entry.provider = :provider and entry.status = :status")
-  Optional<ModelRegistryEntry> findByProviderAndStatusForUpdate(
-      @Param("provider") Provider provider, @Param("status") ModelRegistryStatus status);
+  @Query("select entry from ModelRegistryEntry entry where entry.provider = :provider order by entry.id")
+  List<ModelRegistryEntry> findAllByProviderForUpdate(@Param("provider") Provider provider);
 }
