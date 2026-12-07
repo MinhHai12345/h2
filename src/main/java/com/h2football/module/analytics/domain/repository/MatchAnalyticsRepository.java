@@ -18,10 +18,6 @@ public interface MatchAnalyticsRepository extends JpaRepository<MatchAnalytics, 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query(
       "select a from MatchAnalytics a where a.match.id = :matchId and a.provider = :provider")
-  @EntityGraph(
-      attributePaths = {
-        "match", "match.season", "match.season.league", "match.homeTeam", "match.awayTeam"
-      })
   Optional<MatchAnalytics> findByMatchIdAndProviderForUpdate(
       @Param("matchId") Long matchId, @Param("provider") Provider provider);
 
