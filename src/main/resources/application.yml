@@ -6,9 +6,9 @@ spring:
   config:
     import: optional:file:.env[.properties]
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:h2}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
-    username: ${DB_USERNAME:root}
-    password: ${DB_PASSWORD:1234}
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:h2_football}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
+    username: ${DB_USERNAME:h2football}
+    password: ${DB_PASSWORD:change-me}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:15}
@@ -75,7 +75,7 @@ app:
       stale-after-hours: ${WORKFLOW_DATA_STALE_AFTER_HOURS:72}
   ingestion:
     operations:
-      api-key: ${INGESTION_ADMIN_API_KEY:hv}
+      api-key: ${INGESTION_ADMIN_API_KEY:}
     sofascore:
       job:
         enabled: ${SOFASCORE_INGESTION_JOB_ENABLED:false}
@@ -93,10 +93,10 @@ app:
           tournament-ids: []
   providers:
     sofascore:
-      enabled: ${SOFASCORE_ENABLED:true}
+      enabled: ${SOFASCORE_ENABLED:false}
       web-url: ${SOFASCORE_WEB_URL:https://www.sofascore.com}
       region: ${SOFASCORE_REGION:VN}
-      headless: ${SOFASCORE_HEADLESS:false}
+      headless: ${SOFASCORE_HEADLESS:true}
       browser-channel: ${SOFASCORE_BROWSER_CHANNEL:chrome}
       profile-directory: ${SOFASCORE_PROFILE_DIRECTORY:sofascore-profile}
       navigation-timeout-millis: ${SOFASCORE_NAVIGATION_TIMEOUT_MILLIS:60000}
