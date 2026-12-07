@@ -105,7 +105,26 @@ class MatchAnalyticsApplicationServiceTest {
         .isBetween(BigDecimal.ZERO, new BigDecimal("100"));
     assertThat(result.getHomeHistoryMatches()).isEqualTo(2);
     assertThat(result.getAwayHistoryMatches()).isEqualTo(2);
-    assertThat(result.getModelVersion()).isEqualTo("poisson-ema-player-impact-v2");
+    assertThat(result.getModelVersion()).isEqualTo("poisson-ema-player-impact-readiness-v3");
+  }
+
+  @Test
+  void blocksAnalyticsWhenEitherTeamHasFewerThanTwoHistoricalSamples() {
+    when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L))
+        .thenReturn(List.of(firstHistory, target));
+    when(matchStatistics
+            .findAllByMatchIdInAndProviderOrderByMatchIdAscPeriodAscGroupNameAscStatisticKeyAsc(
+                List.of(1L), Provider.SOFASCORE))
+        .thenReturn(List.of(statistic(firstHistory, "1.6", "0.7")));
+
+    MatchAnalytics result = service.rebuild(100L, Provider.SOFASCORE);
+
+    assertThat(result.getStatus()).isEqualTo(MatchAnalyticsStatus.INSUFFICIENT_DATA);
+    assertThat(result.getHomeExpectedGoals()).isNull();
+    assertThat(result.getHomeWinProbability()).isNull();
+    assertThat(result.getInsufficientDataReason()).contains("Insufficient historical data");
+    assertThat(result.getInsufficientDataReason()).contains("matches 1/2");
+    assertThat(result.getModelVersion()).isEqualTo("poisson-ema-player-impact-readiness-v3");
   }
 
   @Test
@@ -121,7 +140,7 @@ class MatchAnalyticsApplicationServiceTest {
     MatchAnalytics result = service.rebuild(100L, Provider.SOFASCORE);
 
     assertThat(result.getStatus()).isEqualTo(MatchAnalyticsStatus.READY);
-    assertThat(result.getModelVersion()).isEqualTo("poisson-ema-player-impact-v2");
+    assertThat(result.getModelVersion()).isEqualTo("poisson-ema-player-impact-readiness-v3");
   }
 
   @Test
