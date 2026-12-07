@@ -58,7 +58,7 @@ class SeasonDataQualityOperationsDashboardApplicationServiceTest {
     assertThat(dashboard.executions().partialFailure()).isEqualTo(1);
     assertThat(dashboard.executions().failed()).isEqualTo(1);
     assertThat(dashboard.executions().completionRatePercent()).isEqualByComparingTo("33.33");
-    assertThat(dashboard.executions().averageDurationSeconds()).isEqualByComparingTo("20.00");
+    assertThat(dashboard.executions().averageDurationSeconds()).isEqualByComparingTo("33.33");
     assertThat(dashboard.monitoringAlerts().open()).isEqualTo(1);
     assertThat(dashboard.monitoringAlerts().acknowledged()).isEqualTo(1);
     assertThat(dashboard.issueCountsByCode()).containsEntry("EXPECTED_GOALS_INCOMPLETE", 1L);

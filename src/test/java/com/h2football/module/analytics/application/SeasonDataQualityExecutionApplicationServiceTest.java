@@ -98,11 +98,6 @@ class SeasonDataQualityExecutionApplicationServiceTest {
     when(remediation.remediate(12L, Provider.SOFASCORE, 100, true))
         .thenThrow(new IllegalStateException("temporary error"));
     when(remediation.remediate(13L, Provider.SOFASCORE, 100, true)).thenReturn(result(0));
-    when(repository.saveAndFlush(any())).thenAnswer(invocation -> {
-      SeasonDataQualityExecution row = invocation.getArgument(0);
-      ReflectionTestUtils.setField(row, "id", row.getSeasonId());
-      return row;
-    });
     var results = service.executeScheduledBatch(List.of(12L, 13L), 100, true);
     assertThat(results).extracting("status").containsExactly("FAILED", "COMPLETED");
     verify(snapshots).capture(12L, 12L, Provider.SOFASCORE);
