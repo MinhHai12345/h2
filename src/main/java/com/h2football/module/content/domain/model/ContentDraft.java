@@ -68,7 +68,7 @@ public class ContentDraft extends AuditableEntity {
   @Column(nullable = false)
   private int revision;
 
-  @Column(name = "analytics_computed_at", nullable = false)
+  @Column(name = "analytics_computed_at")
   private Instant analyticsComputedAt;
 
   @Column(name = "reviewed_by", length = 120)

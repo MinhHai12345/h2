@@ -3,16 +3,11 @@
 ALTER TABLE content_drafts
     ADD COLUMN revision INT NOT NULL DEFAULT 1 AFTER template_version;
 
+-- Existing drafts predate snapshot timestamp tracking. Keep this NULL so the next
+-- generation creates a new revision instead of incorrectly treating the mutable
+-- current analytics row as the original source snapshot.
 ALTER TABLE content_drafts
     ADD COLUMN analytics_computed_at DATETIME(6) NULL AFTER revision;
-
-UPDATE content_drafts draft
-JOIN match_analytics analytics ON analytics.id = draft.analytics_id
-SET draft.analytics_computed_at = analytics.computed_at
-WHERE draft.analytics_computed_at IS NULL;
-
-ALTER TABLE content_drafts
-    MODIFY COLUMN analytics_computed_at DATETIME(6) NOT NULL;
 
 ALTER TABLE content_drafts
     DROP INDEX uk_content_draft_generation;

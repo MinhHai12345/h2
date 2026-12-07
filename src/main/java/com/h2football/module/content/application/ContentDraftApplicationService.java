@@ -51,7 +51,7 @@ public class ContentDraftApplicationService {
             matchId, provider, snapshot.getModelVersion(), TEMPLATE_VERSION);
     if (existing.isPresent()) {
       ContentDraft latest = existing.get();
-      if (latest.getAnalyticsComputedAt().equals(snapshot.getComputedAt())) {
+      if (snapshot.getComputedAt().equals(latest.getAnalyticsComputedAt())) {
         return latest;
       }
       return createDraft(snapshot, latest.getRevision() + 1);

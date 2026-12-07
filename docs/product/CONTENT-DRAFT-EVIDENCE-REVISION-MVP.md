@@ -32,4 +32,4 @@ The project currently has `spring.jpa.hibernate.ddl-auto=update` and Flyway disa
 
 `src/main/resources/db/manual/V20261207_01__content_draft_revisions.sql`
 
-The migration backfills the immutable calculation timestamp from the current analytics row, preserves all existing drafts as revision 1, then replaces the old unique key with a revision-aware unique key. Take a database backup first and apply the script once.
+Existing drafts are retained as revision 1 with a NULL snapshot timestamp because their original calculation time cannot be reconstructed safely from the mutable analytics row. The next generation creates revision 2 instead of assuming that legacy content matches the current calculation. New revisions persist their exact calculation timestamp. The migration then replaces the old unique key with a revision-aware unique key. Take a database backup first and apply the script once.
