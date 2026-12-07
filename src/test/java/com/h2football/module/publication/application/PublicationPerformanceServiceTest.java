@@ -89,7 +89,7 @@ class PublicationPerformanceServiceTest {
     assertThat(report.versions()).hasSize(1);
     assertThat(report.versions().get(0).publicationCount()).isEqualTo(2);
     assertThat(report.versions().get(0).views()).isEqualTo(1500);
-    assertThat(report.versions().getFirst().interactionRatePercent()).isEqualTo(6.0);
+    assertThat(report.versions().get(0).interactionRatePercent()).isEqualTo(6.0);
   }
 
   private Publication publishedPublication(Long publicationId) {
