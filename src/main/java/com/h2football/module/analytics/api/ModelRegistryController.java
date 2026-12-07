@@ -1,6 +1,7 @@
 package com.h2football.module.analytics.api;
 
 import com.h2football.module.analytics.application.ModelRegistryApplicationService;
+import com.h2football.module.analytics.domain.model.ModelActivationHistory;
 import com.h2football.module.analytics.domain.model.ModelRegistryEntry;
 import com.h2football.module.identity.domain.model.Provider;
 import java.nio.charset.StandardCharsets;
@@ -35,6 +36,11 @@ public class ModelRegistryController {
     return registry.findByProvider(provider);
   }
 
+  @GetMapping("/{provider}/activation-history")
+  public List<ModelActivationHistory> activationHistory(@PathVariable Provider provider) {
+    return registry.findActivationHistory(provider);
+  }
+
   @PostMapping("/{provider}/challengers")
   public ResponseEntity<?> register(
       @PathVariable Provider provider,
@@ -52,10 +58,24 @@ public class ModelRegistryController {
       @PathVariable String modelVersion,
       @RequestParam Long seasonId,
       @RequestParam(defaultValue = "30") int minimumSampleSize,
+      @RequestParam(defaultValue = "operator-unspecified") String actor,
+      @RequestParam(defaultValue = "Promotion passed the configured model comparison criteria") String reason,
       @RequestHeader(name = "X-Ingestion-Admin-Key", required = false) String apiKey) {
     ResponseEntity<Void> authorization = authorize(apiKey);
     if (authorization != null) return ResponseEntity.status(authorization.getStatusCode()).build();
-    return ResponseEntity.ok(registry.promote(provider, modelVersion, seasonId, minimumSampleSize));
+    return ResponseEntity.ok(registry.promote(
+        provider, modelVersion, seasonId, minimumSampleSize, actor, reason));
+  }
+
+  @PostMapping("/{provider}/rollback")
+  public ResponseEntity<?> rollback(
+      @PathVariable Provider provider,
+      @RequestBody RollbackRequest request,
+      @RequestHeader(name = "X-Ingestion-Admin-Key", required = false) String apiKey) {
+    ResponseEntity<Void> authorization = authorize(apiKey);
+    if (authorization != null) return ResponseEntity.status(authorization.getStatusCode()).build();
+    return ResponseEntity.ok(registry.rollback(provider, request.targetModelVersion(),
+        request.expectedCurrentModelVersion(), request.actor(), request.reason()));
   }
 
   private ResponseEntity<Void> authorize(String suppliedApiKey) {
@@ -71,4 +91,6 @@ public class ModelRegistryController {
   }
 
   public record RegisterChallengerRequest(String modelVersion, String description) {}
+  public record RollbackRequest(
+      String targetModelVersion, String expectedCurrentModelVersion, String actor, String reason) {}
 }
