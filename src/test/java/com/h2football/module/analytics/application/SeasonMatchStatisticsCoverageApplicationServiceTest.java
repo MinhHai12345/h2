@@ -56,7 +56,7 @@ class SeasonMatchStatisticsCoverageApplicationServiceTest {
     assertThat(result.matchesWithAnyStatistics()).isEqualTo(2);
     assertThat(result.matchesWithoutStatistics()).isEqualTo(1);
     assertThat(result.matchesWithExpectedGoalsForBothTeams()).isEqualTo(1);
-    assertThat(result.missingHomeExpectedGoals()).isZero();
+    assertThat(result.missingHomeExpectedGoals()).isEqualTo(1);
     assertThat(result.missingAwayExpectedGoals()).isEqualTo(2);
     assertThat(result.matchesMissingExpectedGoals()).isEqualTo(2);
     assertThat(result.statisticsCoveragePercentage()).isEqualByComparingTo("66.67");
