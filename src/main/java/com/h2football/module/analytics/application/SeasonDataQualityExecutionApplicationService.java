@@ -11,24 +11,31 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class SeasonDataQualityExecutionApplicationService {
+  private static final Logger log =
+      LoggerFactory.getLogger(SeasonDataQualityExecutionApplicationService.class);
   private static final int MAX_RETRIES = 3;
 
   private final SeasonDataQualityExecutionRepository executions;
   private final SeasonAnalyticsDataQualityRemediationApplicationService remediation;
+  private final SeasonDataQualitySnapshotApplicationService snapshots;
   private final ObjectMapper objectMapper;
   private final Clock clock;
 
   public SeasonDataQualityExecutionApplicationService(
       SeasonDataQualityExecutionRepository executions,
       SeasonAnalyticsDataQualityRemediationApplicationService remediation,
+      SeasonDataQualitySnapshotApplicationService snapshots,
       ObjectMapper objectMapper,
       Clock clock) {
     this.executions = executions;
     this.remediation = remediation;
+    this.snapshots = snapshots;
     this.objectMapper = objectMapper;
     this.clock = clock;
   }
@@ -61,12 +68,8 @@ public class SeasonDataQualityExecutionApplicationService {
       throw new IllegalStateException("Maximum retry count reached for execution " + rootExecutionId);
     }
     return executeSeason(
-        previous.getExecutionGroupId(),
-        previous.getSeasonId(),
-        previous.getBatchLimit(),
-        previous.isDryRun(),
-        Math.toIntExact(retries + 2),
-        rootExecutionId);
+        previous.getExecutionGroupId(), previous.getSeasonId(), previous.getBatchLimit(),
+        previous.isDryRun(), Math.toIntExact(retries + 2), rootExecutionId);
   }
 
   public List<ExecutionResponse> findRecent(Long seasonId) {
@@ -95,20 +98,22 @@ public class SeasonDataQualityExecutionApplicationService {
               ? SeasonDataQualityExecutionStatus.PARTIAL_FAILURE
               : SeasonDataQualityExecutionStatus.COMPLETED;
       execution.complete(
-          status,
-          result.statisticsCandidatesSelected(),
-          result.statisticsMatchesSynchronized(),
-          result.statisticsFailedMatches(),
-          result.analyticsCandidatesFound(),
-          result.analyticsReady(),
-          result.analyticsInsufficientData(),
-          result.analyticsFailed(),
-          serialize(result),
+          status, result.statisticsCandidatesSelected(), result.statisticsMatchesSynchronized(),
+          result.statisticsFailedMatches(), result.analyticsCandidatesFound(), result.analyticsReady(),
+          result.analyticsInsufficientData(), result.analyticsFailed(), serialize(result),
           Instant.now(clock));
     } catch (RuntimeException exception) {
       execution.fail(safeMessage(exception), Instant.now(clock));
     }
-    return ExecutionResponse.from(executions.save(execution));
+    SeasonDataQualityExecution saved = executions.save(execution);
+    try {
+      snapshots.capture(saved.getId(), seasonId, Provider.SOFASCORE);
+    } catch (RuntimeException exception) {
+      log.error(
+          "Unable to capture season data-quality snapshot: executionId={}, seasonId={}",
+          saved.getId(), seasonId, exception);
+    }
+    return ExecutionResponse.from(saved);
   }
 
   private String serialize(RemediationResult result) {
@@ -126,26 +131,11 @@ public class SeasonDataQualityExecutionApplicationService {
   }
 
   public record ExecutionResponse(
-      Long id,
-      String executionGroupId,
-      Long seasonId,
-      String provider,
-      String status,
-      boolean dryRun,
-      int batchLimit,
-      int attemptNumber,
-      Long retryOfExecutionId,
-      Instant startedAt,
-      Instant completedAt,
-      int statisticsCandidates,
-      int statisticsSynchronized,
-      int statisticsFailed,
-      int analyticsCandidates,
-      int analyticsReady,
-      int analyticsInsufficient,
-      int analyticsFailed,
-      String resultPayload,
-      String lastError) {
+      Long id, String executionGroupId, Long seasonId, String provider, String status,
+      boolean dryRun, int batchLimit, int attemptNumber, Long retryOfExecutionId,
+      Instant startedAt, Instant completedAt, int statisticsCandidates, int statisticsSynchronized,
+      int statisticsFailed, int analyticsCandidates, int analyticsReady,
+      int analyticsInsufficient, int analyticsFailed, String resultPayload, String lastError) {
     static ExecutionResponse from(SeasonDataQualityExecution row) {
       return new ExecutionResponse(
           row.getId(), row.getExecutionGroupId(), row.getSeasonId(), row.getProvider().name(),

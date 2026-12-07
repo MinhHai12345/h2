@@ -26,7 +26,7 @@ public record SofaScoreEndpointSpec(String matcher, boolean required, Pattern pa
   public boolean matches(String responseUrl) {
     String path = responsePath(responseUrl);
     return path != null
-        && (dynamic() ? pattern.matcher(path).matches() : path.endsWith(normalize(matcher)));
+        && (dynamic() ? pattern.matcher(path).matches() : path.toLowerCase(Locale.ROOT).endsWith(normalize(matcher)));
   }
 
   public Long captureLong(String responseUrl, int group) {
