@@ -27,7 +27,7 @@ public class PublicationApplicationService {
       ContentDraftReadinessService readiness,
       PublicationStateService state,
       TelegramPublisher telegram,
-      @Value("\${app.social.telegram.channel-id:}") String channelId) {
+      @Value("$" + "{app.social.telegram.channel-id:}") String channelId) {
     this.drafts = drafts;
     this.readiness = readiness;
     this.state = state;
