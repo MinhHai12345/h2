@@ -227,6 +227,127 @@ public class ModelEvaluationApplicationService {
     return draw.compareTo(away) >= 0 ? "DRAW" : "AWAY";
   }
 
+  @Transactional(readOnly = true)
+  public ModelComparisonReport compareSeasonModels(Long seasonId, Provider provider, int minimumSampleSize) {
+    validate(seasonId, provider);
+    if (minimumSampleSize < 1 || minimumSampleSize > 10000) {
+      throw new IllegalArgumentException("minimumSampleSize must be between 1 and 10000");
+    }
+
+    Map<String, Map<Long, MatchPredictionSnapshot>> latestByModel = new java.util.TreeMap<>();
+    for (MatchPredictionSnapshot snapshot : loadSnapshots(seasonId, provider)) {
+      if (!snapshot.isEvaluated() || snapshot.getMatch().getId() == null) {
+        continue;
+      }
+      latestByModel.computeIfAbsent(snapshot.getModelVersion(), ignored -> new HashMap<>())
+          .merge(snapshot.getMatch().getId(), snapshot,
+              (current, candidate) -> candidate.getComputedAt().isAfter(current.getComputedAt())
+                  ? candidate : current);
+    }
+
+    if (latestByModel.size() < 2) {
+      return new ModelComparisonReport(seasonId, provider, minimumSampleSize, 0,
+          false, "At least two evaluated model versions are required", List.of());
+    }
+
+    java.util.Set<Long> commonMatchIds = new java.util.HashSet<>();
+    boolean firstModel = true;
+    for (Map<Long, MatchPredictionSnapshot> modelSnapshots : latestByModel.values()) {
+      if (firstModel) {
+        commonMatchIds.addAll(modelSnapshots.keySet());
+        firstModel = false;
+      } else {
+        commonMatchIds.retainAll(modelSnapshots.keySet());
+      }
+    }
+
+    List<ModelComparison> comparisons = new ArrayList<>();
+    for (Map.Entry<String, Map<Long, MatchPredictionSnapshot>> entry : latestByModel.entrySet()) {
+      List<MatchPredictionSnapshot> common = commonMatchIds.stream()
+          .map(entry.getValue()::get)
+          .filter(java.util.Objects::nonNull)
+          .toList();
+      List<MatchPredictionSnapshot> goalSnapshots = common.stream()
+          .filter(item -> item.getHomeGoalAbsoluteError() != null
+              && item.getAwayGoalAbsoluteError() != null
+              && item.getHomeGoalLogLoss() != null
+              && item.getAwayGoalLogLoss() != null)
+          .toList();
+      comparisons.add(new ModelComparison(
+          entry.getKey(),
+          common.size(),
+          average(common.stream().map(MatchPredictionSnapshot::getBrierScore).toList()),
+          average(common.stream().map(MatchPredictionSnapshot::getLogLoss).toList()),
+          goalSnapshots.size(),
+          averageGoalError(goalSnapshots),
+          averagePoissonGoalLogLoss(goalSnapshots),
+          common.size() >= minimumSampleSize,
+          null, null, null, null));
+    }
+
+    comparisons = applyRanks(comparisons, minimumSampleSize);
+    String reason = commonMatchIds.size() < minimumSampleSize
+        ? "Common evaluated match sample is below the configured minimum"
+        : null;
+    return new ModelComparisonReport(seasonId, provider, minimumSampleSize,
+        commonMatchIds.size(), reason == null, reason, List.copyOf(comparisons));
+  }
+
+  private List<ModelComparison> applyRanks(List<ModelComparison> source, int minimumSampleSize) {
+    List<ModelComparison> result = new ArrayList<>();
+    for (ModelComparison item : source) {
+      boolean outcomeEligible = item.commonSampleSize() >= minimumSampleSize;
+      boolean goalEligible = item.goalMetricSampleSize() >= minimumSampleSize;
+      result.add(new ModelComparison(
+          item.modelVersion(), item.commonSampleSize(), item.averageBrierScore(),
+          item.averageLogLoss(), item.goalMetricSampleSize(), item.meanAbsoluteGoalError(),
+          item.averagePoissonGoalLogLoss(), outcomeEligible,
+          outcomeEligible ? rank(source, item, ModelMetric.BRIER) : null,
+          outcomeEligible ? rank(source, item, ModelMetric.LOG_LOSS) : null,
+          goalEligible ? rank(source, item, ModelMetric.GOAL_MAE) : null,
+          goalEligible ? rank(source, item, ModelMetric.POISSON_LOG_LOSS) : null));
+    }
+    return List.copyOf(result);
+  }
+
+  private Integer rank(List<ModelComparison> models, ModelComparison selected, ModelMetric metric) {
+    BigDecimal selectedValue = metric.value(selected);
+    if (selectedValue == null) return null;
+    long better = models.stream()
+        .map(metric::value)
+        .filter(java.util.Objects::nonNull)
+        .filter(value -> value.compareTo(selectedValue) < 0)
+        .count();
+    return Math.toIntExact(better + 1);
+  }
+
+  private enum ModelMetric {
+    BRIER(ModelComparison::averageBrierScore),
+    LOG_LOSS(ModelComparison::averageLogLoss),
+    GOAL_MAE(ModelComparison::meanAbsoluteGoalError),
+    POISSON_LOG_LOSS(ModelComparison::averagePoissonGoalLogLoss);
+
+    private final java.util.function.Function<ModelComparison, BigDecimal> extractor;
+
+    ModelMetric(java.util.function.Function<ModelComparison, BigDecimal> extractor) {
+      this.extractor = extractor;
+    }
+
+    private BigDecimal value(ModelComparison comparison) {
+      return extractor.apply(comparison);
+    }
+  }
+
+  public record ModelComparisonReport(
+      Long seasonId, Provider provider, int minimumSampleSize, int commonMatchSampleSize,
+      boolean selectionEligible, String reason, List<ModelComparison> models) {}
+
+  public record ModelComparison(
+      String modelVersion, int commonSampleSize, BigDecimal averageBrierScore,
+      BigDecimal averageLogLoss, int goalMetricSampleSize, BigDecimal meanAbsoluteGoalError,
+      BigDecimal averagePoissonGoalLogLoss, boolean meetsMinimumSampleSize,
+      Integer brierRank, Integer logLossRank, Integer goalMaeRank, Integer poissonLogLossRank) {}
+
   private BigDecimal average(List<BigDecimal> values) {
     return values.isEmpty()
         ? null

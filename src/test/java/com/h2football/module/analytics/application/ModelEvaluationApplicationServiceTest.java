@@ -94,6 +94,99 @@ class ModelEvaluationApplicationServiceTest {
     assertThat(snapshot.getEvaluatedAt()).isEqualTo(Instant.parse("2026-01-06T00:00:00Z"));
   }
 
+  @Test
+  void comparesModelsOnlyOnTheSameEvaluatedMatchesAndRanksMetricsSeparately() {
+    MatchPredictionSnapshot versionOne = evaluatedSnapshot("model-v1", "0.70", "0.20", "0.10",
+        "1.50", "0.80", 2, 1);
+    MatchPredictionSnapshot versionTwo = evaluatedSnapshot("model-v2", "0.60", "0.25", "0.15",
+        "2.00", "1.00", 2, 1);
+    MatchPredictionSnapshot extraVersionTwo = evaluatedSnapshot("model-v2", "0.60", "0.25", "0.15",
+        "2.00", "1.00", 1, 0);
+    Match secondMatch = mock(Match.class);
+    when(secondMatch.getId()).thenReturn(11L);
+    when(secondMatch.getKickoffAt()).thenReturn(Instant.parse("2026-01-06T12:00:00Z"));
+    when(secondMatch.getStatus()).thenReturn(MatchStatus.FINISHED);
+    when(secondMatch.getHomeScore()).thenReturn(1);
+    when(secondMatch.getAwayScore()).thenReturn(0);
+    MatchPredictionSnapshot modelTwoOnly = new MatchPredictionSnapshot(
+        secondMatch, Provider.SOFASCORE, "model-v2", Instant.parse("2026-01-06T10:00:00Z"),
+        new BigDecimal("0.60"), new BigDecimal("0.25"), new BigDecimal("0.15"),
+        new BigDecimal("2.00"), new BigDecimal("1.00"));
+    modelTwoOnly.evaluate(1, 0, new BigDecimal("0.20"), new BigDecimal("0.51"),
+        new BigDecimal("1.0"), new BigDecimal("1.0"), new BigDecimal("1.2"),
+        new BigDecimal("0.8"), Instant.parse("2026-01-07T00:00:00Z"));
+
+    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
+        5L, Provider.SOFASCORE)).thenReturn(List.of(
+            versionOne, versionTwo, extraVersionTwo, modelTwoOnly));
+
+    var report = service.compareSeasonModels(5L, Provider.SOFASCORE, 1);
+
+    assertThat(report.commonMatchSampleSize()).isEqualTo(1);
+    assertThat(report.selectionEligible()).isTrue();
+    assertThat(report.models()).hasSize(2);
+    assertThat(report.models()).extracting(
+        ModelEvaluationApplicationService.ModelComparison::commonSampleSize)
+        .containsOnly(1);
+    assertThat(report.models()).filteredOn(item -> item.modelVersion().equals("model-v1"))
+        .singleElement().satisfies(item -> {
+          assertThat(item.brierRank()).isNotNull();
+          assertThat(item.goalMaeRank()).isNotNull();
+        });
+  }
+
+  @Test
+  void doesNotMarkModelSelectionEligibleBelowMinimumCommonSampleSize() {
+    MatchPredictionSnapshot versionOne = evaluatedSnapshot("model-v1", "0.70", "0.20", "0.10",
+        "1.50", "0.80", 2, 1);
+    MatchPredictionSnapshot versionTwo = evaluatedSnapshot("model-v2", "0.60", "0.25", "0.15",
+        "2.00", "1.00", 2, 1);
+    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
+        5L, Provider.SOFASCORE)).thenReturn(List.of(versionOne, versionTwo));
+
+    var report = service.compareSeasonModels(5L, Provider.SOFASCORE, 30);
+
+    assertThat(report.commonMatchSampleSize()).isEqualTo(1);
+    assertThat(report.selectionEligible()).isFalse();
+    assertThat(report.reason()).contains("below");
+    assertThat(report.models()).allSatisfy(item -> {
+      assertThat(item.brierRank()).isNull();
+      assertThat(item.logLossRank()).isNull();
+    });
+  }
+
+  @Test
+  void requiresAtLeastTwoEvaluatedModelVersions() {
+    MatchPredictionSnapshot only = evaluatedSnapshot("model-v1", "0.70", "0.20", "0.10",
+        "1.50", "0.80", 2, 1);
+    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
+        5L, Provider.SOFASCORE)).thenReturn(List.of(only));
+
+    var report = service.compareSeasonModels(5L, Provider.SOFASCORE, 1);
+
+    assertThat(report.selectionEligible()).isFalse();
+    assertThat(report.reason()).contains("two evaluated model versions");
+    assertThat(report.models()).isEmpty();
+  }
+
+  private MatchPredictionSnapshot evaluatedSnapshot(
+      String version, String homeProbability, String drawProbability, String awayProbability,
+      String homeXg, String awayXg, int homeScore, int awayScore) {
+    MatchPredictionSnapshot result = new MatchPredictionSnapshot(
+        match, Provider.SOFASCORE, version, Instant.parse("2026-01-05T10:00:00Z"),
+        new BigDecimal(homeProbability), new BigDecimal(drawProbability),
+        new BigDecimal(awayProbability), new BigDecimal(homeXg), new BigDecimal(awayXg));
+    var metrics = new ModelEvaluationCalculator().calculate(
+        new BigDecimal(homeProbability), new BigDecimal(drawProbability),
+        new BigDecimal(awayProbability), homeScore, awayScore);
+    var homeGoals = new ModelEvaluationCalculator().calculateGoalMetrics(new BigDecimal(homeXg), homeScore);
+    var awayGoals = new ModelEvaluationCalculator().calculateGoalMetrics(new BigDecimal(awayXg), awayScore);
+    result.evaluate(homeScore, awayScore, metrics.brierScore(), metrics.logLoss(),
+        homeGoals.absoluteError(), awayGoals.absoluteError(),
+        homeGoals.poissonLogLoss(), awayGoals.poissonLogLoss(), Instant.parse("2026-01-06T00:00:00Z"));
+    return result;
+  }
+
   private MatchPredictionSnapshot snapshot() {
     return new MatchPredictionSnapshot(
         match,
