@@ -112,7 +112,7 @@ Areas to harden:
 - Remove the weak fallback API key. An absent key now disables protected ingestion/operations API access (503) instead of authenticating with a known default.
 - Disable SofaScore by default; enable it explicitly through environment configuration.
 - Default Playwright to headless mode for server-safe operation.
-- Align the fallback database name with the documented `h2_football` schema.
+- Align the fallback database name, username and local-development password with the documented `h2_football` Docker Compose defaults.
 
 ### Database migration blocker
 
