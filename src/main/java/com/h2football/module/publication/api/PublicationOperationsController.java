@@ -1,0 +1,106 @@
+package com.h2football.module.publication.api;
+
+import com.h2football.module.publication.application.PublicationOperationsService;
+import com.h2football.module.publication.domain.model.Publication;
+import com.h2football.module.publication.domain.model.PublicationStatus;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@Validated
+@RequestMapping("/api/fb/publications/operations")
+public class PublicationOperationsController {
+  private static final int MAX_PAGE_SIZE = 100;
+
+  private final PublicationOperationsService operations;
+
+  public PublicationOperationsController(PublicationOperationsService operations) {
+    this.operations = operations;
+  }
+
+  @GetMapping("/summary")
+  @ResponseStatus(HttpStatus.OK)
+  public PublicationOperationsService.Summary summary() {
+    return operations.summary();
+  }
+
+  @GetMapping
+  public PublicationPageResponse findAll(
+      @RequestParam(required = false) PublicationStatus status,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "20") int size) {
+    if (page < 0) {
+      throw new IllegalArgumentException("page must not be negative");
+    }
+    if (size < 1 || size > MAX_PAGE_SIZE) {
+      throw new IllegalArgumentException("size must be between 1 and 100");
+    }
+    Page<Publication> result =
+        operations.findAll(status, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt")));
+    return PublicationPageResponse.from(result);
+  }
+
+  @GetMapping("/attention")
+  public AttentionQueueResponse attentionQueue() {
+    PublicationOperationsService.AttentionQueue queue = operations.attentionQueue();
+    return new AttentionQueueResponse(
+        queue.staleSendingThresholdMinutes(),
+        queue.staleSending().stream().map(PublicationItemResponse::from).toList(),
+        queue.deliveryUnknown().stream().map(PublicationItemResponse::from).toList());
+  }
+
+  public record PublicationPageResponse(
+      List<PublicationItemResponse> items,
+      int page,
+      int size,
+      long totalElements,
+      int totalPages) {
+    static PublicationPageResponse from(Page<Publication> page) {
+      return new PublicationPageResponse(
+          page.getContent().stream().map(PublicationItemResponse::from).toList(),
+          page.getNumber(),
+          page.getSize(),
+          page.getTotalElements(),
+          page.getTotalPages());
+    }
+  }
+
+  public record PublicationItemResponse(
+      Long publicationId,
+      Long draftId,
+      String channelId,
+      PublicationStatus status,
+      int attemptCount,
+      Long telegramMessageId,
+      Instant updatedAt,
+      Instant publishedAt,
+      String lastErrorCode) {
+    static PublicationItemResponse from(Publication publication) {
+      return new PublicationItemResponse(
+          publication.getId(),
+          publication.getDraft().getId(),
+          publication.getChannelId(),
+          publication.getStatus(),
+          publication.getAttemptCount(),
+          publication.getTelegramMessageId(),
+          publication.getUpdatedAt(),
+          publication.getPublishedAt(),
+          publication.getLastErrorCode());
+    }
+  }
+
+  public record AttentionQueueResponse(
+      long staleSendingThresholdMinutes,
+      List<PublicationItemResponse> staleSending,
+      List<PublicationItemResponse> deliveryUnknown) {}
+}

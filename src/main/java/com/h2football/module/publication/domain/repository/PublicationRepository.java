@@ -1,8 +1,13 @@
 package com.h2football.module.publication.domain.repository;
 
 import com.h2football.module.publication.domain.model.Publication;
+import com.h2football.module.publication.domain.model.PublicationStatus;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -24,4 +29,24 @@ public interface PublicationRepository extends JpaRepository<Publication, Long> 
   @Override
   @EntityGraph(attributePaths = {"draft", "draft.analytics", "draft.evidence"})
   Optional<Publication> findById(Long id);
+
+  long countByStatus(PublicationStatus status);
+
+  long countByStatusAndPublishedAtAfter(PublicationStatus status, Instant publishedAfter);
+
+  long countByStatusAndUpdatedAtAfter(PublicationStatus status, Instant updatedAfter);
+
+  @EntityGraph(attributePaths = {"draft"})
+  Page<Publication> findAllByOrderByUpdatedAtDesc(Pageable pageable);
+
+  @EntityGraph(attributePaths = {"draft"})
+  Page<Publication> findAllByStatusOrderByUpdatedAtDesc(
+      PublicationStatus status, Pageable pageable);
+
+  @EntityGraph(attributePaths = {"draft"})
+  List<Publication> findAllByStatusAndUpdatedAtBeforeOrderByUpdatedAtAsc(
+      PublicationStatus status, Instant updatedBefore);
+
+  @EntityGraph(attributePaths = {"draft"})
+  List<Publication> findAllByStatusOrderByUpdatedAtAsc(PublicationStatus status);
 }
