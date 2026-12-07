@@ -63,7 +63,9 @@ public class ModelEvaluationApplicationService {
             analytics.getComputedAt(),
             analytics.getHomeWinProbability(),
             analytics.getDrawProbability(),
-            analytics.getAwayWinProbability()));
+            analytics.getAwayWinProbability(),
+        analytics.getHomeExpectedGoals(),
+        analytics.getAwayExpectedGoals()));
   }
 
   public List<ModelEvaluationReport> evaluateSeason(Long seasonId, Provider provider) {
