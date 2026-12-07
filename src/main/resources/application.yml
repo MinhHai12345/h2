@@ -78,6 +78,15 @@ app:
     recovery-delay-millis: ${WORKFLOW_RECOVERY_DELAY_MILLIS:60000}
     data-readiness:
       stale-after-hours: ${WORKFLOW_DATA_STALE_AFTER_HOURS:72}
+  analytics:
+    data-quality:
+      job:
+        enabled: ${APP_ANALYTICS_DATA_QUALITY_JOB_ENABLED:false}
+        cron: ${APP_ANALYTICS_DATA_QUALITY_JOB_CRON:0 30 3 * * ?}
+        run-on-startup: ${APP_ANALYTICS_DATA_QUALITY_JOB_RUN_ON_STARTUP:false}
+        season-ids: ${APP_ANALYTICS_DATA_QUALITY_JOB_SEASON_IDS:}
+        limit: ${APP_ANALYTICS_DATA_QUALITY_JOB_LIMIT:200}
+        dry-run: ${APP_ANALYTICS_DATA_QUALITY_JOB_DRY_RUN:true}
   ingestion:
     operations:
       api-key: ${INGESTION_ADMIN_API_KEY:}
