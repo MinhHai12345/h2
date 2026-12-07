@@ -3,6 +3,7 @@ package com.h2football.module.analytics.application;
 import com.h2football.module.analytics.domain.model.ModelMonitoringAlert;
 import com.h2football.module.analytics.domain.model.ModelMonitoringAlertStatus;
 import com.h2football.module.analytics.domain.model.ModelMonitoringRun;
+import com.h2football.module.analytics.domain.model.ModelMonitoringStatus;
 import com.h2football.module.analytics.domain.model.ModelRegistryEntry;
 import com.h2football.module.analytics.domain.model.ModelRegistryStatus;
 import com.h2football.module.analytics.domain.repository.ModelMonitoringAlertRepository;
@@ -124,7 +125,7 @@ public class AnalyticsOperationsDashboardApplicationService {
   public record ChampionSummary(String modelVersion, String description, Instant promotedAt) {}
 
   public record MonitoringSummary(
-      com.h2football.module.analytics.application.ModelDegradationMonitoringApplicationService.MonitoringStatus status,
+      ModelMonitoringStatus status,
       String modelVersion,
       Instant checkedAt,
       int evaluatedMatchCount,

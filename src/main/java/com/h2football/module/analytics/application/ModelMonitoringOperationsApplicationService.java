@@ -1,6 +1,8 @@
 package com.h2football.module.analytics.application;
 
-import com.h2football.module.analytics.domain.model.*;
+import com.h2football.module.analytics.domain.model.ModelMonitoringAlert;
+import com.h2football.module.analytics.domain.model.ModelMonitoringRun;
+import com.h2football.module.analytics.domain.model.ModelMonitoringStatus;
 import com.h2football.module.analytics.domain.repository.ModelMonitoringAlertRepository;
 import com.h2football.module.analytics.domain.repository.ModelMonitoringRunRepository;
 import com.h2football.module.identity.domain.model.Provider;
@@ -19,13 +21,16 @@ public class ModelMonitoringOperationsApplicationService {
 
   public ModelMonitoringOperationsApplicationService(
       ModelDegradationMonitoringApplicationService monitoring,
-      ModelMonitoringRunRepository runs, ModelMonitoringAlertRepository alerts) {
+      ModelMonitoringRunRepository runs,
+      ModelMonitoringAlertRepository alerts) {
     this(monitoring, runs, alerts, Clock.systemUTC());
   }
 
   ModelMonitoringOperationsApplicationService(
       ModelDegradationMonitoringApplicationService monitoring,
-      ModelMonitoringRunRepository runs, ModelMonitoringAlertRepository alerts, Clock clock) {
+      ModelMonitoringRunRepository runs,
+      ModelMonitoringAlertRepository alerts,
+      Clock clock) {
     this.monitoring = monitoring;
     this.runs = runs;
     this.alerts = alerts;
@@ -37,7 +42,23 @@ public class ModelMonitoringOperationsApplicationService {
       Long seasonId, Provider provider, int windowSize, java.math.BigDecimal thresholdPercent) {
     var report = monitoring.monitor(seasonId, provider, windowSize, thresholdPercent);
     Instant now = clock.instant();
-    runs.save(new ModelMonitoringRun(report, now));
+    var brier = report.brierScore();
+    var goalMae = report.expectedGoalsMae();
+    runs.save(new ModelMonitoringRun(
+        report.seasonId(),
+        report.provider(),
+        report.modelVersion(),
+        ModelMonitoringStatus.valueOf(report.status().name()),
+        report.windowSize(),
+        report.thresholdPercent(),
+        report.evaluatedMatchCount(),
+        brier == null ? null : brier.baselineAverage(),
+        brier == null ? null : brier.recentAverage(),
+        brier == null ? null : brier.increasePercent(),
+        goalMae == null ? null : goalMae.baselineAverage(),
+        goalMae == null ? null : goalMae.recentAverage(),
+        goalMae == null ? null : goalMae.increasePercent(),
+        now));
     if (report.degradationDetected()) {
       recordAlert(report, "BRIER_SCORE", report.brierScore(), now);
       recordAlert(report, "EXPECTED_GOALS_MAE", report.expectedGoalsMae(), now);
@@ -47,16 +68,19 @@ public class ModelMonitoringOperationsApplicationService {
 
   private void recordAlert(
       ModelDegradationMonitoringApplicationService.ModelMonitoringReport report,
-      String metric, ModelDegradationMonitoringApplicationService.MetricComparison comparison,
+      String metric,
+      ModelDegradationMonitoringApplicationService.MetricComparison comparison,
       Instant now) {
     if (comparison == null || !comparison.degraded()) return;
     ModelMonitoringAlert alert = alerts.findBySeasonIdAndProviderAndModelVersionAndMetricKey(
         report.seasonId(), report.provider(), report.modelVersion(), metric)
-        .orElseGet(() -> new ModelMonitoringAlert(report.seasonId(), report.provider(),
-            report.modelVersion(), metric, comparison.baselineAverage(),
-            comparison.recentAverage(), comparison.increasePercent(), now));
+        .orElseGet(() -> new ModelMonitoringAlert(
+            report.seasonId(), report.provider(), report.modelVersion(), metric,
+            comparison.baselineAverage(), comparison.recentAverage(),
+            comparison.increasePercent(), now));
     if (alert.getId() != null) {
-      alert.recordDetection(comparison.baselineAverage(), comparison.recentAverage(),
+      alert.recordDetection(
+          comparison.baselineAverage(), comparison.recentAverage(),
           comparison.increasePercent(), now);
     }
     alerts.save(alert);
