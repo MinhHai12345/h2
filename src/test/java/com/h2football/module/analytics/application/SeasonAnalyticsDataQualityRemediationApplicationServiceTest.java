@@ -123,7 +123,7 @@ class SeasonAnalyticsDataQualityRemediationApplicationServiceTest {
   private SeasonHistoricalMatchStatisticsBackfillApplicationService.BackfillResult backfillResult(
       boolean dryRun) {
     return new SeasonHistoricalMatchStatisticsBackfillApplicationService.BackfillResult(
-        5L, Provider.SOFASCORE, dryRun, 2, 2, dryRun ? 0 : 2, 0, 0, 0,
+        5L, Provider.SOFASCORE, dryRun, 2, 2, dryRun ? 0 : 2, 0, 0,
         0, coverageReport(), coverageReport(), List.of());
   }
 
