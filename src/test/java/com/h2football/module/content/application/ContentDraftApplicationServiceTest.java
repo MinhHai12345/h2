@@ -68,7 +68,7 @@ class ContentDraftApplicationServiceTest {
     assertThat(result.getStatus()).isEqualTo(ContentDraftStatus.GENERATED);
     assertThat(result.getBody()).contains("Premier League", "Home FC vs Away FC", "1.65 - 1.10");
     assertThat(result.getModelVersion()).isEqualTo("poisson-ema-player-impact-v2");
-    assertThat(result.getEvidence()).hasSize(9);
+    assertThat(result.getEvidence()).hasSize(11);
     assertThat(result.getEvidence()).allSatisfy(item -> {
       assertThat(item.getSourceType()).isEqualTo("MATCH_ANALYTICS");
       assertThat(item.getSourceField()).isNotBlank();
