@@ -35,7 +35,7 @@ class PublicationPerformanceServiceTest {
 
   @Test
   void recordsMetricsOnlyForConfirmedPublishedContent() {
-    Publication publication = publishedPublication();
+    Publication publication = publishedPublication(12L);
     when(publications.get(12L)).thenReturn(publication);
     when(snapshots.findByPublicationIdAndObservedAtAndSource(
         12L, NOW.minusSeconds(60), PublicationPerformanceSource.TELEGRAM_ADMIN_SNAPSHOT))
@@ -88,7 +88,7 @@ class PublicationPerformanceServiceTest {
 
     assertThat(report.versions()).hasSize(1);
     assertThat(report.versions().get(0).publicationCount()).isEqualTo(2);
-    assertThat(report.versions().getFirst().views()).isEqualTo(1500);
+    assertThat(report.versions().get(0).views()).isEqualTo(1500);
     assertThat(report.versions().getFirst().interactionRatePercent()).isEqualTo(6.0);
   }
 
