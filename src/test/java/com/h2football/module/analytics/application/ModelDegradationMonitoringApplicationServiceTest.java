@@ -46,10 +46,11 @@ class ModelDegradationMonitoringApplicationServiceTest {
   @Test
   void detectsDegradationWhenRecentBrierExceedsThreshold() {
     registerChampion();
-    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-        5L, Provider.SOFASCORE)).thenReturn(snapshotsWithBrier(
+    List<MatchPredictionSnapshot> generatedSnapshots = snapshotsWithBrier(
             List.of("0.10", "0.10", "0.10", "0.10"),
-            List.of("0.20", "0.20", "0.20", "0.20")));
+            List.of("0.20", "0.20", "0.20", "0.20"));
+    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
+        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 2, new BigDecimal("25"));
 
@@ -63,9 +64,10 @@ class ModelDegradationMonitoringApplicationServiceTest {
   @Test
   void reportsInsufficientDataUntilTwoFullWindowsAreAvailable() {
     registerChampion();
+    List<MatchPredictionSnapshot> generatedSnapshots = snapshotsWithBrier(
+            List.of("0.10", "0.10", "0.10"), List.of());
     when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-        5L, Provider.SOFASCORE)).thenReturn(snapshotsWithBrier(
-            List.of("0.10", "0.10", "0.10"), List.of()));
+        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 2, new BigDecimal("25"));
 
@@ -77,9 +79,10 @@ class ModelDegradationMonitoringApplicationServiceTest {
   @Test
   void reportsHealthyWhenMetricIncreaseDoesNotExceedThreshold() {
     registerChampion();
+    List<MatchPredictionSnapshot> generatedSnapshots = snapshotsWithBrier(
+            List.of("0.10", "0.10"), List.of("0.12", "0.12"));
     when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-        5L, Provider.SOFASCORE)).thenReturn(snapshotsWithBrier(
-            List.of("0.10", "0.10"), List.of("0.12", "0.12")));
+        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 2, new BigDecimal("25"));
 

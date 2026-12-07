@@ -23,14 +23,16 @@ class SeasonDataQualityExecutionApplicationServiceTest {
   private static final Instant NOW = Instant.parse("2026-12-07T10:00:00Z");
   private SeasonDataQualityExecutionRepository repository;
   private SeasonAnalyticsDataQualityRemediationApplicationService remediation;
+  private SeasonDataQualitySnapshotApplicationService snapshots;
   private SeasonDataQualityExecutionApplicationService service;
 
   @BeforeEach
   void setUp() {
     repository = mock(SeasonDataQualityExecutionRepository.class);
     remediation = mock(SeasonAnalyticsDataQualityRemediationApplicationService.class);
+    snapshots = mock(SeasonDataQualitySnapshotApplicationService.class);
     service = new SeasonDataQualityExecutionApplicationService(
-        repository, remediation, new ObjectMapper().findAndRegisterModules(),
+        repository, remediation, snapshots, new ObjectMapper().findAndRegisterModules(),
         Clock.fixed(NOW, ZoneOffset.UTC));
     when(repository.saveAndFlush(any())).thenAnswer(invocation -> {
       SeasonDataQualityExecution row = invocation.getArgument(0);
@@ -41,7 +43,7 @@ class SeasonDataQualityExecutionApplicationServiceTest {
   }
 
   @Test
-  void persistsSuccessfulExecutionAndStructuredMatchOutcomes() {
+  void persistsSuccessfulExecutionAndCapturesCoverageSnapshot() {
     when(remediation.remediate(12L, Provider.SOFASCORE, 100, true)).thenReturn(result(0));
     var rows = service.executeScheduledBatch(List.of(12L), 100, true);
     assertThat(rows).hasSize(1);
@@ -49,6 +51,7 @@ class SeasonDataQualityExecutionApplicationServiceTest {
     assertThat(rows.get(0).resultPayload()).contains("\"analyticsCandidatesFound\":1");
     verify(repository).saveAndFlush(any(SeasonDataQualityExecution.class));
     verify(repository).save(any(SeasonDataQualityExecution.class));
+    verify(snapshots).capture(1L, 12L, Provider.SOFASCORE);
   }
 
   @Test
@@ -70,6 +73,7 @@ class SeasonDataQualityExecutionApplicationServiceTest {
     assertThat(retry.retryOfExecutionId()).isEqualTo(initial.id());
     assertThat(retry.attemptNumber()).isEqualTo(2);
     assertThat(retry.status()).isEqualTo("COMPLETED");
+    verify(snapshots, times(2)).capture(1L, 12L, Provider.SOFASCORE);
   }
 
   @Test
@@ -94,8 +98,15 @@ class SeasonDataQualityExecutionApplicationServiceTest {
     when(remediation.remediate(12L, Provider.SOFASCORE, 100, true))
         .thenThrow(new IllegalStateException("temporary error"));
     when(remediation.remediate(13L, Provider.SOFASCORE, 100, true)).thenReturn(result(0));
+    when(repository.saveAndFlush(any())).thenAnswer(invocation -> {
+      SeasonDataQualityExecution row = invocation.getArgument(0);
+      ReflectionTestUtils.setField(row, "id", row.getSeasonId());
+      return row;
+    });
     var results = service.executeScheduledBatch(List.of(12L, 13L), 100, true);
     assertThat(results).extracting("status").containsExactly("FAILED", "COMPLETED");
+    verify(snapshots).capture(12L, 12L, Provider.SOFASCORE);
+    verify(snapshots).capture(13L, 13L, Provider.SOFASCORE);
   }
 
   private SeasonAnalyticsDataQualityRemediationApplicationService.RemediationResult result(

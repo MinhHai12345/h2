@@ -45,8 +45,8 @@ class SeasonAnalyticsDataQualityRemediationApplicationServiceTest {
   @Test
   void dryRunPreviewsStatisticsAndOnlyNonReadyUpcomingAnalyticsWithoutMutations() {
     when(backfill.backfill(5L, Provider.SOFASCORE, 100, true)).thenReturn(backfillResult(true));
-    when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L)).thenReturn(
-        List.of(upcoming(1L), upcoming(2L), finishedMissingScore(3L)));
+    List<Match> seasonMatches = List.of(upcoming(1L), upcoming(2L), finishedMissingScore(3L));
+    when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L)).thenReturn(seasonMatches);
     when(analytics.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(
         5L, Provider.SOFASCORE)).thenReturn(List.of(readyAnalytics(1L)));
 
@@ -63,8 +63,8 @@ class SeasonAnalyticsDataQualityRemediationApplicationServiceTest {
   @Test
   void executionBackfillsThenRebuildsOnlyMissingOrInsufficientUpcomingAnalytics() {
     when(backfill.backfill(5L, Provider.SOFASCORE, 100, false)).thenReturn(backfillResult(false));
-    when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L))
-        .thenReturn(List.of(upcoming(1L), upcoming(2L), finishedMissingScore(3L)));
+    List<Match> seasonMatches = List.of(upcoming(1L), upcoming(2L), finishedMissingScore(3L));
+    when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L)).thenReturn(seasonMatches);
     when(analytics.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(
         5L, Provider.SOFASCORE)).thenReturn(List.of(readyAnalytics(1L)));
     MatchAnalytics rebuilt = mock(MatchAnalytics.class);
@@ -86,8 +86,8 @@ class SeasonAnalyticsDataQualityRemediationApplicationServiceTest {
   @Test
   void continuesAfterAnAnalyticsRebuildFailure() {
     when(backfill.backfill(5L, Provider.SOFASCORE, 100, false)).thenReturn(backfillResult(false));
-    when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L))
-        .thenReturn(List.of(upcoming(1L), upcoming(2L)));
+    List<Match> seasonMatches = List.of(upcoming(1L), upcoming(2L));
+    when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L)).thenReturn(seasonMatches);
     when(analytics.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(
         5L, Provider.SOFASCORE)).thenReturn(List.of());
     when(matchAnalytics.rebuild(1L, Provider.SOFASCORE))

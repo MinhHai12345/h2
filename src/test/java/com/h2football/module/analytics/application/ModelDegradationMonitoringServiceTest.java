@@ -37,10 +37,11 @@ class ModelDegradationMonitoringServiceTest {
     champion.promote(Instant.parse("2026-01-01T00:00:00Z"));
     when(registry.findFirstByProviderAndStatus(Provider.SOFASCORE, ModelRegistryStatus.CHAMPION))
         .thenReturn(Optional.of(champion));
-    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-        5L, Provider.SOFASCORE)).thenReturn(createSnapshots(
+    List<MatchPredictionSnapshot> generatedSnapshots = createSnapshots(
             List.of("0.10", "0.12", "0.11", "0.20", "0.25", "0.24"),
-            List.of("0.20", "0.22", "0.21", "0.50", "0.60", "0.55")));
+            List.of("0.20", "0.22", "0.21", "0.50", "0.60", "0.55"));
+    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
+        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 3, new BigDecimal("25"));
 
@@ -58,10 +59,11 @@ class ModelDegradationMonitoringServiceTest {
     champion.promote(Instant.parse("2026-01-01T00:00:00Z"));
     when(registry.findFirstByProviderAndStatus(Provider.SOFASCORE, ModelRegistryStatus.CHAMPION))
         .thenReturn(Optional.of(champion));
-    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-        5L, Provider.SOFASCORE)).thenReturn(createSnapshots(
+    List<MatchPredictionSnapshot> generatedSnapshots = createSnapshots(
             List.of("0.10", "0.12", "0.11", "0.10", "0.12", "0.11"),
-            List.of("0.20", "0.22", "0.21", "0.20", "0.22", "0.21")));
+            List.of("0.20", "0.22", "0.21", "0.20", "0.22", "0.21"));
+    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
+        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 3, new BigDecimal("25"));
 
@@ -75,9 +77,10 @@ class ModelDegradationMonitoringServiceTest {
     champion.promote(Instant.parse("2026-01-01T00:00:00Z"));
     when(registry.findFirstByProviderAndStatus(Provider.SOFASCORE, ModelRegistryStatus.CHAMPION))
         .thenReturn(Optional.of(champion));
+    List<MatchPredictionSnapshot> generatedSnapshots = createSnapshots(
+            List.of("0.10", "0.12", "0.11"), List.of("0.20", "0.22", "0.21"));
     when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-        5L, Provider.SOFASCORE)).thenReturn(createSnapshots(
-            List.of("0.10", "0.12", "0.11"), List.of("0.20", "0.22", "0.21")));
+        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 3, new BigDecimal("25"));
 

@@ -45,9 +45,10 @@ class SeasonDataQualityOperationsDashboardApplicationServiceTest {
             execution(SeasonDataQualityExecutionStatus.COMPLETED, NOW.minusSeconds(60), NOW),
             execution(SeasonDataQualityExecutionStatus.PARTIAL_FAILURE, NOW.minusSeconds(120), NOW.minusSeconds(90)),
             execution(SeasonDataQualityExecutionStatus.FAILED, NOW.minusSeconds(180), NOW.minusSeconds(170))));
+    List<ModelMonitoringAlert> alertRows = List.of(
+        alert(ModelMonitoringAlertStatus.OPEN), alert(ModelMonitoringAlertStatus.ACKNOWLEDGED));
     when(alerts.findAllBySeasonIdAndProviderOrderByLastDetectedAtDesc(12L, Provider.SOFASCORE))
-        .thenReturn(List.of(alert(ModelMonitoringAlertStatus.OPEN),
-            alert(ModelMonitoringAlertStatus.ACKNOWLEDGED)));
+        .thenReturn(alertRows);
 
     var dashboard = service.getDashboard(12L, Provider.SOFASCORE);
 
