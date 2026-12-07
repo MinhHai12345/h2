@@ -13,24 +13,15 @@ class CanonicalMasterDataEntityTest {
   void leagueProfilePreservesExistingValuesWhenIncomingOptionalValuesAreMissing() {
     League league = new League("EPL", "Premier League");
     league.updateProfile(
-        "Premier League",
-        "PL",
-        "Premier League",
-        "premier-league",
-        "https://example.test/epl.png",
-        null,
-        "LEAGUE",
-        "MALE",
-        "SENIOR",
-        1,
-        1992,
-        true);
+        "Premier League", "PL", "Premier League", "premier-league",
+        "https://example.test/epl.png", "Top English league", "LEAGUE", true);
 
-    league.updateProfile(null, null, null, null, null, null, null, null, null, null, null, null);
+    league.updateProfile(null, null, null, null, null, null, null, null);
 
     assertThat(league.getSlug()).isEqualTo("premier-league");
     assertThat(league.getShortName()).isEqualTo("PL");
-    assertThat(league.getTier()).isEqualTo(1);
+    assertThat(league.getCompetitionType()).isEqualTo("LEAGUE");
+    assertThat(league.isActive()).isTrue();
   }
 
   @Test
@@ -61,30 +52,21 @@ class CanonicalMasterDataEntityTest {
   void teamProfileDoesNotEraseExistingLogoWhenProviderOmitsIt() {
     Team team = new Team("Arsenal");
     team.updateProfile(
-        null, "ARS", "Arsenal", "Arsenal FC", "arsenal", "ARS", "https://example.test/ars.png",
-        "CLUB", "MALE", 1886, null, null, null, null, true);
-    team.updateProfile(
-        null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        "Arsenal", "ARS", "AFC", "Arsenal FC", "arsenal", "ARS",
+        "https://example.test/ars.png", "CLUB", null, "https://arsenal.com", true);
+    team.updateProfile(null, null, null, null, null, null, null, null, null, null, null);
 
     assertThat(team.getLogoUrl()).isEqualTo("https://example.test/ars.png");
     assertThat(team.getCode()).isEqualTo("ARS");
+    assertThat(team.getSlug()).isEqualTo("arsenal");
   }
 
   @Test
   void playerDetailsValidatePhysicalMeasurementsAndPreserveKnownProfile() {
     Player player = new Player("Bukayo Saka", "B. Saka", "bukayo-saka", "RW");
     player.updateDetails(
-        "Bukayo",
-        "Saka",
-        null,
-        LocalDate.of(2001, 9, 5),
-        178,
-        BigDecimal.valueOf(72),
-        "LEFT",
-        "RIGHT_WINGER",
-        null,
-        null,
-        true);
+        "Bukayo", "Saka", null, LocalDate.of(2001, 9, 5), 178,
+        BigDecimal.valueOf(72), "LEFT", "RIGHT_WINGER", null, null, true);
     player.updateDetails(null, null, null, null, null, null, null, null, null, null, null);
 
     assertThat(player.getPrimaryPosition()).isEqualTo("RIGHT_WINGER");
@@ -93,17 +75,7 @@ class CanonicalMasterDataEntityTest {
     assertThatThrownBy(
             () ->
                 player.updateDetails(
-                    null,
-                    null,
-                    null,
-                    null,
-                    20,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null))
+                    null, null, null, null, 20, null, null, null, null, null, null))
         .isInstanceOf(IllegalArgumentException.class);
   }
 }

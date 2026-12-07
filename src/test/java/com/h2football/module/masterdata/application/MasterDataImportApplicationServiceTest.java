@@ -128,19 +128,7 @@ class MasterDataImportApplicationServiceTest {
     service.importLeague(Provider.SOFASCORE, "17", "SOFASCORE_17", "Premier League");
 
     verify(league)
-        .updateProfile(
-            "Premier League",
-            null,
-            "Premier League",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null);
+        .updateProfile("Premier League", null, "Premier League", null, null, null, null, null);
     verify(identities, never()).register(any(), any(), anyString(), anyLong());
   }
 
@@ -161,18 +149,8 @@ class MasterDataImportApplicationServiceTest {
 
     verify(league)
         .updateProfile(
-            "Premier League",
-            null,
-            "Premier League",
-            "premier-league",
-            "https://img.sofascore.com/api/v1/unique-tournament/17/image",
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null);
+            "Premier League", null, "Premier League", "premier-league",
+            "https://img.sofascore.com/api/v1/unique-tournament/17/image", null, null, null);
   }
 
   @Test

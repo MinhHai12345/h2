@@ -35,15 +35,19 @@ class SofaScoreMasterDataProviderTest {
             List.of(
                 event(100L, team(1L, "Alpha FC"), team(2L, "Beta FC")),
                 event(101L, team(1L, "Alpha FC"), team(3L, "Gamma FC"))));
-    when(client.fetchEvents(17L, 52186L, "england", "premier-league", SofaScoreEventWindow.LAST, 1)).thenReturn(List.of());
-    when(client.fetchEvents(17L, 52186L, "england", "premier-league", SofaScoreEventWindow.NEXT, 0)).thenReturn(List.of());
+    when(client.fetchEvents(17L, 52186L, "england", "premier-league", SofaScoreEventWindow.LAST, 1))
+        .thenReturn(List.of());
+    when(client.fetchEvents(17L, 52186L, "england", "premier-league", SofaScoreEventWindow.NEXT, 0))
+        .thenReturn(List.of());
 
     var result = provider.fetchTeams(17L, 52186L, "england", "premier-league");
 
     assertThat(result).extracting("externalId").containsExactly("1", "2", "3");
     assertThat(result).extracting("name").containsExactly("Alpha FC", "Beta FC", "Gamma FC");
-    verify(client).fetchEvents(17L, 52186L, SofaScoreEventWindow.LAST, 1);
-    verify(client).fetchEvents(17L, 52186L, SofaScoreEventWindow.NEXT, 0);
+    verify(client).fetchEvents(
+        17L, 52186L, "england", "premier-league", SofaScoreEventWindow.LAST, 1);
+    verify(client).fetchEvents(
+        17L, 52186L, "england", "premier-league", SofaScoreEventWindow.NEXT, 0);
   }
 
   @Test
@@ -52,9 +56,7 @@ class SofaScoreMasterDataProviderTest {
         .thenReturn(
             List.of(
                 new SofaScoreDtos.StandingGroup(
-                    7L,
-                    "total",
-                    "Overall",
+                    7L, "total", "Overall",
                     List.of(
                         new SofaScoreDtos.StandingRow(team(10L, "Delta FC")),
                         new SofaScoreDtos.StandingRow(team(11L, "Epsilon FC"))))));
@@ -72,9 +74,7 @@ class SofaScoreMasterDataProviderTest {
         .thenReturn(
             List.of(
                 new SofaScoreDtos.StandingGroup(
-                    280504L,
-                    "total",
-                    "Premier League 26/27",
+                    280504L, "total", "Premier League 26/27",
                     List.of(
                         new SofaScoreDtos.StandingRow(
                             1, team(17L, "Manchester City"), 9, 8, 0, 1,
