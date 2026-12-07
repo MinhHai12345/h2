@@ -42,21 +42,35 @@ public class ContentDraftApplicationService {
     if (matchId == null || matchId <= 0 || provider == null) {
       throw new IllegalArgumentException("Positive matchId and provider are required");
     }
-    MatchAnalytics snapshot = analytics.findByMatchIdAndProvider(matchId, provider)
-        .orElseThrow(() -> new MatchAnalyticsNotFoundException(matchId, provider));
-    return drafts.findByMatchIdAndProviderAndModelVersionAndTemplateVersion(
-            matchId, provider, snapshot.getModelVersion(), TEMPLATE_VERSION)
-        .orElseGet(() -> createDraft(snapshot));
+    MatchAnalytics snapshot =
+        analytics.findByMatchIdAndProviderForUpdate(matchId, provider)
+            .orElseThrow(() -> new MatchAnalyticsNotFoundException(matchId, provider));
+
+    var existing =
+        drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
+            matchId, provider, snapshot.getModelVersion(), TEMPLATE_VERSION);
+    if (existing.isPresent()) {
+      ContentDraft latest = existing.get();
+      if (latest.getAnalyticsComputedAt().equals(snapshot.getComputedAt())) {
+        return latest;
+      }
+      return createDraft(snapshot, latest.getRevision() + 1);
+    }
+    return createDraft(snapshot, 1);
   }
 
   public ContentDraft get(Long draftId) {
-    if (draftId == null || draftId <= 0) throw new IllegalArgumentException("Positive draftId is required");
+    if (draftId == null || draftId <= 0) {
+      throw new IllegalArgumentException("Positive draftId is required");
+    }
     return drafts.findById(draftId).orElseThrow(() -> new ContentDraftNotFoundException(draftId));
   }
 
   @Transactional(readOnly = true)
   public List<ContentDraft> findByMatch(Long matchId) {
-    if (matchId == null || matchId <= 0) throw new IllegalArgumentException("Positive matchId is required");
+    if (matchId == null || matchId <= 0) {
+      throw new IllegalArgumentException("Positive matchId is required");
+    }
     return drafts.findAllByMatchIdOrderByCreatedAtDesc(matchId);
   }
 
@@ -78,76 +92,168 @@ public class ContentDraftApplicationService {
     return drafts.save(draft);
   }
 
-  private ContentDraft createDraft(MatchAnalytics snapshot) {
+  private ContentDraft createDraft(MatchAnalytics snapshot, int revision) {
     var match = snapshot.getMatch();
     String home = match.getHomeTeam().getName();
     String away = match.getAwayTeam().getName();
     String league = match.getSeason().getLeague().getName();
-    ContentDraftStatus status = snapshot.getStatus() == MatchAnalyticsStatus.READY
-        ? ContentDraftStatus.GENERATED : ContentDraftStatus.BLOCKED_INSUFFICIENT_DATA;
+    ContentDraftStatus status =
+        snapshot.getStatus() == MatchAnalyticsStatus.READY
+            ? ContentDraftStatus.GENERATED
+            : ContentDraftStatus.BLOCKED_INSUFFICIENT_DATA;
     String title = home + " vs " + away + " | Nhận định trước trận";
-    if (title.length() > 200) title = title.substring(0, 200);
-    String body = status == ContentDraftStatus.GENERATED
-        ? buildReadyBody(snapshot, league, home, away)
-        : buildInsufficientBody(snapshot, league, home, away);
-    ContentDraft draft = new ContentDraft(match, snapshot, snapshot.getProvider(), status,
-        title, body, snapshot.getModelVersion(), TEMPLATE_VERSION);
-    if (status == ContentDraftStatus.GENERATED) addEvidence(draft, snapshot);
+    if (title.length() > 200) {
+      title = title.substring(0, 200);
+    }
+    String body =
+        status == ContentDraftStatus.GENERATED
+            ? buildReadyBody(snapshot, league, home, away)
+            : buildInsufficientBody(snapshot, league, home, away);
+    ContentDraft draft =
+        new ContentDraft(
+            match,
+            snapshot,
+            snapshot.getProvider(),
+            status,
+            title,
+            body,
+            snapshot.getModelVersion(),
+            TEMPLATE_VERSION,
+            revision);
+    if (status == ContentDraftStatus.GENERATED) {
+      addEvidence(draft, snapshot);
+    }
     return drafts.save(draft);
   }
 
   private String buildReadyBody(MatchAnalytics snapshot, String league, String home, String away) {
-    return "📊 PHÂN TÍCH TRƯỚC TRẬN\n\n" + league + "\n" + home + " vs " + away
-        + "\nThời gian: " + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt())
+    return "📊 PHÂN TÍCH TRƯỚC TRẬN\n\n"
+        + league
+        + "\n"
+        + home
+        + " vs "
+        + away
+        + "\nThời gian: "
+        + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt())
         + "\n\n🔎 CHỈ SỐ MÔ HÌNH\n"
-        + "xG dự kiến: " + number(snapshot.getHomeExpectedGoals()) + " - " + number(snapshot.getAwayExpectedGoals()) + "\n"
-        + "Xác suất kết quả: Chủ nhà " + percent(snapshot.getHomeWinProbability())
-        + " | Hòa " + percent(snapshot.getDrawProbability()) + " | Đội khách " + percent(snapshot.getAwayWinProbability()) + "\n"
-        + "Khả năng hai đội cùng ghi bàn: " + percent(snapshot.getBothTeamsScoreProbability()) + "\n"
-        + "Chỉ số hấp dẫn trận đấu (MAI): " + number(snapshot.getMatchAttractivenessIndex()) + "/100\n"
-        + "Phong độ EMA: " + home + " " + number(snapshot.getHomeFormIndex())
-        + " | " + away + " " + number(snapshot.getAwayFormIndex()) + "\n"
-        + "Số trận lịch sử: " + snapshot.getHomeHistoryMatches() + " / " + snapshot.getAwayHistoryMatches()
-        + "\n\nNguồn dữ liệu: " + snapshot.getProvider() + " | Model: " + snapshot.getModelVersion()
-        + "\nTính toán lúc: " + KICKOFF_FORMAT.format(snapshot.getComputedAt())
+        + "xG dự kiến: "
+        + number(snapshot.getHomeExpectedGoals())
+        + " - "
+        + number(snapshot.getAwayExpectedGoals())
+        + "\n"
+        + "Xác suất kết quả: Chủ nhà "
+        + percent(snapshot.getHomeWinProbability())
+        + " | Hòa "
+        + percent(snapshot.getDrawProbability())
+        + " | Đội khách "
+        + percent(snapshot.getAwayWinProbability())
+        + "\n"
+        + "Khả năng hai đội cùng ghi bàn: "
+        + percent(snapshot.getBothTeamsScoreProbability())
+        + "\n"
+        + "Chỉ số hấp dẫn trận đấu (MAI): "
+        + number(snapshot.getMatchAttractivenessIndex())
+        + "/100\n"
+        + "Phong độ EMA: "
+        + home
+        + " "
+        + number(snapshot.getHomeFormIndex())
+        + " | "
+        + away
+        + " "
+        + number(snapshot.getAwayFormIndex())
+        + "\n"
+        + "Số trận lịch sử: "
+        + snapshot.getHomeHistoryMatches()
+        + " / "
+        + snapshot.getAwayHistoryMatches()
+        + "\n\nNguồn dữ liệu: "
+        + snapshot.getProvider()
+        + " | Model: "
+        + snapshot.getModelVersion()
+        + "\nTính toán lúc: "
+        + KICKOFF_FORMAT.format(snapshot.getComputedAt())
         + "\n\nLưu ý: Các xác suất là kết quả mô hình thống kê, không phải kết quả chắc chắn.";
   }
 
-  private String buildInsufficientBody(MatchAnalytics snapshot, String league, String home, String away) {
-    return "📊 PHÂN TÍCH TRƯỚC TRẬN\n\n" + league + "\n" + home + " vs " + away
-        + "\nThời gian: " + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt())
+  private String buildInsufficientBody(
+      MatchAnalytics snapshot, String league, String home, String away) {
+    return "📊 PHÂN TÍCH TRƯỚC TRẬN\n\n"
+        + league
+        + "\n"
+        + home
+        + " vs "
+        + away
+        + "\nThời gian: "
+        + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt())
         + "\n\nChưa đủ dữ liệu lịch sử để tính toán bộ chỉ số trước trận. "
         + "Bản nháp đang được giữ lại và không đưa ra xác suất hoặc xG ước lượng.\nLý do: "
-        + (snapshot.getInsufficientDataReason() == null ? "Chưa có đủ quan sát dữ liệu." : snapshot.getInsufficientDataReason())
-        + "\nNguồn dữ liệu: " + snapshot.getProvider() + " | Model: " + snapshot.getModelVersion();
+        + (snapshot.getInsufficientDataReason() == null
+            ? "Chưa có đủ quan sát dữ liệu."
+            : snapshot.getInsufficientDataReason())
+        + "\nNguồn dữ liệu: "
+        + snapshot.getProvider()
+        + " | Model: "
+        + snapshot.getModelVersion();
   }
 
   private void addEvidence(ContentDraft draft, MatchAnalytics snapshot) {
-    List<EvidenceValue> values = List.of(
-        new EvidenceValue("home_xg", "xG đội chủ nhà", "homeExpectedGoals", snapshot.getHomeExpectedGoals()),
-        new EvidenceValue("away_xg", "xG đội khách", "awayExpectedGoals", snapshot.getAwayExpectedGoals()),
-        new EvidenceValue("home_win_probability", "Xác suất chủ nhà", "homeWinProbability", snapshot.getHomeWinProbability()),
-        new EvidenceValue("draw_probability", "Xác suất hòa", "drawProbability", snapshot.getDrawProbability()),
-        new EvidenceValue("away_win_probability", "Xác suất đội khách", "awayWinProbability", snapshot.getAwayWinProbability()),
-        new EvidenceValue("both_teams_score_probability", "Xác suất hai đội cùng ghi bàn", "bothTeamsScoreProbability", snapshot.getBothTeamsScoreProbability()),
-        new EvidenceValue("match_attractiveness_index", "Chỉ số hấp dẫn trận đấu", "matchAttractivenessIndex", snapshot.getMatchAttractivenessIndex()),
-        new EvidenceValue("home_form_index", "Phong độ EMA chủ nhà", "homeFormIndex", snapshot.getHomeFormIndex()),
-        new EvidenceValue("away_form_index", "Phong độ EMA đội khách", "awayFormIndex", snapshot.getAwayFormIndex()));
+    List<EvidenceValue> values =
+        List.of(
+            new EvidenceValue(
+                "home_xg", "xG đội chủ nhà", "homeExpectedGoals", snapshot.getHomeExpectedGoals()),
+            new EvidenceValue(
+                "away_xg", "xG đội khách", "awayExpectedGoals", snapshot.getAwayExpectedGoals()),
+            new EvidenceValue(
+                "home_win_probability",
+                "Xác suất chủ nhà",
+                "homeWinProbability",
+                snapshot.getHomeWinProbability()),
+            new EvidenceValue(
+                "draw_probability", "Xác suất hòa", "drawProbability", snapshot.getDrawProbability()),
+            new EvidenceValue(
+                "away_win_probability",
+                "Xác suất đội khách",
+                "awayWinProbability",
+                snapshot.getAwayWinProbability()),
+            new EvidenceValue(
+                "both_teams_score_probability",
+                "Xác suất hai đội cùng ghi bàn",
+                "bothTeamsScoreProbability",
+                snapshot.getBothTeamsScoreProbability()),
+            new EvidenceValue(
+                "match_attractiveness_index",
+                "Chỉ số hấp dẫn trận đấu",
+                "matchAttractivenessIndex",
+                snapshot.getMatchAttractivenessIndex()),
+            new EvidenceValue(
+                "home_form_index", "Phong độ EMA chủ nhà", "homeFormIndex", snapshot.getHomeFormIndex()),
+            new EvidenceValue(
+                "away_form_index", "Phong độ EMA đội khách", "awayFormIndex", snapshot.getAwayFormIndex()));
     for (EvidenceValue value : values) {
       if (value.value() != null) {
-        draft.addEvidence(value.key(), value.label(), "MATCH_ANALYTICS",
-            snapshot.getId(), value.field(), value.value().stripTrailingZeros().toPlainString());
+        draft.addEvidence(
+            value.key(),
+            value.label(),
+            "MATCH_ANALYTICS",
+            snapshot.getId(),
+            value.field(),
+            value.value().stripTrailingZeros().toPlainString());
       }
     }
   }
 
   private String number(BigDecimal value) {
-    return value == null ? "Chưa có dữ liệu" : value.setScale(2, RoundingMode.HALF_UP).toPlainString();
+    return value == null
+        ? "Chưa có dữ liệu"
+        : value.setScale(2, RoundingMode.HALF_UP).toPlainString();
   }
 
   private String percent(BigDecimal value) {
-    return value == null ? "Chưa có dữ liệu"
-        : value.multiply(BigDecimal.valueOf(100)).setScale(1, RoundingMode.HALF_UP).toPlainString() + "%";
+    return value == null
+        ? "Chưa có dữ liệu"
+        : value.multiply(BigDecimal.valueOf(100)).setScale(1, RoundingMode.HALF_UP).toPlainString()
+            + "%";
   }
 
   private record EvidenceValue(String key, String label, String field, BigDecimal value) {}

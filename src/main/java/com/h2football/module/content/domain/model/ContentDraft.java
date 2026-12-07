@@ -28,8 +28,10 @@ import java.util.List;
     name = "content_drafts",
     uniqueConstraints =
         @UniqueConstraint(
-            name = "uk_content_draft_generation",
-            columnNames = {"match_id", "provider", "model_version", "template_version"}))
+            name = "uk_content_draft_revision",
+            columnNames = {
+              "match_id", "provider", "model_version", "template_version", "revision"
+            }))
 public class ContentDraft extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,6 +65,12 @@ public class ContentDraft extends AuditableEntity {
   @Column(name = "template_version", nullable = false, length = 40)
   private String templateVersion;
 
+  @Column(nullable = false)
+  private int revision;
+
+  @Column(name = "analytics_computed_at", nullable = false)
+  private Instant analyticsComputedAt;
+
   @Column(name = "reviewed_by", length = 120)
   private String reviewedBy;
 
@@ -86,8 +94,27 @@ public class ContentDraft extends AuditableEntity {
       String body,
       String modelVersion,
       String templateVersion) {
+    this(match, analytics, provider, status, title, body, modelVersion, templateVersion, 1);
+  }
+
+  public ContentDraft(
+      Match match,
+      MatchAnalytics analytics,
+      Provider provider,
+      ContentDraftStatus status,
+      String title,
+      String body,
+      String modelVersion,
+      String templateVersion,
+      int revision) {
     if (match == null || analytics == null || provider == null || status == null) {
       throw new IllegalArgumentException("Match, analytics, provider and status are required");
+    }
+    if (analytics.getComputedAt() == null) {
+      throw new IllegalArgumentException("Analytics computedAt is required");
+    }
+    if (revision <= 0) {
+      throw new IllegalArgumentException("revision must be positive");
     }
     this.match = match;
     this.analytics = analytics;
@@ -100,6 +127,8 @@ public class ContentDraft extends AuditableEntity {
     this.body = body.trim();
     this.modelVersion = required(modelVersion, "modelVersion", 40);
     this.templateVersion = required(templateVersion, "templateVersion", 40);
+    this.revision = revision;
+    this.analyticsComputedAt = analytics.getComputedAt();
   }
 
   public void addEvidence(
@@ -128,7 +157,6 @@ public class ContentDraft extends AuditableEntity {
       throw new IllegalArgumentException("reviewedAt is required");
     }
     String normalizedNote = optional(note, 1000);
-
     this.reviewedBy = normalizedReviewer;
     this.reviewedAt = reviewedAt;
     this.reviewNote = normalizedNote;
@@ -142,7 +170,6 @@ public class ContentDraft extends AuditableEntity {
       throw new IllegalArgumentException("reviewedAt is required");
     }
     String normalizedReason = required(reason, "reason", 1000);
-
     this.reviewedBy = normalizedReviewer;
     this.reviewedAt = reviewedAt;
     this.reviewNote = normalizedReason;
@@ -181,6 +208,8 @@ public class ContentDraft extends AuditableEntity {
   public String getBody() { return body; }
   public String getModelVersion() { return modelVersion; }
   public String getTemplateVersion() { return templateVersion; }
+  public int getRevision() { return revision; }
+  public Instant getAnalyticsComputedAt() { return analyticsComputedAt; }
   public String getReviewedBy() { return reviewedBy; }
   public Instant getReviewedAt() { return reviewedAt; }
   public String getReviewNote() { return reviewNote; }

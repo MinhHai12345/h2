@@ -30,14 +30,16 @@ public class ContentDraftController {
   private final ContentDraftApplicationService service;
   private final ContentDraftReadinessService readiness;
 
-  public ContentDraftController(ContentDraftApplicationService service, ContentDraftReadinessService readiness) {
+  public ContentDraftController(
+      ContentDraftApplicationService service, ContentDraftReadinessService readiness) {
     this.service = service;
     this.readiness = readiness;
   }
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  public ContentDraftResponse generate(@RequestParam @Positive Long matchId, @RequestParam Provider provider) {
+  public ContentDraftResponse generate(
+      @RequestParam @Positive Long matchId, @RequestParam Provider provider) {
     return ContentDraftResponse.from(service.generate(matchId, provider));
   }
 
@@ -57,43 +59,93 @@ public class ContentDraftController {
   }
 
   @PostMapping("/{draftId}/approve")
-  public ContentDraftResponse approve(@PathVariable @Positive Long draftId, @Valid @RequestBody ReviewRequest request) {
-    return ContentDraftResponse.from(service.approve(draftId, request.reviewer(), request.note()));
+  public ContentDraftResponse approve(
+      @PathVariable @Positive Long draftId, @Valid @RequestBody ReviewRequest request) {
+    return ContentDraftResponse.from(
+        service.approve(draftId, request.reviewer(), request.note()));
   }
 
   @PostMapping("/{draftId}/reject")
-  public ContentDraftResponse reject(@PathVariable @Positive Long draftId, @Valid @RequestBody RejectRequest request) {
-    return ContentDraftResponse.from(service.reject(draftId, request.reviewer(), request.reason()));
+  public ContentDraftResponse reject(
+      @PathVariable @Positive Long draftId, @Valid @RequestBody RejectRequest request) {
+    return ContentDraftResponse.from(
+        service.reject(draftId, request.reviewer(), request.reason()));
   }
 
   @GetMapping("/{draftId}/readiness")
-  public ContentDraftReadinessService.ReadinessResult readiness(@PathVariable @Positive Long draftId) {
+  public ContentDraftReadinessService.ReadinessResult readiness(
+      @PathVariable @Positive Long draftId) {
     return readiness.evaluate(service.get(draftId));
   }
 
-  public record ReviewRequest(@NotBlank @Size(max = 120) String reviewer, @Size(max = 1000) String note) {}
-  public record RejectRequest(@NotBlank @Size(max = 120) String reviewer, @NotBlank @Size(max = 1000) String reason) {}
+  public record ReviewRequest(
+      @NotBlank @Size(max = 120) String reviewer, @Size(max = 1000) String note) {}
 
-  public record ContentDraftResponse(Long id, Long matchId, String league, String homeTeam,
-      String awayTeam, Provider provider, ContentDraftStatus status, String title, String body,
-      String modelVersion, String templateVersion, Instant computedAt, Instant createdAt,
-      String reviewedBy, Instant reviewedAt, String reviewNote, List<EvidenceResponse> evidence) {
+  public record RejectRequest(
+      @NotBlank @Size(max = 120) String reviewer, @NotBlank @Size(max = 1000) String reason) {}
+
+  public record ContentDraftResponse(
+      Long id,
+      Long matchId,
+      String league,
+      String homeTeam,
+      String awayTeam,
+      Provider provider,
+      ContentDraftStatus status,
+      String title,
+      String body,
+      String modelVersion,
+      String templateVersion,
+      int revision,
+      Long analyticsSnapshotId,
+      Instant analyticsComputedAt,
+      Instant createdAt,
+      String reviewedBy,
+      Instant reviewedAt,
+      String reviewNote,
+      List<EvidenceResponse> evidence) {
     static ContentDraftResponse from(ContentDraft draft) {
       var match = draft.getMatch();
-      return new ContentDraftResponse(draft.getId(), match.getId(),
-          match.getSeason().getLeague().getName(), match.getHomeTeam().getName(), match.getAwayTeam().getName(),
-          draft.getProvider(), draft.getStatus(), draft.getTitle(), draft.getBody(), draft.getModelVersion(),
-          draft.getTemplateVersion(), draft.getAnalytics().getComputedAt(), draft.getCreatedAt(),
-          draft.getReviewedBy(), draft.getReviewedAt(), draft.getReviewNote(),
+      return new ContentDraftResponse(
+          draft.getId(),
+          match.getId(),
+          match.getSeason().getLeague().getName(),
+          match.getHomeTeam().getName(),
+          match.getAwayTeam().getName(),
+          draft.getProvider(),
+          draft.getStatus(),
+          draft.getTitle(),
+          draft.getBody(),
+          draft.getModelVersion(),
+          draft.getTemplateVersion(),
+          draft.getRevision(),
+          draft.getAnalytics().getId(),
+          draft.getAnalyticsComputedAt(),
+          draft.getCreatedAt(),
+          draft.getReviewedBy(),
+          draft.getReviewedAt(),
+          draft.getReviewNote(),
           draft.getEvidence().stream().map(EvidenceResponse::from).toList());
     }
   }
 
-  public record EvidenceResponse(Long id, String claimKey, String claimLabel, String sourceType,
-      Long sourceRecordId, String sourceField, String sourceValue) {
+  public record EvidenceResponse(
+      Long id,
+      String claimKey,
+      String claimLabel,
+      String sourceType,
+      Long sourceRecordId,
+      String sourceField,
+      String sourceValue) {
     static EvidenceResponse from(ContentDraftEvidence item) {
-      return new EvidenceResponse(item.getId(), item.getClaimKey(), item.getClaimLabel(),
-          item.getSourceType(), item.getSourceRecordId(), item.getSourceField(), item.getSourceValue());
+      return new EvidenceResponse(
+          item.getId(),
+          item.getClaimKey(),
+          item.getClaimLabel(),
+          item.getSourceType(),
+          item.getSourceRecordId(),
+          item.getSourceField(),
+          item.getSourceValue());
     }
   }
 }
