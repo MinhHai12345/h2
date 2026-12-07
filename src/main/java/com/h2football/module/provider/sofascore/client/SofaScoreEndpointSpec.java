@@ -43,7 +43,9 @@ public record SofaScoreEndpointSpec(String matcher, boolean required, Pattern pa
 
   private static String responsePath(String url) {
     try {
-      return normalize(URI.create(url).getRawPath());
+      URI uri = URI.create(url);
+      String path = normalize(uri.getRawPath());
+      return uri.getRawQuery() == null ? path : path + "?" + uri.getRawQuery();
     } catch (RuntimeException exception) {
       return null;
     }
