@@ -12,6 +12,11 @@ public interface ContentDraftRepository extends JpaRepository<ContentDraft, Long
       findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
           Long matchId, Provider provider, String modelVersion, String templateVersion);
 
+  @EntityGraph(
+      attributePaths = {
+        "match", "match.season", "match.season.league", "match.homeTeam", "match.awayTeam",
+        "analytics", "evidence"
+      })
   List<ContentDraft> findAllByMatchIdOrderByCreatedAtDesc(Long matchId);
 
   @Override
