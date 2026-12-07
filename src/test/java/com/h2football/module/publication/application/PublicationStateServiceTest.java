@@ -99,4 +99,22 @@ class PublicationStateServiceTest {
     assertThat(attempt.getStatus()).isEqualTo(PublicationAttemptStatus.DELIVERY_UNKNOWN);
     assertThat(attempt.getCompletedAt()).isEqualTo(NOW);
   }
+
+  @Test
+  void reconciliationUpdatesTheExistingAttemptAndAllowsExplicitRetry() {
+    publication.beginAttempt();
+    PublicationAttempt attempt = new PublicationAttempt(publication, 1, NOW.minusSeconds(10));
+    attempt.markDeliveryUnknown(
+        NOW.minusSeconds(5), null, "TRANSPORT_OUTCOME_UNKNOWN", "No response");
+    when(publications.findByIdForUpdate(88L)).thenReturn(Optional.of(publication));
+    when(attempts.findByPublicationIdAndAttemptNumber(88L, 1))
+        .thenReturn(Optional.of(attempt));
+
+    service.reconcileNotDelivered(88L, "editor", "Đã xác nhận channel không có bài viết");
+
+    assertThat(publication.getStatus()).isEqualTo(PublicationStatus.FAILED);
+    assertThat(attempt.getStatus()).isEqualTo(PublicationAttemptStatus.FAILED);
+    assertThat(attempt.getResponseSummary()).contains("Manually reconciled");
+    assertThat(publication.beginAttempt()).isEqualTo(2);
+  }
 }
