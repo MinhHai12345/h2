@@ -1,6 +1,5 @@
 package com.h2football.module.analytics.application;
 
-import com.h2football.module.analytics.application.MatchAnalyticsCalculator.MatchProbabilities;
 import com.h2football.module.analytics.application.PlayerImpactApplicationService.MatchPlayerImpactResponse;
 import com.h2football.module.analytics.application.PlayerImpactApplicationService.TeamImpact;
 import com.h2football.module.analytics.domain.model.MatchAnalytics;

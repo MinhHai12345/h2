@@ -27,12 +27,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class ModelRegistryApplicationServiceTest {
   @Mock private ModelRegistryEntryRepository registry;
   @Mock private ModelEvaluationApplicationService evaluation;
+  @Mock private AnalyticsModelStrategyResolver strategyResolver;
   private ModelRegistryApplicationService service;
 
   @BeforeEach
   void setUp() {
     service = new ModelRegistryApplicationService(
-        registry, evaluation, Clock.fixed(Instant.parse("2026-12-07T10:00:00Z"), ZoneOffset.UTC));
+        registry, evaluation, strategyResolver, Clock.fixed(Instant.parse("2026-12-07T10:00:00Z"), ZoneOffset.UTC));
   }
 
   @Test

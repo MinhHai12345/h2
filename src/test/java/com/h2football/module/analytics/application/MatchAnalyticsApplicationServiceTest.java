@@ -11,8 +11,6 @@ import com.h2football.module.analytics.domain.model.MatchAnalytics;
 import com.h2football.module.analytics.domain.model.MatchAnalyticsStatus;
 import com.h2football.module.analytics.domain.repository.MatchAnalyticsRepository;
 import com.h2football.module.analytics.domain.repository.ModelRegistryEntryRepository;
-import com.h2football.module.analytics.domain.model.ModelRegistryStatus;
-import java.util.ArrayList;
 
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.masterdata.domain.model.Season;
