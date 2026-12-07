@@ -1,0 +1,45 @@
+CREATE TABLE model_monitoring_runs (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  season_id BIGINT NOT NULL,
+  provider VARCHAR(40) NOT NULL,
+  model_version VARCHAR(40) NULL,
+  status VARCHAR(40) NOT NULL,
+  window_size INT NOT NULL,
+  threshold_percent DECIMAL(8,3) NOT NULL,
+  evaluated_match_count INT NOT NULL,
+  brier_baseline DECIMAL(16,8) NULL,
+  brier_recent DECIMAL(16,8) NULL,
+  brier_increase_percent DECIMAL(16,8) NULL,
+  goal_mae_baseline DECIMAL(16,8) NULL,
+  goal_mae_recent DECIMAL(16,8) NULL,
+  goal_mae_increase_percent DECIMAL(16,8) NULL,
+  checked_at DATETIME(6) NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  updated_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  INDEX idx_model_monitoring_run_season_time (season_id, checked_at)
+);
+
+CREATE TABLE model_monitoring_alerts (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  season_id BIGINT NOT NULL,
+  provider VARCHAR(40) NOT NULL,
+  model_version VARCHAR(40) NOT NULL,
+  metric_key VARCHAR(40) NOT NULL,
+  status VARCHAR(20) NOT NULL,
+  first_detected_at DATETIME(6) NOT NULL,
+  last_detected_at DATETIME(6) NOT NULL,
+  acknowledged_at DATETIME(6) NULL,
+  acknowledged_by VARCHAR(100) NULL,
+  resolved_at DATETIME(6) NULL,
+  resolved_by VARCHAR(100) NULL,
+  latest_baseline_value DECIMAL(16,8) NULL,
+  latest_recent_value DECIMAL(16,8) NULL,
+  latest_increase_percent DECIMAL(16,8) NULL,
+  created_at DATETIME(6) NOT NULL,
+  updated_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT uk_model_monitoring_alert_key
+    UNIQUE (season_id, provider, model_version, metric_key),
+  INDEX idx_model_monitoring_alert_status_time (status, last_detected_at)
+);
