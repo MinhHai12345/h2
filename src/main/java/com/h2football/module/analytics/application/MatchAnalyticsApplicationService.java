@@ -30,9 +30,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class MatchAnalyticsApplicationService {
   private static final int FORM_PERIOD = 5;
   private static final int XG_HISTORY_LIMIT = 10;
+  private static final int MINIMUM_TEAM_HISTORY_MATCHES = 2;
+  private static final int MINIMUM_XG_OBSERVATIONS = 2;
   private static final String EXPECTED_GOALS_KEY = "expectedGoals";
   private static final String ALL_PERIOD = "ALL";
-  private static final String MODEL_VERSION = "poisson-ema-player-impact-v2";
+  private static final String MODEL_VERSION = "poisson-ema-player-impact-readiness-v3";
 
   private final MatchRepository matches;
   private final MatchStatisticRepository matchStatistics;
@@ -104,15 +106,20 @@ public class MatchAnalyticsApplicationService {
     BigDecimal awayXgFor = average(awayHistory.expectedGoalsFor());
     BigDecimal awayXgAgainst = average(awayHistory.expectedGoalsAgainst());
 
+    String readinessReason = readinessReason(homeHistory, awayHistory);
     MatchAnalyticsSnapshot snapshot;
-    if (homeXgFor == null || awayXgFor == null || homeXgAgainst == null || awayXgAgainst == null) {
+    if (readinessReason != null
+        || homeXgFor == null || awayXgFor == null || homeXgAgainst == null || awayXgAgainst == null) {
+      String reason = readinessReason != null
+          ? readinessReason + missingMetricsSuffix(homeXgFor, awayXgFor, homeXgAgainst, awayXgAgainst)
+          : missingMetrics(homeXgFor, awayXgFor, homeXgAgainst, awayXgAgainst);
       snapshot =
           insufficient(
               homeForm,
               awayForm,
               homeHistory.matchesPlayed(),
               awayHistory.matchesPlayed(),
-              missingMetrics(homeXgFor, awayXgFor, homeXgAgainst, awayXgAgainst));
+              reason);
     } else {
       BigDecimal baseHome =
           homeXgFor.add(awayXgAgainst).divide(BigDecimal.valueOf(2), 6, RoundingMode.HALF_UP);
@@ -157,6 +164,33 @@ public class MatchAnalyticsApplicationService {
               null);
     }
     return persist(target, provider, snapshot);
+  }
+
+  private String readinessReason(TeamHistory home, TeamHistory away) {
+    List<String> blockers = new ArrayList<>();
+    appendTeamBlockers(blockers, "home", home);
+    appendTeamBlockers(blockers, "away", away);
+    return blockers.isEmpty() ? null : "Insufficient historical data: " + String.join("; ", blockers);
+  }
+
+  private void appendTeamBlockers(List<String> blockers, String label, TeamHistory history) {
+    if (history.matchesPlayed() < MINIMUM_TEAM_HISTORY_MATCHES) {
+      blockers.add(label + " matches " + history.matchesPlayed() + "/" + MINIMUM_TEAM_HISTORY_MATCHES);
+    }
+    if (history.expectedGoalsFor().size() < MINIMUM_XG_OBSERVATIONS) {
+      blockers.add(label + " expectedGoals for observations "
+          + history.expectedGoalsFor().size() + "/" + MINIMUM_XG_OBSERVATIONS);
+    }
+    if (history.expectedGoalsAgainst().size() < MINIMUM_XG_OBSERVATIONS) {
+      blockers.add(label + " expectedGoals against observations "
+          + history.expectedGoalsAgainst().size() + "/" + MINIMUM_XG_OBSERVATIONS);
+    }
+  }
+
+  private String missingMetricsSuffix(
+      BigDecimal homeFor, BigDecimal awayFor, BigDecimal homeAgainst, BigDecimal awayAgainst) {
+    String missing = missingMetrics(homeFor, awayFor, homeAgainst, awayAgainst);
+    return missing.isBlank() ? "" : ". " + missing;
   }
 
   private BigDecimal combinedCoverage(MatchPlayerImpactResponse impact) {
@@ -241,11 +275,11 @@ public class MatchAnalyticsApplicationService {
   private String missingMetrics(
       BigDecimal homeFor, BigDecimal awayFor, BigDecimal homeAgainst, BigDecimal awayAgainst) {
     List<String> missing = new ArrayList<>();
-    if (homeFor == null) missing.add("home expected goals for");
-    if (awayFor == null) missing.add("away expected goals for");
-    if (homeAgainst == null) missing.add("home expected goals against");
-    if (awayAgainst == null) missing.add("away expected goals against");
-    return "Missing historical expectedGoals observations: " + String.join(", ", missing);
+    if (homeFor == null) missing.add("home expectedGoals for");
+    if (awayFor == null) missing.add("away expectedGoals for");
+    if (homeAgainst == null) missing.add("home expectedGoals against");
+    if (awayAgainst == null) missing.add("away expectedGoals against");
+    return missing.isEmpty() ? "" : "Missing historical expectedGoals observations: " + String.join(", ", missing);
   }
 
   private MatchAnalytics persist(Match match, Provider provider, MatchAnalyticsSnapshot snapshot) {

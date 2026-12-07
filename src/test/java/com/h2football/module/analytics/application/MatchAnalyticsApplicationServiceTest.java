@@ -105,7 +105,7 @@ class MatchAnalyticsApplicationServiceTest {
         .isBetween(BigDecimal.ZERO, new BigDecimal("100"));
     assertThat(result.getHomeHistoryMatches()).isEqualTo(2);
     assertThat(result.getAwayHistoryMatches()).isEqualTo(2);
-    assertThat(result.getModelVersion()).isEqualTo("poisson-ema-player-impact-v2");
+    assertThat(result.getModelVersion()).isEqualTo("poisson-ema-player-impact-readiness-v3");
   }
 
   @Test
