@@ -20,6 +20,25 @@ public interface MatchStatisticRepository extends JpaRepository<MatchStatistic, 
 
   void deleteAllByMatchIdAndProvider(Long matchId, Provider provider);
 
+  @Query("""
+      SELECT statistic.match.id AS matchId,
+             MAX(CASE WHEN statistic.period = :period
+                       AND statistic.statisticKey = :statisticKey
+                      THEN statistic.homeValue ELSE NULL END) AS homeExpectedGoals,
+             MAX(CASE WHEN statistic.period = :period
+                       AND statistic.statisticKey = :statisticKey
+                      THEN statistic.awayValue ELSE NULL END) AS awayExpectedGoals
+      FROM MatchStatistic statistic
+      WHERE statistic.match.id IN :matchIds
+        AND statistic.provider = :provider
+      GROUP BY statistic.match.id
+      """)
+  List<MatchExpectedGoalsCoverageProjection> findExpectedGoalsCoverageByMatchIds(
+      @Param("matchIds") List<Long> matchIds,
+      @Param("provider") Provider provider,
+      @Param("period") String period,
+      @Param("statisticKey") String statisticKey);
+
   @Query(
       value =
           """
