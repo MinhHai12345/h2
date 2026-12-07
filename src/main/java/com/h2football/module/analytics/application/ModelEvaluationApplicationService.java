@@ -81,18 +81,20 @@ public class ModelEvaluationApplicationService {
         continue;
       }
       EvaluationMetrics metrics =
-          calculator.calculate(
-              snapshot.getHomeWinProbability(),
-              snapshot.getDrawProbability(),
-              snapshot.getAwayWinProbability(),
-              match.getHomeScore(),
-              match.getAwayScore());
-      snapshot.evaluate(
-          match.getHomeScore(),
-          match.getAwayScore(),
-          metrics.brierScore(),
-          metrics.logLoss(),
-          evaluatedAt);
+          calculator.calculate(snapshot.getHomeWinProbability(), snapshot.getDrawProbability(),
+              snapshot.getAwayWinProbability(), match.getHomeScore(), match.getAwayScore());
+      ModelEvaluationCalculator.GoalMetrics homeGoalMetrics = null;
+      ModelEvaluationCalculator.GoalMetrics awayGoalMetrics = null;
+      if (snapshot.getPredictedHomeExpectedGoals() != null
+          && snapshot.getPredictedAwayExpectedGoals() != null) {
+        homeGoalMetrics = calculator.calculateGoalMetrics(snapshot.getPredictedHomeExpectedGoals(), match.getHomeScore());
+        awayGoalMetrics = calculator.calculateGoalMetrics(snapshot.getPredictedAwayExpectedGoals(), match.getAwayScore());
+      }
+      snapshot.evaluate(match.getHomeScore(), match.getAwayScore(), metrics.brierScore(), metrics.logLoss(),
+          homeGoalMetrics == null ? null : homeGoalMetrics.absoluteError(),
+          awayGoalMetrics == null ? null : awayGoalMetrics.absoluteError(),
+          homeGoalMetrics == null ? null : homeGoalMetrics.poissonLogLoss(),
+          awayGoalMetrics == null ? null : awayGoalMetrics.poissonLogLoss(), evaluatedAt);
       newlyEvaluatedByVersion.merge(snapshot.getModelVersion(), 1, Integer::sum);
     }
     return summarize(seasonId, provider, source, newlyEvaluatedByVersion);
@@ -140,10 +142,30 @@ public class ModelEvaluationApplicationService {
                   newlyEvaluatedByVersion.getOrDefault(entry.getKey(), 0),
                   average(evaluated.stream().map(MatchPredictionSnapshot::getBrierScore).toList()),
                   average(evaluated.stream().map(MatchPredictionSnapshot::getLogLoss).toList()),
-                  calibration(evaluated));
+                  (int) evaluated.stream().filter(item -> item.getHomeGoalAbsoluteError() != null
+                      && item.getAwayGoalAbsoluteError() != null).count(),
+                  averageGoalError(evaluated), averagePoissonGoalLogLoss(evaluated), calibration(evaluated));
             })
         .sorted(Comparator.comparing(ModelEvaluationReport::modelVersion))
         .toList();
+  }
+
+  private BigDecimal averageGoalError(List<MatchPredictionSnapshot> evaluated) {
+    List<BigDecimal> values = new ArrayList<>();
+    for (MatchPredictionSnapshot item : evaluated) {
+      if (item.getHomeGoalAbsoluteError() != null) values.add(item.getHomeGoalAbsoluteError());
+      if (item.getAwayGoalAbsoluteError() != null) values.add(item.getAwayGoalAbsoluteError());
+    }
+    return average(values);
+  }
+
+  private BigDecimal averagePoissonGoalLogLoss(List<MatchPredictionSnapshot> evaluated) {
+    List<BigDecimal> values = new ArrayList<>();
+    for (MatchPredictionSnapshot item : evaluated) {
+      if (item.getHomeGoalLogLoss() != null) values.add(item.getHomeGoalLogLoss());
+      if (item.getAwayGoalLogLoss() != null) values.add(item.getAwayGoalLogLoss());
+    }
+    return average(values);
   }
 
   private List<CalibrationBucket> calibration(List<MatchPredictionSnapshot> evaluated) {
@@ -227,6 +249,9 @@ public class ModelEvaluationApplicationService {
       int newlyEvaluatedSnapshots,
       BigDecimal averageBrierScore,
       BigDecimal averageLogLoss,
+      int goalMetricSnapshots,
+      BigDecimal meanAbsoluteGoalError,
+      BigDecimal averagePoissonGoalLogLoss,
       List<CalibrationBucket> calibration) {}
 
   public record CalibrationBucket(

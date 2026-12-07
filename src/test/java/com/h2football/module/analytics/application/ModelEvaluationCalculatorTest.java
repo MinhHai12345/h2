@@ -44,6 +44,19 @@ class ModelEvaluationCalculatorTest {
   }
 
   @Test
+  void calculatesExpectedGoalAbsoluteErrorAndPoissonLogLoss() {
+    var result = calculator.calculateGoalMetrics(new BigDecimal("1.5"), 2);
+    assertThat(result.absoluteError()).isEqualByComparingTo("0.5000000000");
+    assertThat(result.poissonLogLoss()).isPositive();
+  }
+
+  @Test
+  void rejectsInvalidExpectedGoalsForGoalEvaluation() {
+    assertThatThrownBy(() -> calculator.calculateGoalMetrics(new BigDecimal("-0.1"), 1))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void rejectsProbabilitiesThatDoNotSumToOne() {
     assertThatThrownBy(
             () ->
