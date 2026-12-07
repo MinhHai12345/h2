@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,8 +44,7 @@ public class PublicationOperationsController {
     if (size < 1 || size > MAX_PAGE_SIZE) {
       throw new IllegalArgumentException("size must be between 1 and 100");
     }
-    Page<Publication> result =
-        operations.findAll(status, PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "updatedAt")));
+    Page<Publication> result = operations.findAll(status, PageRequest.of(page, size));
     return PublicationPageResponse.from(result);
   }
 
