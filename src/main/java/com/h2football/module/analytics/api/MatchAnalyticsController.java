@@ -1,6 +1,7 @@
 package com.h2football.module.analytics.api;
 
 import com.h2football.module.analytics.application.MatchAnalyticsApplicationService;
+import com.h2football.module.analytics.application.SeasonMatchAnalyticsRefreshApplicationService;
 import com.h2football.module.analytics.domain.model.MatchAnalytics;
 import com.h2football.module.identity.domain.model.Provider;
 import java.nio.charset.StandardCharsets;
@@ -16,12 +17,16 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 public class MatchAnalyticsController {
   private final MatchAnalyticsApplicationService analytics;
+  private final SeasonMatchAnalyticsRefreshApplicationService seasonRefresh;
 
   @Value("${app.ingestion.operations.api-key:}")
   private String configuredApiKey;
 
-  public MatchAnalyticsController(MatchAnalyticsApplicationService analytics) {
+  public MatchAnalyticsController(
+      MatchAnalyticsApplicationService analytics,
+      SeasonMatchAnalyticsRefreshApplicationService seasonRefresh) {
     this.analytics = analytics;
+    this.seasonRefresh = seasonRefresh;
   }
 
   @GetMapping("/api/v1/matches/{matchId}/analytics")
@@ -36,6 +41,18 @@ public class MatchAnalyticsController {
     return analytics.findBySeason(seasonId, provider).stream()
         .map(MatchAnalyticsResponse::from)
         .toList();
+  }
+
+  @PostMapping("/api/v1/seasons/{seasonId}/match-analytics/rebuild-upcoming")
+  public ResponseEntity<?> rebuildUpcoming(
+      @PathVariable Long seasonId,
+      @RequestParam(defaultValue = "SOFASCORE") Provider provider,
+      @RequestHeader(name = "X-Ingestion-Admin-Key", required = false) String suppliedApiKey) {
+    ResponseEntity<Map<String, String>> authorization = authorize(suppliedApiKey);
+    if (authorization != null) {
+      return ResponseEntity.status(authorization.getStatusCode()).body(authorization.getBody());
+    }
+    return ResponseEntity.ok(seasonRefresh.rebuildUpcoming(seasonId, provider));
   }
 
   @PostMapping("/api/v1/matches/{matchId}/analytics/rebuild")
