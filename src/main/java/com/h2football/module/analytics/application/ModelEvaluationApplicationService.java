@@ -302,18 +302,22 @@ public class ModelEvaluationApplicationService {
           item.modelVersion(), item.commonSampleSize(), item.averageBrierScore(),
           item.averageLogLoss(), item.goalMetricSampleSize(), item.meanAbsoluteGoalError(),
           item.averagePoissonGoalLogLoss(), outcomeEligible,
-          outcomeEligible ? rank(source, item, ModelMetric.BRIER) : null,
-          outcomeEligible ? rank(source, item, ModelMetric.LOG_LOSS) : null,
-          goalEligible ? rank(source, item, ModelMetric.GOAL_MAE) : null,
-          goalEligible ? rank(source, item, ModelMetric.POISSON_LOG_LOSS) : null));
+          outcomeEligible ? rank(source, item, ModelMetric.BRIER, minimumSampleSize, false) : null,
+          outcomeEligible ? rank(source, item, ModelMetric.LOG_LOSS, minimumSampleSize, false) : null,
+          goalEligible ? rank(source, item, ModelMetric.GOAL_MAE, minimumSampleSize, true) : null,
+          goalEligible ? rank(source, item, ModelMetric.POISSON_LOG_LOSS, minimumSampleSize, true) : null));
     }
     return List.copyOf(result);
   }
 
-  private Integer rank(List<ModelComparison> models, ModelComparison selected, ModelMetric metric) {
+  private Integer rank(
+      List<ModelComparison> models, ModelComparison selected, ModelMetric metric,
+      int minimumSampleSize, boolean goalMetric) {
     BigDecimal selectedValue = metric.value(selected);
     if (selectedValue == null) return null;
     long better = models.stream()
+        .filter(candidate -> (goalMetric
+            ? candidate.goalMetricSampleSize() : candidate.commonSampleSize()) >= minimumSampleSize)
         .map(metric::value)
         .filter(java.util.Objects::nonNull)
         .filter(value -> value.compareTo(selectedValue) < 0)

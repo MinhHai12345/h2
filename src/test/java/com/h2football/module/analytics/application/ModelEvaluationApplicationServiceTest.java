@@ -118,7 +118,7 @@ class ModelEvaluationApplicationServiceTest {
 
     when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
         5L, Provider.SOFASCORE)).thenReturn(List.of(
-            versionOne, versionTwo, extraVersionTwo, modelTwoOnly));
+            versionOne, versionTwo, modelTwoOnly));
 
     var report = service.compareSeasonModels(5L, Provider.SOFASCORE, 1);
 
