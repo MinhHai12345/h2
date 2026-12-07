@@ -1,0 +1,10 @@
+package com.h2football.module.analytics.domain.repository;
+
+import com.h2football.module.analytics.domain.model.ModelActivationHistory;
+import com.h2football.module.identity.domain.model.Provider;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface ModelActivationHistoryRepository extends JpaRepository<ModelActivationHistory, Long> {
+  List<ModelActivationHistory> findAllByProviderOrderByActivatedAtDescIdDesc(Provider provider);
+}

@@ -68,8 +68,19 @@ public class ModelRegistryEntry extends AuditableEntity {
     if (status != ModelRegistryStatus.CHALLENGER || promotedAt == null) {
       throw new IllegalStateException("Only a challenger can be promoted");
     }
+    activate(promotedAt);
+  }
+
+  public void restoreAsChampion(Instant activatedAt) {
+    if (status != ModelRegistryStatus.RETIRED || activatedAt == null) {
+      throw new IllegalStateException("Only a retired model can be restored");
+    }
+    activate(activatedAt);
+  }
+
+  private void activate(Instant activatedAt) {
     this.status = ModelRegistryStatus.CHAMPION;
-    this.promotedAt = promotedAt;
+    this.promotedAt = activatedAt;
     this.retiredAt = null;
   }
 
