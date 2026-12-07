@@ -25,4 +25,8 @@ The content generator already maps `INSUFFICIENT_DATA` analytics to `BLOCKED_INS
 
 - Rebuild analytics after historical-statistics backfill using the existing season analytics refresh endpoint.
 - The model version is incremented to `poisson-ema-player-impact-readiness-v3` because the input eligibility contract has changed.
-- Thresholds are intentionally conservative MVP defaults and should be recalibrated from historical model evaluation before increasing them.
+- The defaults are minimum operational floors, not evidence of statistical robustness. They can be tuned with:
+- `app.analytics.readiness.minimum-history-matches` (default: `2`)
+- `app.analytics.readiness.minimum-xg-observations` (default: `2`)
+
+Recalibrate these values with historical model evaluation before production use.
