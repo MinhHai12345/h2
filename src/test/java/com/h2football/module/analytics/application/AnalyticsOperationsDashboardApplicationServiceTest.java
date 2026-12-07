@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import com.h2football.module.analytics.domain.model.ModelMonitoringAlert;
 import com.h2football.module.analytics.domain.model.ModelMonitoringAlertStatus;
 import com.h2football.module.analytics.domain.model.ModelMonitoringRun;
+import com.h2football.module.analytics.domain.model.ModelMonitoringStatus;
 import com.h2football.module.analytics.domain.model.ModelRegistryEntry;
 import com.h2football.module.analytics.domain.model.ModelRegistryStatus;
 import com.h2football.module.analytics.domain.repository.ModelMonitoringAlertRepository;
@@ -37,12 +38,10 @@ class AnalyticsOperationsDashboardApplicationServiceTest {
     champion.promote(now);
     when(registry.findByProvider(Provider.SOFASCORE)).thenReturn(List.of(champion));
 
-    ModelDegradationMonitoringApplicationService.ModelMonitoringReport report =
-        new ModelDegradationMonitoringApplicationService.ModelMonitoringReport(
-            10L, Provider.SOFASCORE, "model-v3",
-            ModelDegradationMonitoringApplicationService.MonitoringStatus.HEALTHY,
-            20, new BigDecimal("25"), 40, null, null, false, "Healthy");
-    ModelMonitoringRun run = new ModelMonitoringRun(report, now);
+    ModelMonitoringRun run = new ModelMonitoringRun(
+        10L, Provider.SOFASCORE, "model-v3", ModelMonitoringStatus.HEALTHY,
+        20, new BigDecimal("25"), 40,
+        null, null, null, null, null, null, now);
     when(monitoringRuns.findTop100BySeasonIdAndProviderOrderByCheckedAtDescIdDesc(
         10L, Provider.SOFASCORE)).thenReturn(List.of(run));
 
@@ -65,8 +64,7 @@ class AnalyticsOperationsDashboardApplicationServiceTest {
     var result = dashboard.getDashboard(10L, Provider.SOFASCORE);
 
     assertThat(result.champion().modelVersion()).isEqualTo("model-v3");
-    assertThat(result.latestMonitoring().status())
-        .isEqualTo(ModelDegradationMonitoringApplicationService.MonitoringStatus.HEALTHY);
+    assertThat(result.latestMonitoring().status()).isEqualTo(ModelMonitoringStatus.HEALTHY);
     assertThat(result.alerts().open()).isEqualTo(1);
     assertThat(result.alerts().resolved()).isEqualTo(1);
     assertThat(result.alerts().total()).isEqualTo(2);
