@@ -123,23 +123,29 @@ public class ContentDraft extends AuditableEntity {
 
   public void approve(String reviewer, Instant reviewedAt, String note) {
     requireReviewState();
-    this.reviewedBy = required(reviewer, "reviewer", 120);
+    String normalizedReviewer = required(reviewer, "reviewer", 120);
     if (reviewedAt == null) {
       throw new IllegalArgumentException("reviewedAt is required");
     }
+    String normalizedNote = optional(note, 1000);
+
+    this.reviewedBy = normalizedReviewer;
     this.reviewedAt = reviewedAt;
-    this.reviewNote = optional(note, 1000);
+    this.reviewNote = normalizedNote;
     this.status = ContentDraftStatus.APPROVED;
   }
 
   public void reject(String reviewer, Instant reviewedAt, String reason) {
     requireReviewState();
-    this.reviewedBy = required(reviewer, "reviewer", 120);
+    String normalizedReviewer = required(reviewer, "reviewer", 120);
     if (reviewedAt == null) {
       throw new IllegalArgumentException("reviewedAt is required");
     }
+    String normalizedReason = required(reason, "reason", 1000);
+
+    this.reviewedBy = normalizedReviewer;
     this.reviewedAt = reviewedAt;
-    this.reviewNote = required(reason, "reason", 1000);
+    this.reviewNote = normalizedReason;
     this.status = ContentDraftStatus.REJECTED;
   }
 
