@@ -1,7 +1,6 @@
 package com.h2football.module.analytics.domain.repository;
 
 import com.h2football.module.analytics.domain.model.ModelRegistryEntry;
-import com.h2football.module.analytics.domain.model.ModelRegistryStatus;
 import com.h2football.module.identity.domain.model.Provider;
 import jakarta.persistence.LockModeType;
 import java.util.List;
