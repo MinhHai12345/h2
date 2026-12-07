@@ -236,7 +236,7 @@ public class ModelEvaluationApplicationService {
 
     Map<String, Map<Long, MatchPredictionSnapshot>> latestByModel = new java.util.TreeMap<>();
     for (MatchPredictionSnapshot snapshot : loadSnapshots(seasonId, provider)) {
-      if (!snapshot.isEvaluated() || snapshot.getMatch().getId() == null) {
+      if (snapshot.getMatch().getId() == null) {
         continue;
       }
       latestByModel.computeIfAbsent(snapshot.getModelVersion(), ignored -> new HashMap<>())
@@ -244,6 +244,9 @@ public class ModelEvaluationApplicationService {
               (current, candidate) -> candidate.getComputedAt().isAfter(current.getComputedAt())
                   ? candidate : current);
     }
+    latestByModel.values().forEach(modelSnapshots ->
+        modelSnapshots.entrySet().removeIf(entry -> !entry.getValue().isEvaluated()));
+    latestByModel.entrySet().removeIf(entry -> entry.getValue().isEmpty());
 
     if (latestByModel.size() < 2) {
       return new ModelComparisonReport(seasonId, provider, minimumSampleSize, 0,
