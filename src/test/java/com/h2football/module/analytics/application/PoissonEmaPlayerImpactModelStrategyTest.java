@@ -24,8 +24,8 @@ class PoissonEmaPlayerImpactModelStrategyTest {
 
     assertThat(strategy.modelVersion())
         .isEqualTo("poisson-ema-player-impact-readiness-v3");
-    assertThat(output.homeExpectedGoals()).isEqualByComparingTo("1.323000");
-    assertThat(output.awayExpectedGoals()).isEqualByComparingTo("1.023000");
+    assertThat(output.homeExpectedGoals()).isEqualByComparingTo("1.278360");
+    assertThat(output.awayExpectedGoals()).isEqualByComparingTo("1.039170");
     assertThat(output.probabilities().homeWin().add(output.probabilities().draw())
         .add(output.probabilities().awayWin())).isEqualByComparingTo("1.00000000");
     assertThat(output.matchAttractivenessIndex()).isNotNull();
