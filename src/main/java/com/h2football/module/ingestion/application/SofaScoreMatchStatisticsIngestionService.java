@@ -50,6 +50,11 @@ public class SofaScoreMatchStatisticsIngestionService {
                         item.homeValue(),
                         item.awayValue()))
             .toList();
+    // An empty provider response is not proof that previously stored observations are invalid.
+    // Preserve existing statistics and allow a later retry instead of deleting canonical data.
+    if (inputs.isEmpty()) {
+      return new StatisticsSyncResult(sofaScoreEventId, matchId, 0, 0);
+    }
     int stored = statistics.replaceFromProvider(matchId, PROVIDER, inputs);
     return new StatisticsSyncResult(sofaScoreEventId, matchId, snapshots.size(), stored);
   }
