@@ -27,7 +27,7 @@ public class PublicationApplicationService {
       ContentDraftReadinessService readiness,
       PublicationStateService state,
       TelegramPublisher telegram,
-      @Value("${app.social.telegram.channel-id:}") String channelId) {
+      @Value("\${app.social.telegram.channel-id:}") String channelId) {
     this.drafts = drafts;
     this.readiness = readiness;
     this.state = state;
@@ -58,9 +58,7 @@ public class PublicationApplicationService {
 
     TelegramPublishResult sendResult;
     try {
-      sendResult = telegram.publish(draft.getTitle() + "
-
-" + draft.getBody());
+      sendResult = telegram.publish(draft.getTitle() + "\n\n" + draft.getBody());
       if (sendResult == null) {
         sendResult = new TelegramPublishResult(
             false, false, null, null, "EMPTY_TELEGRAM_RESULT",
