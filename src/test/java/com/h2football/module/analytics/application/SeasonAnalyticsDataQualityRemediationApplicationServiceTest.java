@@ -66,8 +66,9 @@ class SeasonAnalyticsDataQualityRemediationApplicationServiceTest {
     when(backfill.backfill(5L, Provider.SOFASCORE, 100, false)).thenReturn(backfillResult(false));
     List<Match> seasonMatches = List.of(upcoming(1L), upcoming(2L), finishedMissingScore(3L));
     when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L)).thenReturn(seasonMatches);
+    List<MatchAnalytics> analyticsRows = List.of(readyAnalytics(1L));
     when(analytics.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(
-        5L, Provider.SOFASCORE)).thenReturn(List.of(readyAnalytics(1L)));
+        5L, Provider.SOFASCORE)).thenReturn(analyticsRows);
     MatchAnalytics rebuilt = mock(MatchAnalytics.class);
     when(rebuilt.getStatus()).thenReturn(MatchAnalyticsStatus.READY);
     when(rebuilt.getComputedAt()).thenReturn(NOW);
