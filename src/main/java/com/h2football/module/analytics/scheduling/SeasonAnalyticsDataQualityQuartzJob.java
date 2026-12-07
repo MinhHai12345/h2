@@ -1,7 +1,6 @@
 package com.h2football.module.analytics.scheduling;
 
-import com.h2football.module.analytics.application.SeasonAnalyticsDataQualityRemediationApplicationService;
-import com.h2football.module.identity.domain.model.Provider;
+import com.h2football.module.analytics.application.SeasonDataQualityExecutionApplicationService;
 import java.util.Arrays;
 import java.util.List;
 import org.quartz.DisallowConcurrentExecution;
@@ -22,11 +21,11 @@ public class SeasonAnalyticsDataQualityQuartzJob extends QuartzJobBean {
   private static final Logger log =
       LoggerFactory.getLogger(SeasonAnalyticsDataQualityQuartzJob.class);
 
-  private final SeasonAnalyticsDataQualityRemediationApplicationService remediation;
+  private final SeasonDataQualityExecutionApplicationService executions;
 
   public SeasonAnalyticsDataQualityQuartzJob(
-      SeasonAnalyticsDataQualityRemediationApplicationService remediation) {
-    this.remediation = remediation;
+      SeasonDataQualityExecutionApplicationService executions) {
+    this.executions = executions;
   }
 
   @Override
@@ -35,37 +34,16 @@ public class SeasonAnalyticsDataQualityQuartzJob extends QuartzJobBean {
     List<Long> seasonIds = parseSeasonIds(parameters.getString(SEASON_IDS));
     int limit = parameters.getInt(LIMIT);
     boolean dryRun = parameters.getBoolean(DRY_RUN);
-    int succeeded = 0;
-    int failed = 0;
 
-    for (Long seasonId : seasonIds) {
-      try {
-        var result = remediation.remediate(seasonId, Provider.SOFASCORE, limit, dryRun);
-        succeeded++;
-        log.info(
-            "Season data-quality remediation completed: seasonId={}, dryRun={}, statisticsSynced={}, analyticsReady={}, analyticsFailed={}",
-            seasonId,
-            dryRun,
-            result.statisticsMatchesSynchronized(),
-            result.analyticsReady(),
-            result.analyticsFailed());
-      } catch (RuntimeException exception) {
-        failed++;
-        log.error(
-            "Season data-quality remediation failed: seasonId={}, dryRun={}",
-            seasonId,
-            dryRun,
-            exception);
-      }
-    }
+    var results = executions.executeScheduledBatch(seasonIds, limit, dryRun);
+    int completed = (int) results.stream().filter(item -> "COMPLETED".equals(item.status())).count();
+    int partial = (int) results.stream().filter(item -> "PARTIAL_FAILURE".equals(item.status())).count();
+    int failed = (int) results.stream().filter(item -> "FAILED".equals(item.status())).count();
 
     log.info(
-        "Season data-quality scheduled run finished: seasonCount={}, succeeded={}, failed={}, dryRun={}",
-        seasonIds.size(),
-        succeeded,
-        failed,
-        dryRun);
-    if (succeeded == 0 && failed > 0) {
+        "Season data-quality scheduled run persisted: seasonCount={}, completed={}, partialFailure={}, failed={}, dryRun={}",
+        results.size(), completed, partial, failed, dryRun);
+    if (completed + partial == 0 && failed > 0) {
       throw new JobExecutionException(
           "Data-quality remediation failed for all configured seasons", false);
     }
@@ -76,13 +54,12 @@ public class SeasonAnalyticsDataQualityQuartzJob extends QuartzJobBean {
       throw new JobExecutionException("No season identifiers configured for data-quality job");
     }
     try {
-      List<Long> seasonIds =
-          Arrays.stream(configuredSeasonIds.split(","))
-              .map(String::trim)
-              .filter(value -> !value.isEmpty())
-              .map(Long::parseLong)
-              .distinct()
-              .toList();
+      List<Long> seasonIds = Arrays.stream(configuredSeasonIds.split(","))
+          .map(String::trim)
+          .filter(value -> !value.isEmpty())
+          .map(Long::parseLong)
+          .distinct()
+          .toList();
       if (seasonIds.isEmpty() || seasonIds.stream().anyMatch(id -> id <= 0)) {
         throw new IllegalArgumentException("Season identifiers must be positive");
       }

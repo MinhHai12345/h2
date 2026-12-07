@@ -3,8 +3,8 @@ package com.h2football.module.analytics.scheduling;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
-import com.h2football.module.analytics.application.SeasonAnalyticsDataQualityRemediationApplicationService;
-import com.h2football.module.identity.domain.model.Provider;
+import com.h2football.module.analytics.application.SeasonDataQualityExecutionApplicationService;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.quartz.JobDataMap;
@@ -13,38 +13,39 @@ import org.quartz.JobExecutionException;
 
 class SeasonAnalyticsDataQualityQuartzJobTest {
   @Test
-  void processesConfiguredSeasonsAndContinuesAfterOneSeasonFails() throws Exception {
-    var remediation = mock(SeasonAnalyticsDataQualityRemediationApplicationService.class);
-    var job = new TestableJob(remediation);
-    JobExecutionContext context = context("10,20,10", 100, true);
+  void delegatesConfiguredUniqueSeasonsToPersistentExecutionService() throws Exception {
+    var executions = mock(SeasonDataQualityExecutionApplicationService.class);
+    var job = new TestableJob(executions);
+    when(executions.executeScheduledBatch(List.of(10L, 20L), 100, true))
+        .thenReturn(List.of(response("COMPLETED"), response("FAILED")));
 
-    when(remediation.remediate(10L, Provider.SOFASCORE, 100, true))
-        .thenReturn(result());
-    when(remediation.remediate(20L, Provider.SOFASCORE, 100, true))
-        .thenThrow(new IllegalStateException("temporary failure"));
+    job.run(context("10,20,10", 100, true));
 
-    job.run(context);
-
-    verify(remediation).remediate(10L, Provider.SOFASCORE, 100, true);
-    verify(remediation).remediate(20L, Provider.SOFASCORE, 100, true);
+    verify(executions).executeScheduledBatch(List.of(10L, 20L), 100, true);
   }
 
   @Test
   void failsWhenNoSeasonIdentifiersAreConfigured() {
-    var job = new TestableJob(mock(SeasonAnalyticsDataQualityRemediationApplicationService.class));
+    var job = new TestableJob(mock(SeasonDataQualityExecutionApplicationService.class));
     assertThatThrownBy(() -> job.run(context("", 100, true)))
         .isInstanceOf(JobExecutionException.class);
   }
 
   @Test
   void failsWhenEveryConfiguredSeasonFails() {
-    var remediation = mock(SeasonAnalyticsDataQualityRemediationApplicationService.class);
-    when(remediation.remediate(10L, Provider.SOFASCORE, 100, false))
-        .thenThrow(new IllegalStateException("failed"));
-    var job = new TestableJob(remediation);
+    var executions = mock(SeasonDataQualityExecutionApplicationService.class);
+    when(executions.executeScheduledBatch(List.of(10L), 100, false))
+        .thenReturn(List.of(response("FAILED")));
+    var job = new TestableJob(executions);
 
     assertThatThrownBy(() -> job.run(context("10", 100, false)))
         .isInstanceOf(JobExecutionException.class);
+  }
+
+  private SeasonDataQualityExecutionApplicationService.ExecutionResponse response(String status) {
+    return new SeasonDataQualityExecutionApplicationService.ExecutionResponse(
+        1L, "group", 10L, "SOFASCORE", status, true, 100, 1, null,
+        java.time.Instant.now(), java.time.Instant.now(), 0, 0, 0, 0, 0, 0, 0, null, null);
   }
 
   private JobExecutionContext context(String ids, int limit, boolean dryRun) {
@@ -56,15 +57,9 @@ class SeasonAnalyticsDataQualityQuartzJobTest {
     return context;
   }
 
-  private SeasonAnalyticsDataQualityRemediationApplicationService.RemediationResult result() {
-    return new SeasonAnalyticsDataQualityRemediationApplicationService.RemediationResult(
-        10L, Provider.SOFASCORE, true, java.time.Instant.now(),
-        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, java.util.List.of(), java.util.List.of());
-  }
-
   private static class TestableJob extends SeasonAnalyticsDataQualityQuartzJob {
-    TestableJob(SeasonAnalyticsDataQualityRemediationApplicationService remediation) {
-      super(remediation);
+    TestableJob(SeasonDataQualityExecutionApplicationService executions) {
+      super(executions);
     }
 
     void run(JobExecutionContext context) throws JobExecutionException {
