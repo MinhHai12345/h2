@@ -57,6 +57,22 @@ public class ModelEvaluationCalculator {
         probabilities.get(actualIndex));
   }
 
+  public GoalMetrics calculateGoalMetrics(BigDecimal expectedGoals, int actualGoals) {
+    if (expectedGoals == null || expectedGoals.signum() < 0 || actualGoals < 0) {
+      throw new IllegalArgumentException("Non-negative expected goals and actual goals are required");
+    }
+    double lambda = Math.max(expectedGoals.doubleValue(), MIN_PROBABILITY);
+    double absoluteError = Math.abs(expectedGoals.doubleValue() - actualGoals);
+    double logFactorial = 0.0;
+    for (int value = 2; value <= actualGoals; value++) logFactorial += Math.log(value);
+    double poissonLogLoss = lambda - actualGoals * Math.log(lambda) + logFactorial;
+    return new GoalMetrics(
+        BigDecimal.valueOf(absoluteError).setScale(SCALE, RoundingMode.HALF_UP),
+        BigDecimal.valueOf(Math.max(0.0, poissonLogLoss)).setScale(SCALE, RoundingMode.HALF_UP));
+  }
+
+  public record GoalMetrics(BigDecimal absoluteError, BigDecimal poissonLogLoss) {}
+
   public record EvaluationMetrics(
       BigDecimal brierScore,
       BigDecimal logLoss,

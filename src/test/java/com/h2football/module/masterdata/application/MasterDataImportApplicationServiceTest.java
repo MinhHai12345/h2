@@ -63,7 +63,7 @@ class MasterDataImportApplicationServiceTest {
 
     verify(team)
         .updateProfile(
-            "Arsenal FC", null, "Arsenal", "Arsenal FC", "arsenal", null,
+            "Arsenal", null, "Arsenal", "Arsenal", "arsenal", null,
             "https://img.sofascore.com/api/v1/team/42/image", null, null, null, null);
     verify(teams, never()).save(any(Team.class));
   }

@@ -112,10 +112,11 @@ class MatchAnalyticsApplicationServiceTest {
   void blocksAnalyticsWhenEitherTeamHasFewerThanTwoHistoricalSamples() {
     when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L))
         .thenReturn(List.of(firstHistory, target));
+    MatchStatistic historicalStatistic = statistic(firstHistory, "1.6", "0.7");
     when(matchStatistics
             .findAllByMatchIdInAndProviderOrderByMatchIdAscPeriodAscGroupNameAscStatisticKeyAsc(
                 List.of(1L), Provider.SOFASCORE))
-        .thenReturn(List.of(statistic(firstHistory, "1.6", "0.7")));
+        .thenReturn(List.of(historicalStatistic));
 
     MatchAnalytics result = service.rebuild(100L, Provider.SOFASCORE);
 

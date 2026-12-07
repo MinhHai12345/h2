@@ -51,6 +51,9 @@ class ModelEvaluationApplicationServiceTest {
     assertThat(report.newlyEvaluatedSnapshots()).isEqualTo(1);
     assertThat(report.averageBrierScore()).isEqualByComparingTo("0.1400000000");
     assertThat(report.averageLogLoss()).isEqualByComparingTo("0.35667494");
+    assertThat(report.goalMetricSnapshots()).isEqualTo(1);
+    assertThat(report.meanAbsoluteGoalError()).isEqualByComparingTo("0.35");
+    assertThat(report.averagePoissonGoalLogLoss()).isNotNull().isPositive();
     assertThat(report.calibration()).hasSize(1);
     assertThat(report.calibration().get(0).bucketIndex()).isEqualTo(7);
     assertThat(report.calibration().get(0).observedAccuracy()).isEqualByComparingTo("1.00000000");
@@ -99,6 +102,6 @@ class ModelEvaluationApplicationServiceTest {
         Instant.parse("2026-01-05T10:00:00Z"),
         new BigDecimal("0.70"),
         new BigDecimal("0.20"),
-        new BigDecimal("0.10"));
+        new BigDecimal("0.10"), new BigDecimal("1.50"), new BigDecimal("0.80"));
   }
 }

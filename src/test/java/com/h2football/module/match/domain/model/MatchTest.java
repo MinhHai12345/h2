@@ -13,7 +13,7 @@ class MatchTest {
   @Test
   void storesAllEventResultAndMatchContextFields() {
     Match match = new Match(
-        mock(Season.class), mock(Team.class), mock(Team.class),
+        mock(Season.class), new Team("Home FC"), new Team("Away FC"),
         Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.FINISHED,
         100, "Ended", 1, "custom-id", "home-away", 2,
         4, 1, 1, 0, 3, 1, 4, 1, 0, 0, null, null,
@@ -42,7 +42,7 @@ class MatchTest {
   @Test
   void keepsPreviouslyKnownValuesWhenProviderSnapshotOmitsThem() {
     Match match = new Match(
-        mock(Season.class), mock(Team.class), mock(Team.class),
+        mock(Season.class), new Team("Home FC"), new Team("Away FC"),
         Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.FINISHED,
         100, "Ended", 1, "custom-id", "home-away", 2,
         4, 1, 1, 0, 3, 1, 4, 1, 0, 0, 4, 3,
@@ -66,7 +66,7 @@ class MatchTest {
   @Test
   void allowsNullNeutralVenueWhenProviderDoesNotSupplyIt() {
     Match match = new Match(
-        mock(Season.class), mock(Team.class), mock(Team.class),
+        mock(Season.class), new Team("Home FC"), new Team("Away FC"),
         Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.NOT_STARTED,
         null, null, null, null, null, null, null, null, null, null,
         null, null, null, null, null, null, null, null, null, null, null, null, null);
@@ -78,7 +78,7 @@ class MatchTest {
   @Test
   void rejectsNegativeScoresAndAttendance() {
     assertThatThrownBy(() -> new Match(
-        mock(Season.class), mock(Team.class), mock(Team.class),
+        mock(Season.class), new Team("Home FC"), new Team("Away FC"),
         Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.FINISHED,
         null, null, null, null, null, null,
         -1, 0, null, null, null, null, null, null, null, null, null, null,
@@ -87,7 +87,7 @@ class MatchTest {
         .hasMessageContaining("homeScore");
 
     assertThatThrownBy(() -> new Match(
-        mock(Season.class), mock(Team.class), mock(Team.class),
+        mock(Season.class), new Team("Home FC"), new Team("Away FC"),
         Instant.parse("2026-12-01T19:00:00Z"), MatchStatus.FINISHED,
         null, null, null, null, null, null,
         0, 0, null, null, null, null, null, null, null, null, null, null,

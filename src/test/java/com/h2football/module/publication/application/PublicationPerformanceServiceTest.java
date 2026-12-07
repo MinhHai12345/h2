@@ -84,7 +84,7 @@ class PublicationPerformanceServiceTest {
     when(snapshots.findAllByObservedAtLessThanEqualOrderByObservedAtDesc(NOW))
         .thenReturn(List.of(firstLatest, secondLatest));
 
-    var report = service.report(NOW.minusSeconds(3600), NOW);
+    var report = service.report(NOW.minusSeconds(10800), NOW);
 
     assertThat(report.versions()).hasSize(1);
     assertThat(report.versions().get(0).publicationCount()).isEqualTo(2);

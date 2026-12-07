@@ -63,6 +63,12 @@ public class MatchPredictionSnapshot extends AuditableEntity {
   @Column(name = "away_win_probability", nullable = false, precision = 10, scale = 8)
   private BigDecimal awayWinProbability;
 
+  @Column(name = "predicted_home_xg", precision = 12, scale = 6)
+  private BigDecimal predictedHomeExpectedGoals;
+
+  @Column(name = "predicted_away_xg", precision = 12, scale = 6)
+  private BigDecimal predictedAwayExpectedGoals;
+
   @Column(name = "actual_home_score")
   private Integer actualHomeScore;
 
@@ -78,6 +84,18 @@ public class MatchPredictionSnapshot extends AuditableEntity {
   @Column(name = "log_loss", precision = 12, scale = 10)
   private BigDecimal logLoss;
 
+  @Column(name = "home_goal_absolute_error", precision = 12, scale = 8)
+  private BigDecimal homeGoalAbsoluteError;
+
+  @Column(name = "away_goal_absolute_error", precision = 12, scale = 8)
+  private BigDecimal awayGoalAbsoluteError;
+
+  @Column(name = "home_goal_log_loss", precision = 14, scale = 10)
+  private BigDecimal homeGoalLogLoss;
+
+  @Column(name = "away_goal_log_loss", precision = 14, scale = 10)
+  private BigDecimal awayGoalLogLoss;
+
   @Column(name = "evaluated_at")
   private Instant evaluatedAt;
 
@@ -91,6 +109,14 @@ public class MatchPredictionSnapshot extends AuditableEntity {
       BigDecimal homeWinProbability,
       BigDecimal drawProbability,
       BigDecimal awayWinProbability) {
+    this(match, provider, modelVersion, computedAt, homeWinProbability, drawProbability,
+        awayWinProbability, null, null);
+  }
+
+  public MatchPredictionSnapshot(
+      Match match, Provider provider, String modelVersion, Instant computedAt,
+      BigDecimal homeWinProbability, BigDecimal drawProbability, BigDecimal awayWinProbability,
+      BigDecimal predictedHomeExpectedGoals, BigDecimal predictedAwayExpectedGoals) {
     if (match == null || provider == null || computedAt == null) {
       throw new IllegalArgumentException("Match, provider and computedAt are required");
     }
@@ -110,7 +136,14 @@ public class MatchPredictionSnapshot extends AuditableEntity {
     this.computedAt = computedAt;
     this.homeWinProbability = homeWinProbability;
     this.drawProbability = drawProbability;
+    if ((predictedHomeExpectedGoals == null) != (predictedAwayExpectedGoals == null)
+        || (predictedHomeExpectedGoals != null
+            && (predictedHomeExpectedGoals.signum() < 0 || predictedAwayExpectedGoals.signum() < 0))) {
+      throw new IllegalArgumentException("Both predicted expected-goals values must be present and non-negative");
+    }
     this.awayWinProbability = awayWinProbability;
+    this.predictedHomeExpectedGoals = predictedHomeExpectedGoals;
+    this.predictedAwayExpectedGoals = predictedAwayExpectedGoals;
   }
 
   public void evaluate(
@@ -119,6 +152,13 @@ public class MatchPredictionSnapshot extends AuditableEntity {
       BigDecimal brierScore,
       BigDecimal logLoss,
       Instant evaluatedAt) {
+    evaluate(homeScore, awayScore, brierScore, logLoss, null, null, null, null, evaluatedAt);
+  }
+
+  public void evaluate(
+      int homeScore, int awayScore, BigDecimal brierScore, BigDecimal logLoss,
+      BigDecimal homeGoalAbsoluteError, BigDecimal awayGoalAbsoluteError,
+      BigDecimal homeGoalLogLoss, BigDecimal awayGoalLogLoss, Instant evaluatedAt) {
     if (homeScore < 0
         || awayScore < 0
         || brierScore == null
@@ -134,6 +174,19 @@ public class MatchPredictionSnapshot extends AuditableEntity {
     this.actualOutcome = homeScore > awayScore ? "HOME" : homeScore == awayScore ? "DRAW" : "AWAY";
     this.brierScore = brierScore;
     this.logLoss = logLoss;
+    validateOptionalMetric(homeGoalAbsoluteError, "homeGoalAbsoluteError");
+    validateOptionalMetric(awayGoalAbsoluteError, "awayGoalAbsoluteError");
+    validateOptionalMetric(homeGoalLogLoss, "homeGoalLogLoss");
+    validateOptionalMetric(awayGoalLogLoss, "awayGoalLogLoss");
+    if (predictedHomeExpectedGoals == null
+        && (homeGoalAbsoluteError != null || awayGoalAbsoluteError != null
+            || homeGoalLogLoss != null || awayGoalLogLoss != null)) {
+      throw new IllegalArgumentException("Goal metrics require stored pre-match expected goals");
+    }
+    this.homeGoalAbsoluteError = homeGoalAbsoluteError;
+    this.awayGoalAbsoluteError = awayGoalAbsoluteError;
+    this.homeGoalLogLoss = homeGoalLogLoss;
+    this.awayGoalLogLoss = awayGoalLogLoss;
     this.evaluatedAt = evaluatedAt;
   }
 
@@ -143,6 +196,10 @@ public class MatchPredictionSnapshot extends AuditableEntity {
         && actualHomeScore == homeScore
         && actualAwayScore == awayScore
         && evaluatedAt != null;
+  }
+
+  private void validateOptionalMetric(BigDecimal value, String field) {
+    if (value != null && value.signum() < 0) throw new IllegalArgumentException(field + " must not be negative");
   }
 
   private void validateProbability(BigDecimal value, String field) {
@@ -184,6 +241,13 @@ public class MatchPredictionSnapshot extends AuditableEntity {
   public BigDecimal getAwayWinProbability() {
     return awayWinProbability;
   }
+
+  public BigDecimal getPredictedHomeExpectedGoals() { return predictedHomeExpectedGoals; }
+  public BigDecimal getPredictedAwayExpectedGoals() { return predictedAwayExpectedGoals; }
+  public BigDecimal getHomeGoalAbsoluteError() { return homeGoalAbsoluteError; }
+  public BigDecimal getAwayGoalAbsoluteError() { return awayGoalAbsoluteError; }
+  public BigDecimal getHomeGoalLogLoss() { return homeGoalLogLoss; }
+  public BigDecimal getAwayGoalLogLoss() { return awayGoalLogLoss; }
 
   public Integer getActualHomeScore() {
     return actualHomeScore;
