@@ -33,7 +33,6 @@ public class MatchAnalyticsApplicationService {
   private static final int XG_HISTORY_LIMIT = 10;
   private static final String EXPECTED_GOALS_KEY = "expectedGoals";
   private static final String ALL_PERIOD = "ALL";
-  private static final String MODEL_VERSION = "poisson-ema-player-impact-readiness-v3";
 
   @Value("${app.analytics.readiness.minimum-history-matches:2}")
   private int minimumTeamHistoryMatches = 2;
@@ -45,6 +44,7 @@ public class MatchAnalyticsApplicationService {
   private final MatchStatisticRepository matchStatistics;
   private final MatchAnalyticsRepository analytics;
   private final MatchAnalyticsCalculator calculator;
+  private final AnalyticsModelStrategyResolver modelStrategyResolver;
   private final PlayerImpactApplicationService playerImpact;
   private final ModelEvaluationApplicationService modelEvaluation;
   private final Clock clock;
@@ -54,6 +54,7 @@ public class MatchAnalyticsApplicationService {
       MatchStatisticRepository matchStatistics,
       MatchAnalyticsRepository analytics,
       MatchAnalyticsCalculator calculator,
+      AnalyticsModelStrategyResolver modelStrategyResolver,
       PlayerImpactApplicationService playerImpact,
       ModelEvaluationApplicationService modelEvaluation,
       Clock clock) {
@@ -61,6 +62,7 @@ public class MatchAnalyticsApplicationService {
     this.matchStatistics = matchStatistics;
     this.analytics = analytics;
     this.calculator = calculator;
+    this.modelStrategyResolver = modelStrategyResolver;
     this.playerImpact = playerImpact;
     this.modelEvaluation = modelEvaluation;
     this.clock = clock;
@@ -85,6 +87,7 @@ public class MatchAnalyticsApplicationService {
   public MatchAnalytics rebuild(Long matchId, Provider provider) {
     validate(matchId, provider);
     Match target = matches.findById(matchId).orElseThrow(() -> new MatchNotFoundException(matchId));
+    AnalyticsModelStrategy strategy = modelStrategyResolver.resolve(provider);
     List<Match> history =
         matches.findAllBySeasonIdOrderByKickoffAtAsc(target.getSeason().getId()).stream()
             .filter(item -> item.getStatus() == MatchStatus.FINISHED)
@@ -129,49 +132,45 @@ public class MatchAnalyticsApplicationService {
               awayForm,
               homeHistory.matchesPlayed(),
               awayHistory.matchesPlayed(),
-              reason);
+              reason,
+              strategy.modelVersion());
     } else {
       BigDecimal baseHome =
           homeXgFor.add(awayXgAgainst).divide(BigDecimal.valueOf(2), 6, RoundingMode.HALF_UP);
       BigDecimal baseAway =
           awayXgFor.add(homeXgAgainst).divide(BigDecimal.valueOf(2), 6, RoundingMode.HALF_UP);
-      BigDecimal homeLambda = calculator.adjustExpectedGoals(baseHome, homeForm, awayForm);
-      BigDecimal awayLambda = calculator.adjustExpectedGoals(baseAway, awayForm, homeForm);
-
       MatchPlayerImpactResponse impact = playerImpact.calculate(target.getId(), provider);
       BigDecimal combinedCoverage = combinedCoverage(impact);
       TeamImpact homeImpact = impact == null ? null : impact.home();
       TeamImpact awayImpact = impact == null ? null : impact.away();
-      homeLambda =
-          calculator.adjustExpectedGoalsByPlayerImpact(
-              homeLambda,
+      AnalyticsModelOutput output = strategy.calculate(
+          new AnalyticsModelInput(
+              baseHome,
+              baseAway,
+              homeForm,
+              awayForm,
               homeImpact == null ? null : homeImpact.averageAttackingIndex(),
-              awayImpact == null ? null : awayImpact.averageDefensiveIndex(),
-              combinedCoverage);
-      awayLambda =
-          calculator.adjustExpectedGoalsByPlayerImpact(
-              awayLambda,
-              awayImpact == null ? null : awayImpact.averageAttackingIndex(),
               homeImpact == null ? null : homeImpact.averageDefensiveIndex(),
-              combinedCoverage);
-
-      MatchProbabilities probabilities = calculator.calculateProbabilities(homeLambda, awayLambda);
+              awayImpact == null ? null : awayImpact.averageAttackingIndex(),
+              awayImpact == null ? null : awayImpact.averageDefensiveIndex(),
+              combinedCoverage));
       snapshot =
           new MatchAnalyticsSnapshot(
               MatchAnalyticsStatus.READY,
-              homeLambda,
-              awayLambda,
+              output.homeExpectedGoals(),
+              output.awayExpectedGoals(),
               homeForm,
               awayForm,
-              probabilities.homeWin(),
-              probabilities.draw(),
-              probabilities.awayWin(),
-              probabilities.over25(),
-              probabilities.bothTeamsScore(),
-              calculator.calculateMatchAttractivenessIndex(homeLambda, awayLambda),
+              output.probabilities().homeWin(),
+              output.probabilities().draw(),
+              output.probabilities().awayWin(),
+              output.probabilities().over25(),
+              output.probabilities().bothTeamsScore(),
+              output.matchAttractivenessIndex(),
               homeHistory.matchesPlayed(),
               awayHistory.matchesPlayed(),
-              null);
+              null,
+              strategy.modelVersion());
     }
     return persist(target, provider, snapshot);
   }
@@ -266,7 +265,7 @@ public class MatchAnalyticsApplicationService {
   }
 
   private MatchAnalyticsSnapshot insufficient(
-      BigDecimal homeForm, BigDecimal awayForm, int homeMatches, int awayMatches, String reason) {
+      BigDecimal homeForm, BigDecimal awayForm, int homeMatches, int awayMatches, String reason, String modelVersion) {
     return new MatchAnalyticsSnapshot(
         MatchAnalyticsStatus.INSUFFICIENT_DATA,
         null,
@@ -281,7 +280,8 @@ public class MatchAnalyticsApplicationService {
         null,
         homeMatches,
         awayMatches,
-        reason);
+        reason,
+        modelVersion);
   }
 
   private String missingMetrics(
@@ -319,7 +319,7 @@ public class MatchAnalyticsApplicationService {
                         snapshot.matchAttractivenessIndex(),
                         snapshot.homeHistoryMatches(),
                         snapshot.awayHistoryMatches(),
-                        MODEL_VERSION,
+                        snapshot.modelVersion(),
                         snapshot.reason(),
                         now));
     entity.updateSnapshot(
@@ -336,7 +336,7 @@ public class MatchAnalyticsApplicationService {
         snapshot.matchAttractivenessIndex(),
         snapshot.homeHistoryMatches(),
         snapshot.awayHistoryMatches(),
-        MODEL_VERSION,
+        snapshot.modelVersion(),
         snapshot.reason(),
         now);
     MatchAnalytics saved = analytics.save(entity);
@@ -378,5 +378,6 @@ public class MatchAnalyticsApplicationService {
       BigDecimal matchAttractivenessIndex,
       int homeHistoryMatches,
       int awayHistoryMatches,
-      String reason) {}
+      String reason,
+      String modelVersion) {}
 }

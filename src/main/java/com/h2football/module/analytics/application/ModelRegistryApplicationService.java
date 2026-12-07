@@ -15,14 +15,17 @@ import org.springframework.transaction.annotation.Transactional;
 public class ModelRegistryApplicationService {
   private final ModelRegistryEntryRepository registry;
   private final ModelEvaluationApplicationService evaluation;
+  private final AnalyticsModelStrategyResolver strategyResolver;
   private final Clock clock;
 
   public ModelRegistryApplicationService(
       ModelRegistryEntryRepository registry,
       ModelEvaluationApplicationService evaluation,
+      AnalyticsModelStrategyResolver strategyResolver,
       Clock clock) {
     this.registry = registry;
     this.evaluation = evaluation;
+    this.strategyResolver = strategyResolver;
     this.clock = clock;
   }
 
@@ -55,6 +58,7 @@ public class ModelRegistryApplicationService {
         .filter(entry -> entry.getModelVersion().equals(modelVersion.trim()))
         .findFirst()
         .orElseThrow(() -> new IllegalArgumentException("Registered model version was not found"));
+    strategyResolver.requireAvailable(challenger.getModelVersion());
     if (challenger.getStatus() != ModelRegistryStatus.CHALLENGER) {
       throw new IllegalStateException("Only a challenger can be promoted");
     }
