@@ -2,6 +2,7 @@ package com.h2football.module.analytics.api;
 
 import com.h2football.module.analytics.application.MatchAnalyticsApplicationService;
 import com.h2football.module.analytics.application.SeasonMatchAnalyticsRefreshApplicationService;
+import com.h2football.module.analytics.application.SeasonMatchStatisticsCoverageApplicationService;
 import com.h2football.module.analytics.domain.model.MatchAnalytics;
 import com.h2football.module.identity.domain.model.Provider;
 import java.nio.charset.StandardCharsets;
@@ -18,15 +19,18 @@ import org.springframework.web.bind.annotation.*;
 public class MatchAnalyticsController {
   private final MatchAnalyticsApplicationService analytics;
   private final SeasonMatchAnalyticsRefreshApplicationService seasonRefresh;
+  private final SeasonMatchStatisticsCoverageApplicationService statisticsCoverage;
 
   @Value("${app.ingestion.operations.api-key:}")
   private String configuredApiKey;
 
   public MatchAnalyticsController(
       MatchAnalyticsApplicationService analytics,
-      SeasonMatchAnalyticsRefreshApplicationService seasonRefresh) {
+      SeasonMatchAnalyticsRefreshApplicationService seasonRefresh,
+      SeasonMatchStatisticsCoverageApplicationService statisticsCoverage) {
     this.analytics = analytics;
     this.seasonRefresh = seasonRefresh;
+    this.statisticsCoverage = statisticsCoverage;
   }
 
   @GetMapping("/api/v1/matches/{matchId}/analytics")
@@ -41,6 +45,14 @@ public class MatchAnalyticsController {
     return analytics.findBySeason(seasonId, provider).stream()
         .map(MatchAnalyticsResponse::from)
         .toList();
+  }
+
+  @GetMapping("/api/v1/seasons/{seasonId}/match-statistics/coverage")
+  public SeasonMatchStatisticsCoverageApplicationService.SeasonStatisticsCoverage
+      assessSeasonStatisticsCoverage(
+          @PathVariable Long seasonId,
+          @RequestParam(defaultValue = "SOFASCORE") Provider provider) {
+    return statisticsCoverage.assess(seasonId, provider);
   }
 
   @PostMapping("/api/v1/seasons/{seasonId}/match-analytics/rebuild-upcoming")
