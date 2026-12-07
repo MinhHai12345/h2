@@ -23,9 +23,9 @@ Only one publication row can exist for a given draft and channel. Repeating a re
 
 The system commits publication status `SENDING` and a `STARTED` attempt record before making the HTTP request. This state is committed in a separate database transaction, so a process crash during network delivery does not silently reset the publication to `PENDING`.
 
-A timeout, connection interruption, incomplete success response, Telegram 5xx response, or interrupted process may leave delivery uncertain. The publication is recorded as `DELIVERY_UNKNOWN` when a response is received but is ambiguous. If the process stops before recording a response, the persisted `SENDING` state and `STARTED` attempt remain available for manual reconciliation. Neither state can be sent again automatically.
+A timeout, connection interruption, incomplete success response, or Telegram 5xx response is recorded as `DELIVERY_UNKNOWN`. If the process stops before recording a response, the persisted `SENDING` state and `STARTED` attempt remain available for manual reconciliation. Neither state can be sent again automatically.
 
-After checking the Telegram channel manually, reconcile the outcome:
+Before reconciling a `SENDING` publication, wait until the configured Telegram request timeout has elapsed and verify that no request is still in flight. Then inspect the channel and reconcile the outcome:
 
 - `POST /api/fb/publications/{publicationId}/reconcile/published` with `telegramMessageId`, `operator`, and `note` if the message exists.
 - `POST /api/fb/publications/{publicationId}/reconcile/not-delivered` with `operator` and `reason` if the message does not exist. A subsequent explicit publish request can then retry.

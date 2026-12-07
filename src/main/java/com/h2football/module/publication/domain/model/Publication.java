@@ -112,20 +112,24 @@ public class Publication extends AuditableEntity {
     if (messageId == null || messageId <= 0) {
       throw new IllegalArgumentException("A valid Telegram message id is required");
     }
+    validateReconciliation(operator, note, at);
+
     this.telegramMessageId = messageId;
     this.status = PublicationStatus.PUBLISHED;
     this.publishedAt = at;
-    recordReconciliation(operator, note, at);
+    applyReconciliation(operator, note, at);
     this.lastErrorCode = null;
   }
 
   public void reconcileNotDelivered(String operator, String reason, Instant at) {
     requireReconciliationState();
+    validateReconciliation(operator, reason, at);
+
     this.status = PublicationStatus.FAILED;
     this.telegramMessageId = null;
     this.publishedAt = null;
     this.lastErrorCode = "MANUALLY_CONFIRMED_NOT_DELIVERED";
-    recordReconciliation(operator, reason, at);
+    applyReconciliation(operator, reason, at);
   }
 
   private void requireReconciliationState() {
@@ -134,7 +138,7 @@ public class Publication extends AuditableEntity {
     }
   }
 
-  private void recordReconciliation(String operator, String note, Instant at) {
+  private void validateReconciliation(String operator, String note, Instant at) {
     if (at == null) {
       throw new IllegalArgumentException("Reconciliation timestamp is required");
     }
@@ -144,6 +148,9 @@ public class Publication extends AuditableEntity {
     if (note == null || note.isBlank() || note.trim().length() > 1000) {
       throw new IllegalArgumentException("A reconciliation note is required");
     }
+  }
+
+  private void applyReconciliation(String operator, String note, Instant at) {
     this.reconciledBy = operator.trim();
     this.reconciliationNote = note.trim();
     this.reconciledAt = at;
