@@ -42,7 +42,7 @@ class PublicationApplicationServiceTest {
     lenient().when(draft.getBody()).thenReturn("Preview body");
     when(drafts.findById(25L)).thenReturn(Optional.of(draft));
     when(readiness.evaluate(draft)).thenReturn(
-        new ContentDraftReadinessService.ReadinessResult(true, List.of()));
+        new ContentDraftReadinessService.ReadinessResult(true, List.of(), List.of()));
     lenient().when(state.get(700L)).thenReturn(publication);
   }
 
@@ -87,7 +87,7 @@ class PublicationApplicationServiceTest {
   @Test
   void blocksDraftWhenReadinessFails() {
     when(readiness.evaluate(draft)).thenReturn(
-        new ContentDraftReadinessService.ReadinessResult(false, List.of("DRAFT_NOT_APPROVED")));
+        new ContentDraftReadinessService.ReadinessResult(false, List.of("DRAFT_NOT_APPROVED"), List.of()));
 
     assertThatThrownBy(() -> service.publish(25L)).isInstanceOf(IllegalStateException.class);
     verify(state, never()).beginAttempt(any(), any());
