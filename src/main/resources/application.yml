@@ -69,6 +69,11 @@ management:
 
 app:
   time-zone: ${APP_TIME_ZONE:UTC}
+  social:
+    telegram:
+      bot-token: ${TELEGRAM_BOT_TOKEN:}
+      channel-id: ${TELEGRAM_CHANNEL_ID:}
+      timeout-millis: ${TELEGRAM_TIMEOUT_MILLIS:15000}
   workflow:
     recovery-delay-millis: ${WORKFLOW_RECOVERY_DELAY_MILLIS:60000}
     data-readiness:

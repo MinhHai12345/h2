@@ -18,6 +18,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -62,6 +63,15 @@ public class ContentDraft extends AuditableEntity {
   @Column(name = "template_version", nullable = false, length = 40)
   private String templateVersion;
 
+  @Column(name = "reviewed_by", length = 120)
+  private String reviewedBy;
+
+  @Column(name = "reviewed_at")
+  private Instant reviewedAt;
+
+  @Column(name = "review_note", length = 1000)
+  private String reviewNote;
+
   @OneToMany(mappedBy = "draft", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<ContentDraftEvidence> evidence = new ArrayList<>();
 
@@ -104,9 +114,54 @@ public class ContentDraft extends AuditableEntity {
             this, claimKey, claimLabel, sourceType, sourceRecordId, sourceField, sourceValue));
   }
 
+  public void submitForReview() {
+    if (status != ContentDraftStatus.GENERATED) {
+      throw new IllegalStateException("Only generated drafts can be submitted for review");
+    }
+    status = ContentDraftStatus.NEEDS_REVIEW;
+  }
+
+  public void approve(String reviewer, Instant reviewedAt, String note) {
+    requireReviewState();
+    this.reviewedBy = required(reviewer, "reviewer", 120);
+    if (reviewedAt == null) {
+      throw new IllegalArgumentException("reviewedAt is required");
+    }
+    this.reviewedAt = reviewedAt;
+    this.reviewNote = optional(note, 1000);
+    this.status = ContentDraftStatus.APPROVED;
+  }
+
+  public void reject(String reviewer, Instant reviewedAt, String reason) {
+    requireReviewState();
+    this.reviewedBy = required(reviewer, "reviewer", 120);
+    if (reviewedAt == null) {
+      throw new IllegalArgumentException("reviewedAt is required");
+    }
+    this.reviewedAt = reviewedAt;
+    this.reviewNote = required(reason, "reason", 1000);
+    this.status = ContentDraftStatus.REJECTED;
+  }
+
+  private void requireReviewState() {
+    if (status != ContentDraftStatus.NEEDS_REVIEW) {
+      throw new IllegalStateException("Draft must be in NEEDS_REVIEW state");
+    }
+  }
+
   private static String required(String value, String field, int maxLength) {
     if (value == null || value.isBlank() || value.trim().length() > maxLength) {
       throw new IllegalArgumentException(field + " is invalid");
+    }
+    return value.trim();
+  }
+
+  private static String optional(String value, int maxLength) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    if (value.trim().length() > maxLength) {
+      throw new IllegalArgumentException("review note is too long");
     }
     return value.trim();
   }
@@ -120,6 +175,9 @@ public class ContentDraft extends AuditableEntity {
   public String getBody() { return body; }
   public String getModelVersion() { return modelVersion; }
   public String getTemplateVersion() { return templateVersion; }
+  public String getReviewedBy() { return reviewedBy; }
+  public Instant getReviewedAt() { return reviewedAt; }
+  public String getReviewNote() { return reviewNote; }
   public List<ContentDraftEvidence> getEvidence() {
     return Collections.unmodifiableList(evidence);
   }
