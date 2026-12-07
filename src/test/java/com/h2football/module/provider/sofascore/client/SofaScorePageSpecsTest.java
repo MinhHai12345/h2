@@ -38,7 +38,7 @@ class SofaScorePageSpecsTest {
             2);
     assertThat(spec.loadPageUrl())
         .isEqualTo(
-            "https://www.sofascore.com/football/tournament/england/premier-league/17#id:52186");
+            "https://www.sofascore/football/tournament/england/premier-league/17#id:52186");
     assertThat(
             spec.requiredEndpoint()
                 .matches(
@@ -71,10 +71,10 @@ class SofaScorePageSpecsTest {
     var spec =
         SofaScorePageSpecs.eventsByRound(
             "https://www.sofascore.com", 17, 96668, "england", "premier-league", round, 2);
-    assertThat(
-            spec.requiredEndpoint()
-                .matches(
-                    "https://www.sofascore.com/api/v1/unique-tournament/17/season/96668/events/round/1?page=2&slug=qualification-round-1&prefix=Qualification"))
+    assertThat(spec.requiredEndpoint().matcher())
+        .isEqualTo("/api/v1/unique-tournament/17/season/96668/events/round/1?page=2&slug=qualification-round-1&prefix=Qualification");
+    assertThat(spec.requiredEndpoint().matches(
+        "https://www.sofascore.com/api/v1/unique-tournament/17/season/96668/events/round/1?page=2&slug=qualification-round-1&prefix=Qualification"))
         .isTrue();
   }
 

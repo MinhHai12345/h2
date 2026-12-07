@@ -49,7 +49,7 @@ class SofaScorePlayerMatchStatisticsIngestionServiceTest {
     var result = service.sync(900);
 
     assertThat(result.discoveredPlayers()).isEqualTo(1);
-    verify(statistics).upsertFromProvider(eq(12L), eq(Provider.SOFASCORE), anyList());
+    verify(statistics).replaceFromProvider(eq(12L), eq(Provider.SOFASCORE), anyList());
   }
 
   @Test
