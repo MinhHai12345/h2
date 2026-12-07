@@ -64,8 +64,8 @@ class PublicationPerformanceServiceTest {
 
   @Test
   void aggregatesLatestObservationPerPublicationByModelAndTemplateVersion() {
-    Publication first = publishedPublication();
-    Publication second = publishedPublication();
+    Publication first = publishedPublication(12L);
+    Publication second = publishedPublication(13L);
     ContentDraft firstDraft = mock(ContentDraft.class);
     ContentDraft secondDraft = mock(ContentDraft.class);
     when(first.getDraft()).thenReturn(firstDraft);
@@ -87,17 +87,17 @@ class PublicationPerformanceServiceTest {
     var report = service.report(NOW.minusSeconds(3600), NOW);
 
     assertThat(report.versions()).hasSize(1);
-    assertThat(report.versions().getFirst().publicationCount()).isEqualTo(2);
+    assertThat(report.versions().get(0).publicationCount()).isEqualTo(2);
     assertThat(report.versions().getFirst().views()).isEqualTo(1500);
     assertThat(report.versions().getFirst().interactionRatePercent()).isEqualTo(6.0);
   }
 
-  private Publication publishedPublication() {
+  private Publication publishedPublication(Long publicationId) {
     Publication publication = mock(Publication.class);
     when(publication.getStatus()).thenReturn(PublicationStatus.PUBLISHED);
     when(publication.getTelegramMessageId()).thenReturn(55L);
     when(publication.getPublishedAt()).thenReturn(NOW.minusSeconds(7200));
-    when(publication.getId()).thenReturn(12L);
+    when(publication.getId()).thenReturn(publicationId);
     return publication;
   }
 }

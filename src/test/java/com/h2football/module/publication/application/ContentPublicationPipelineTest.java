@@ -48,7 +48,7 @@ class ContentPublicationPipelineTest {
     analyticsRepository = mock(MatchAnalyticsRepository.class);
     draftRepository = mock(ContentDraftRepository.class);
     drafts = new ContentDraftApplicationService(analyticsRepository, draftRepository);
-    readiness = new ContentDraftReadinessService(new com.h2football.module.content.application.ContentDraftQualityService());
+    readiness = new ContentDraftReadinessService();
     publicationState = mock(PublicationStateService.class);
     telegram = mock(TelegramPublisher.class);
     publication = mock(Publication.class);
@@ -114,7 +114,7 @@ class ContentPublicationPipelineTest {
         .thenReturn(
             new TelegramPublishResult(true, false, 901L, 200, null, "Telegram accepted"));
 
-    assertThat(draft.getEvidence()).hasSize(11);
+    assertThat(draft.getEvidence()).hasSize(9);
     assertThat(readiness.evaluate(draft).ready()).isFalse();
     assertThatThrownBy(() -> publicationService.publish(25L))
         .isInstanceOf(IllegalStateException.class)
