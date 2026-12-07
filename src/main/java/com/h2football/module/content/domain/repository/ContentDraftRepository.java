@@ -8,13 +8,22 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ContentDraftRepository extends JpaRepository<ContentDraft, Long> {
-  Optional<ContentDraft> findByMatchIdAndProviderAndModelVersionAndTemplateVersion(
-      Long matchId, Provider provider, String modelVersion, String templateVersion);
+  Optional<ContentDraft>
+      findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
+          Long matchId, Provider provider, String modelVersion, String templateVersion);
 
+  @EntityGraph(
+      attributePaths = {
+        "match", "match.season", "match.season.league", "match.homeTeam", "match.awayTeam",
+        "analytics", "evidence"
+      })
   List<ContentDraft> findAllByMatchIdOrderByCreatedAtDesc(Long matchId);
 
   @Override
-  @EntityGraph(attributePaths = {"match", "match.season", "match.season.league",
-      "match.homeTeam", "match.awayTeam", "analytics", "evidence"})
+  @EntityGraph(
+      attributePaths = {
+        "match", "match.season", "match.season.league", "match.homeTeam", "match.awayTeam",
+        "analytics", "evidence"
+      })
   Optional<ContentDraft> findById(Long id);
 }

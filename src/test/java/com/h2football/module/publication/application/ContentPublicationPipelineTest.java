@@ -92,9 +92,9 @@ class ContentPublicationPipelineTest {
             COMPUTED_AT);
     ReflectionTestUtils.setField(snapshot, "id", 500L);
 
-    when(analyticsRepository.findByMatchIdAndProvider(44L, Provider.SOFASCORE))
+    when(analyticsRepository.findByMatchIdAndProviderForUpdate(44L, Provider.SOFASCORE))
         .thenReturn(Optional.of(snapshot));
-    when(draftRepository.findByMatchIdAndProviderAndModelVersionAndTemplateVersion(
+    when(draftRepository.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
             44L, Provider.SOFASCORE, "poisson-ema-player-impact-v2",
             ContentDraftApplicationService.TEMPLATE_VERSION))
         .thenReturn(Optional.empty());

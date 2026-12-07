@@ -56,9 +56,9 @@ class ContentDraftApplicationServiceTest {
   @Test
   void generatesVietnamesePreviewWithEvidenceFromPersistedAnalytics() {
     MatchAnalytics snapshot = readyAnalytics();
-    when(analytics.findByMatchIdAndProvider(100L, Provider.SOFASCORE))
+    when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
         .thenReturn(Optional.of(snapshot));
-    when(drafts.findByMatchIdAndProviderAndModelVersionAndTemplateVersion(
+    when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
         100L, Provider.SOFASCORE, "poisson-ema-player-impact-v2",
         ContentDraftApplicationService.TEMPLATE_VERSION)).thenReturn(Optional.empty());
     when(drafts.save(any(ContentDraft.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -80,14 +80,48 @@ class ContentDraftApplicationServiceTest {
   void returnsExistingDraftForSameGenerationKey() {
     MatchAnalytics snapshot = readyAnalytics();
     ContentDraft existing = mock(ContentDraft.class);
-    when(analytics.findByMatchIdAndProvider(100L, Provider.SOFASCORE))
+    when(existing.getAnalyticsComputedAt()).thenReturn(snapshot.getComputedAt());
+    when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
         .thenReturn(Optional.of(snapshot));
-    when(drafts.findByMatchIdAndProviderAndModelVersionAndTemplateVersion(
+    when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
         100L, Provider.SOFASCORE, "poisson-ema-player-impact-v2",
         ContentDraftApplicationService.TEMPLATE_VERSION)).thenReturn(Optional.of(existing));
 
     assertThat(service.generate(100L, Provider.SOFASCORE)).isSameAs(existing);
     verify(drafts, never()).save(any(ContentDraft.class));
+  }
+
+  @Test
+  void createsNewRevisionWhenAnalyticsSnapshotChangesAndPreservesApprovedRevision() {
+    MatchAnalytics snapshot = readyAnalytics();
+    ContentDraft approved = new ContentDraft(
+        match, snapshot, Provider.SOFASCORE, ContentDraftStatus.GENERATED,
+        "Original title", "Original reviewed content", snapshot.getModelVersion(),
+        ContentDraftApplicationService.TEMPLATE_VERSION, 1);
+    approved.submitForReview();
+    approved.approve("editor", Instant.parse("2026-12-07T09:30:00Z"), "Approved");
+    ReflectionTestUtils.setField(approved, "id", 700L);
+
+    Instant refreshedAt = Instant.parse("2026-12-07T10:00:00Z");
+    ReflectionTestUtils.setField(snapshot, "computedAt", refreshedAt);
+    when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
+        .thenReturn(Optional.of(snapshot));
+    when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
+        100L, Provider.SOFASCORE, snapshot.getModelVersion(),
+        ContentDraftApplicationService.TEMPLATE_VERSION))
+        .thenReturn(Optional.of(approved));
+    when(drafts.save(any(ContentDraft.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    ContentDraft revision = service.generate(100L, Provider.SOFASCORE);
+
+    assertThat(revision.getRevision()).isEqualTo(2);
+    assertThat(revision.getAnalyticsComputedAt()).isEqualTo(refreshedAt);
+    assertThat(revision.getStatus()).isEqualTo(ContentDraftStatus.GENERATED);
+    assertThat(revision.getAnalytics()).isSameAs(snapshot);
+    assertThat(approved.getRevision()).isEqualTo(1);
+    assertThat(approved.getStatus()).isEqualTo(ContentDraftStatus.APPROVED);
+    assertThat(approved.getTitle()).isEqualTo("Original title");
+    assertThat(approved.getBody()).isEqualTo("Original reviewed content");
   }
 
   @Test
@@ -99,9 +133,9 @@ class ContentDraftApplicationServiceTest {
         "poisson-ema-player-impact-v2", "Missing historical xG",
         Instant.parse("2026-12-07T09:00:00Z"));
     ReflectionTestUtils.setField(insufficient, "id", 501L);
-    when(analytics.findByMatchIdAndProvider(100L, Provider.SOFASCORE))
+    when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
         .thenReturn(Optional.of(insufficient));
-    when(drafts.findByMatchIdAndProviderAndModelVersionAndTemplateVersion(
+    when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
         100L, Provider.SOFASCORE, "poisson-ema-player-impact-v2",
         ContentDraftApplicationService.TEMPLATE_VERSION)).thenReturn(Optional.empty());
     when(drafts.save(any(ContentDraft.class))).thenAnswer(invocation -> invocation.getArgument(0));
