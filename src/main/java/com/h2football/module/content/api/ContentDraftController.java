@@ -2,6 +2,7 @@ package com.h2football.module.content.api;
 
 import com.h2football.module.content.application.ContentDraftApplicationService;
 import com.h2football.module.content.application.ContentDraftReadinessService;
+import com.h2football.module.content.application.ContentDraftQualityService;
 import com.h2football.module.content.domain.model.ContentDraft;
 import com.h2football.module.content.domain.model.ContentDraftEvidence;
 import com.h2football.module.content.domain.model.ContentDraftStatus;
@@ -29,11 +30,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class ContentDraftController {
   private final ContentDraftApplicationService service;
   private final ContentDraftReadinessService readiness;
+  private final ContentDraftQualityService quality;
 
   public ContentDraftController(
-      ContentDraftApplicationService service, ContentDraftReadinessService readiness) {
+      ContentDraftApplicationService service,
+      ContentDraftReadinessService readiness,
+      ContentDraftQualityService quality) {
     this.service = service;
     this.readiness = readiness;
+    this.quality = quality;
   }
 
   @PostMapping
@@ -70,6 +75,11 @@ public class ContentDraftController {
       @PathVariable @Positive Long draftId, @Valid @RequestBody RejectRequest request) {
     return ContentDraftResponse.from(
         service.reject(draftId, request.reviewer(), request.reason()));
+  }
+
+  @GetMapping("/{draftId}/quality")
+  public ContentDraftQualityService.QualityReport quality(@PathVariable @Positive Long draftId) {
+    return quality.evaluate(service.get(draftId));
   }
 
   @GetMapping("/{draftId}/readiness")

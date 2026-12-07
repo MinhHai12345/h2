@@ -27,6 +27,7 @@ public class ContentDraftApplicationService {
   private final MatchAnalyticsRepository analytics;
   private final ContentDraftRepository drafts;
   private final Clock clock;
+  private final ContentDraftQualityService quality = new ContentDraftQualityService();
 
   public ContentDraftApplicationService(MatchAnalyticsRepository analytics, ContentDraftRepository drafts) {
     this(analytics, drafts, Clock.systemUTC());
@@ -82,6 +83,10 @@ public class ContentDraftApplicationService {
 
   public ContentDraft approve(Long draftId, String reviewer, String note) {
     ContentDraft draft = get(draftId);
+    ContentDraftQualityService.QualityReport report = quality.evaluate(draft);
+    if (!report.passed()) {
+      throw new IllegalStateException("Content quality validation failed: " + String.join(",", report.blockers()));
+    }
     draft.approve(reviewer, Instant.now(clock), note);
     return drafts.save(draft);
   }
@@ -229,7 +234,13 @@ public class ContentDraftApplicationService {
             new EvidenceValue(
                 "home_form_index", "Phong độ EMA chủ nhà", "homeFormIndex", snapshot.getHomeFormIndex()),
             new EvidenceValue(
-                "away_form_index", "Phong độ EMA đội khách", "awayFormIndex", snapshot.getAwayFormIndex()));
+                "away_form_index", "Phong độ EMA đội khách", "awayFormIndex", snapshot.getAwayFormIndex()),
+            new EvidenceValue(
+                "home_history_matches", "Số trận lịch sử chủ nhà", "homeHistoryMatches",
+                BigDecimal.valueOf(snapshot.getHomeHistoryMatches())),
+            new EvidenceValue(
+                "away_history_matches", "Số trận lịch sử đội khách", "awayHistoryMatches",
+                BigDecimal.valueOf(snapshot.getAwayHistoryMatches())));
     for (EvidenceValue value : values) {
       if (value.value() != null) {
         draft.addEvidence(
