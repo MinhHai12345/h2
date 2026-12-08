@@ -121,8 +121,8 @@ public class Publication extends AuditableEntity {
     if (status != PublicationStatus.CANCELLED || attemptCount != 0) {
       throw new IllegalStateException("Only a cancelled, unstarted publication can be rescheduled");
     }
-    if (nextScheduledAt == null || !nextScheduledAt.isAfter(Instant.now())) {
-      throw new IllegalArgumentException("scheduledAt must be in the future");
+    if (nextScheduledAt == null) {
+      throw new IllegalArgumentException("scheduledAt is required");
     }
     scheduledAt = nextScheduledAt;
     status = PublicationStatus.SCHEDULED;
