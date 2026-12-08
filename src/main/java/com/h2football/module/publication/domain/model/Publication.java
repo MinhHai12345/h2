@@ -117,11 +117,23 @@ public class Publication extends AuditableEntity {
     this.lastErrorCode = errorCode;
   }
 
+  public void reschedule(Instant nextScheduledAt) {
+    if (status != PublicationStatus.CANCELLED || attemptCount != 0) {
+      throw new IllegalStateException("Only a cancelled, unstarted publication can be rescheduled");
+    }
+    if (nextScheduledAt == null || !nextScheduledAt.isAfter(Instant.now())) {
+      throw new IllegalArgumentException("scheduledAt must be in the future");
+    }
+    scheduledAt = nextScheduledAt;
+    status = PublicationStatus.SCHEDULED;
+    lastErrorCode = null;
+  }
+
   public void cancelSchedule() {
     if (status != PublicationStatus.SCHEDULED || attemptCount != 0) {
       throw new IllegalStateException("Only an unstarted scheduled publication can be cancelled");
     }
-    status = PublicationStatus.FAILED;
+    status = PublicationStatus.CANCELLED;
     lastErrorCode = "SCHEDULE_CANCELLED";
   }
 
