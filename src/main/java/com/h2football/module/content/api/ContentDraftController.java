@@ -8,6 +8,8 @@ import com.h2football.module.content.domain.model.ContentDraftEvidence;
 import com.h2football.module.content.domain.model.ContentDraftStatus;
 import com.h2football.module.identity.domain.model.Provider;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -58,6 +60,15 @@ public class ContentDraftController {
     return service.findByMatch(matchId).stream().map(ContentDraftResponse::from).toList();
   }
 
+  @GetMapping("/review-queue")
+  public List<EditorialQueueItem> reviewQueue(
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
+    return service.findReviewQueue(limit).stream()
+        .map(draft -> new EditorialQueueItem(
+            ContentDraftResponse.from(draft), quality.evaluate(draft), readiness.evaluate(draft)))
+        .toList();
+  }
+
   @PostMapping("/{draftId}/submit-review")
   public ContentDraftResponse submitForReview(@PathVariable @Positive Long draftId) {
     return ContentDraftResponse.from(service.submitForReview(draftId));
@@ -87,6 +98,11 @@ public class ContentDraftController {
       @PathVariable @Positive Long draftId) {
     return readiness.evaluate(service.get(draftId));
   }
+
+  public record EditorialQueueItem(
+      ContentDraftResponse draft,
+      ContentDraftQualityService.QualityReport quality,
+      ContentDraftReadinessService.ReadinessResult readiness) {}
 
   public record ReviewRequest(
       @NotBlank @Size(max = 120) String reviewer, @Size(max = 1000) String note) {}
