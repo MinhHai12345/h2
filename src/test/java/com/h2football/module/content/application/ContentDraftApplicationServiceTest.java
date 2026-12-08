@@ -23,6 +23,8 @@ import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class ContentDraftApplicationServiceTest {
@@ -51,6 +53,24 @@ class ContentDraftApplicationServiceTest {
     when(match.getAwayTeam()).thenReturn(away);
     when(match.getSeason()).thenReturn(season);
     when(match.getKickoffAt()).thenReturn(Instant.parse("2026-12-10T18:00:00Z"));
+  }
+
+  @Test
+  void returnsOnlyNeedsReviewDraftsWithRequestedLimit() {
+    ContentDraft reviewDraft = mock(ContentDraft.class);
+    when(drafts.findAllByStatusOrderByCreatedAtAsc(
+        ContentDraftStatus.NEEDS_REVIEW, PageRequest.of(0, 10)))
+        .thenReturn(new PageImpl<>(java.util.List.of(reviewDraft)));
+
+    assertThat(service.findReviewQueue(10)).containsExactly(reviewDraft);
+  }
+
+  @Test
+  void rejectsInvalidReviewQueueLimits() {
+    assertThatThrownBy(() -> service.findReviewQueue(0))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> service.findReviewQueue(101))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
