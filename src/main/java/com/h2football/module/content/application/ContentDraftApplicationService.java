@@ -137,7 +137,7 @@ public class ContentDraftApplicationService {
     }
     String body =
         status == ContentDraftStatus.GENERATED
-            ? buildReadyBody(snapshot, league, home, away)
+            ? buildReadyBody(snapshot, league, home, away, activeProfile.orElse(null))
             : buildInsufficientBody(snapshot, league, home, away);
     ContentDraft draft =
         new ContentDraft(
@@ -150,60 +150,63 @@ public class ContentDraftApplicationService {
             snapshot.getModelVersion(),
             TEMPLATE_VERSION,
             revision);
+    activeProfile.ifPresent(profile -> draft.attachStrategyProfile(profile.profileVersion()));
     if (status == ContentDraftStatus.GENERATED) {
       addEvidence(draft, snapshot);
     }
     return drafts.save(draft);
   }
 
-  private String buildReadyBody(MatchAnalytics snapshot, String league, String home, String away) {
-    return "📊 PHÂN TÍCH TRƯỚC TRẬN\n\n"
-        + league
-        + "\n"
-        + home
-        + " vs "
-        + away
-        + "\nThời gian: "
-        + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt())
-        + "\n\n🔎 CHỈ SỐ MÔ HÌNH\n"
-        + "xG dự kiến: "
-        + number(snapshot.getHomeExpectedGoals())
-        + " - "
-        + number(snapshot.getAwayExpectedGoals())
-        + "\n"
-        + "Xác suất kết quả: Chủ nhà "
-        + percent(snapshot.getHomeWinProbability())
-        + " | Hòa "
-        + percent(snapshot.getDrawProbability())
-        + " | Đội khách "
-        + percent(snapshot.getAwayWinProbability())
-        + "\n"
-        + "Khả năng hai đội cùng ghi bàn: "
-        + percent(snapshot.getBothTeamsScoreProbability())
-        + "\n"
-        + "Chỉ số hấp dẫn trận đấu (MAI): "
-        + number(snapshot.getMatchAttractivenessIndex())
-        + "/100\n"
-        + "Phong độ EMA: "
-        + home
-        + " "
-        + number(snapshot.getHomeFormIndex())
-        + " | "
-        + away
-        + " "
-        + number(snapshot.getAwayFormIndex())
-        + "\n"
-        + "Số trận lịch sử: "
-        + snapshot.getHomeHistoryMatches()
-        + " / "
-        + snapshot.getAwayHistoryMatches()
-        + "\n\nNguồn dữ liệu: "
-        + snapshot.getProvider()
-        + " | Model: "
-        + snapshot.getModelVersion()
-        + "\nTính toán lúc: "
-        + KICKOFF_FORMAT.format(snapshot.getComputedAt())
-        + "\n\nLưu ý: Các xác suất là kết quả mô hình thống kê, không phải kết quả chắc chắn.";
+  private String buildReadyBody(
+      MatchAnalytics snapshot, String league, String home, String away,
+      EditorialStrategyProfileService.ProfileResponse profile) {
+    String body =
+        "📊 PHÂN TÍCH TRƯỚC TRẬN\\n\\n"
+            + league + "\\n" + home + " vs " + away
+            + "\\nThời gian: " + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt())
+            + "\\n\\n🔎 CHỈ SỐ MÔ HÌNH\\n"
+            + "xG dự kiến: " + number(snapshot.getHomeExpectedGoals()) + " - "
+            + number(snapshot.getAwayExpectedGoals()) + "\\n"
+            + "Xác suất kết quả: Chủ nhà " + percent(snapshot.getHomeWinProbability())
+            + " | Hòa " + percent(snapshot.getDrawProbability())
+            + " | Đội khách " + percent(snapshot.getAwayWinProbability()) + "\\n"
+            + "Khả năng hai đội cùng ghi bàn: "
+            + percent(snapshot.getBothTeamsScoreProbability()) + "\\n"
+            + "Chỉ số hấp dẫn trận đấu (MAI): "
+            + number(snapshot.getMatchAttractivenessIndex()) + "/100\\n"
+            + "Phong độ EMA: " + home + " " + number(snapshot.getHomeFormIndex())
+            + " | " + away + " " + number(snapshot.getAwayFormIndex()) + "\\n"
+            + "Số trận lịch sử: " + snapshot.getHomeHistoryMatches() + " / "
+            + snapshot.getAwayHistoryMatches()
+            + "\\n\\nNguồn dữ liệu: " + snapshot.getProvider()
+            + " | Model: " + snapshot.getModelVersion()
+            + "\\nTính toán lúc: " + KICKOFF_FORMAT.format(snapshot.getComputedAt())
+            + "\\n\\nLưu ý: Các xác suất là kết quả mô hình thống kê, không phải kết quả chắc chắn.";
+    return appendStrategyContext(body, profile);
+  }
+
+  private String appendStrategyContext(
+      String body, EditorialStrategyProfileService.ProfileResponse profile) {
+    if (profile == null || profile.strategyContext() == null
+        || !profile.strategyContext().path("sufficientEvidence").asBoolean(false)) {
+      return body;
+    }
+    JsonNode pillars = profile.strategyContext().path("pillars");
+    StringBuilder context =
+        new StringBuilder("\\n\\n🧭 ĐỊNH HƯỚNG BIÊN TẬP (strategy profile #")
+            .append(profile.profileVersion()).append(")\\n");
+    int added = 0;
+    if (pillars.isArray()) {
+      for (JsonNode pillar : pillars) {
+        if (pillar.path("sampleSizeQualified").asBoolean(false) && added < 3) {
+          context.append("• ").append(pillar.path("pillarType").asText("CONTENT"))
+              .append(": ").append(pillar.path("suggestedNextAction").asText())
+              .append("\\n");
+          added++;
+        }
+      }
+    }
+    return added == 0 ? body : body + context;
   }
 
   private String buildInsufficientBody(
