@@ -1,6 +1,7 @@
 package com.h2football.module.content.application;
 
 import com.h2football.module.analytics.domain.model.MatchAnalytics;
+import com.h2football.module.analytics.application.MatchAnalyticsNotFoundException;
 import com.h2football.module.analytics.domain.model.MatchAnalyticsStatus;
 import com.h2football.module.analytics.domain.repository.MatchAnalyticsRepository;
 import com.h2football.module.identity.domain.model.Provider;
@@ -27,8 +28,7 @@ public class ContentPillarApplicationService {
 
     MatchAnalytics snapshot =
         analytics.findByMatchIdAndProvider(matchId, provider)
-            .orElseThrow(() -> new IllegalArgumentException(
-                "Match analytics not found for matchId=" + matchId + " and provider=" + provider));
+            .orElseThrow(() -> new MatchAnalyticsNotFoundException(matchId, provider));
 
     if (snapshot.getStatus() != MatchAnalyticsStatus.READY) {
       return List.of();
