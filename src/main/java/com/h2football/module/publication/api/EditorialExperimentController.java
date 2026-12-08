@@ -4,6 +4,8 @@ import com.h2football.module.publication.application.EditorialExperimentService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -73,7 +75,7 @@ public class EditorialExperimentController {
       @NotBlank @Size(max = 160) String title,
       @NotBlank @Size(max = 2000) String hypothesis,
       @NotBlank @Size(max = 160) String channelId,
-      @Positive int minimumSampleSize,
+      @Min(2) @Max(10000) int minimumSampleSize,
       @NotNull @Size(min = 2, max = 5) List<@Valid VariantRequest> variants) {}
 
   public record VariantRequest(
