@@ -164,33 +164,33 @@ public class ContentDraftApplicationService {
   }
 
   private String buildReadyBody(MatchAnalytics snapshot, String league, String home, String away) {
-    return "📊 PHÂN TÍCH TRƯỚC TRẬN\\n\\n"
+    return "📊 PHÂN TÍCH TRƯỚC TRẬN\n\n"
         + league
-        + "\\n"
+        + "\n"
         + home
         + " vs "
         + away
-        + "\\nThời gian: "
+        + "\nThời gian: "
         + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt())
-        + "\\n\\n🔎 CHỈ SỐ MÔ HÌNH\\n"
+        + "\n\n🔎 CHỈ SỐ MÔ HÌNH\n"
         + "xG dự kiến: "
         + number(snapshot.getHomeExpectedGoals())
         + " - "
         + number(snapshot.getAwayExpectedGoals())
-        + "\\n"
+        + "\n"
         + "Xác suất kết quả: Chủ nhà "
         + percent(snapshot.getHomeWinProbability())
         + " | Hòa "
         + percent(snapshot.getDrawProbability())
         + " | Đội khách "
         + percent(snapshot.getAwayWinProbability())
-        + "\\n"
+        + "\n"
         + "Khả năng hai đội cùng ghi bàn: "
         + percent(snapshot.getBothTeamsScoreProbability())
-        + "\\n"
+        + "\n"
         + "Chỉ số hấp dẫn trận đấu (MAI): "
         + number(snapshot.getMatchAttractivenessIndex())
-        + "/100\\n"
+        + "/100\n"
         + "Phong độ EMA: "
         + home
         + " "
@@ -199,18 +199,18 @@ public class ContentDraftApplicationService {
         + away
         + " "
         + number(snapshot.getAwayFormIndex())
-        + "\\n"
+        + "\n"
         + "Số trận lịch sử: "
         + snapshot.getHomeHistoryMatches()
         + " / "
         + snapshot.getAwayHistoryMatches()
-        + "\\n\\nNguồn dữ liệu: "
+        + "\n\nNguồn dữ liệu: "
         + snapshot.getProvider()
         + " | Model: "
         + snapshot.getModelVersion()
-        + "\\nTính toán lúc: "
+        + "\nTính toán lúc: "
         + KICKOFF_FORMAT.format(snapshot.getComputedAt())
-        + "\\n\\nLưu ý: Các xác suất là kết quả mô hình thống kê, không phải kết quả chắc chắn.";
+        + "\n\nLưu ý: Các xác suất là kết quả mô hình thống kê, không phải kết quả chắc chắn.";
   }
 
   private String resolveStrategyGuidance(
@@ -228,7 +228,7 @@ public class ContentDraftApplicationService {
     for (var pillar : pillars) {
       if (pillar.path("sampleSizeQualified").asBoolean(false) && added < 3) {
         if (added > 0) {
-          guidance.append("\\n");
+          guidance.append("\n");
         }
         guidance.append(pillar.path("pillarType").asText("CONTENT"))
             .append(": ")
