@@ -50,6 +50,32 @@ public interface PublicationRepository extends JpaRepository<Publication, Long> 
   @EntityGraph(attributePaths = {"draft"})
   List<Publication> findAllByStatusOrderByUpdatedAtAsc(PublicationStatus status);
 
+  @EntityGraph(attributePaths = {"draft"})
+  List<Publication> findAllByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAsc(
+      PublicationStatus status, Instant scheduledAt, Pageable pageable);
+
+  @Query(value = """
+      select date(created_at) as activityDate,
+             channel_id as channelId,
+             status as status,
+             count(*) as publicationCount,
+             sum(attempt_count) as totalAttempts
+      from publications
+      where created_at >= :from and created_at < :to
+      group by date(created_at), channel_id, status
+      order by date(created_at) asc, channel_id asc
+      """, nativeQuery = true)
+  List<PublicationDailyAggregate> aggregatePublicationTrends(
+      @Param("from") Instant from, @Param("to") Instant to);
+
+  interface PublicationDailyAggregate {
+    java.time.LocalDate getActivityDate();
+    String getChannelId();
+    String getStatus();
+    long getPublicationCount();
+    Long getTotalAttempts();
+  }
+
   @Query("""
       select p.channelId as channelId,
              p.status as status,
