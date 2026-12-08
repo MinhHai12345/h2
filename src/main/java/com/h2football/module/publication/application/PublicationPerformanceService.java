@@ -13,12 +13,15 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PublicationPerformanceService {
   private static final Duration DEFAULT_WINDOW = Duration.ofDays(30);
+  private static final Duration MAX_REPORTING_WINDOW = Duration.ofDays(93);
+  private final int minimumSampleSize;
 
   private final PublicationStateService publications;
   private final PublicationPerformanceSnapshotRepository snapshots;
@@ -27,10 +30,22 @@ public class PublicationPerformanceService {
   public PublicationPerformanceService(
       PublicationStateService publications,
       PublicationPerformanceSnapshotRepository snapshots,
-      Clock clock) {
+      Clock clock,
+      @Value("${app.publication.performance.minimum-sample-size:5}") int minimumSampleSize) {
+    if (minimumSampleSize < 1 || minimumSampleSize > 10000) {
+      throw new IllegalArgumentException("minimumSampleSize must be between 1 and 10000");
+    }
     this.publications = publications;
     this.snapshots = snapshots;
     this.clock = clock;
+    this.minimumSampleSize = minimumSampleSize;
+  }
+
+  public PublicationPerformanceService(
+      PublicationStateService publications,
+      PublicationPerformanceSnapshotRepository snapshots,
+      Clock clock) {
+    this(publications, snapshots, clock, 5);
   }
 
   @Transactional
@@ -75,6 +90,9 @@ public class PublicationPerformanceService {
     Instant start = from == null ? end.minus(DEFAULT_WINDOW) : from;
     if (start.isAfter(end) || end.isAfter(now)) {
       throw new IllegalArgumentException("Performance reporting range is invalid");
+    }
+    if (Duration.between(start, end).compareTo(MAX_REPORTING_WINDOW) > 0) {
+      throw new IllegalArgumentException("Performance reporting range must not exceed 93 days");
     }
 
     List<PublicationPerformanceSnapshot> observations =
@@ -136,7 +154,8 @@ public class PublicationPerformanceService {
       double engagementRate = views == 0 ? 0.0 : roundOneDecimal(interactions * 100.0 / views);
       return new VersionPerformance(
           key.modelVersion(), key.templateVersion(), publicationCount, views,
-          reactions, forwards, comments, engagementRate);
+          reactions, forwards, comments, engagementRate, minimumSampleSize,
+          publicationCount >= minimumSampleSize);
     }
 
     private double roundOneDecimal(double value) {
@@ -152,7 +171,9 @@ public class PublicationPerformanceService {
       long reactions,
       long forwards,
       long comments,
-      double interactionRatePercent) {}
+      double interactionRatePercent,
+      int minimumSampleSize,
+      boolean sampleSizeQualified) {}
 
   public record PerformanceReport(
       Instant from,
