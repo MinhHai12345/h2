@@ -49,4 +49,8 @@ public interface PublicationRepository extends JpaRepository<Publication, Long> 
 
   @EntityGraph(attributePaths = {"draft"})
   List<Publication> findAllByStatusOrderByUpdatedAtAsc(PublicationStatus status);
+
+  @EntityGraph(attributePaths = {"draft", "draft.analytics", "draft.evidence"})
+  List<Publication> findAllByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAsc(
+      PublicationStatus status, Instant scheduledAt, Pageable pageable);
 }
