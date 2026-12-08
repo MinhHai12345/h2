@@ -10,6 +10,7 @@ import com.h2football.module.publication.domain.repository.PublicationRepository
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +27,36 @@ public class PublicationStateService {
     this.publications = publications;
     this.attempts = attempts;
     this.clock = clock;
+  }
+
+  @Transactional
+  public Publication schedule(ContentDraft draft, String channelId, Instant scheduledAt) {
+    if (scheduledAt == null || !scheduledAt.isAfter(Instant.now(clock))) {
+      throw new IllegalArgumentException("scheduledAt must be in the future");
+    }
+    Publication publication = publications.findForUpdate(draft.getId(), channelId)
+        .orElse(null);
+    if (publication != null) {
+      if (publication.getStatus() == PublicationStatus.SCHEDULED
+          && scheduledAt.equals(publication.getScheduledAt())) {
+        return publication;
+      }
+      throw new IllegalStateException("A publication already exists for this draft and channel");
+    }
+    return publications.saveAndFlush(new Publication(draft, channelId, scheduledAt));
+  }
+
+  @Transactional(readOnly = true)
+  public List<Publication> findDueScheduled(Instant at, int limit) {
+    return publications.findAllByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAsc(
+        PublicationStatus.SCHEDULED, at, PageRequest.of(0, limit));
+  }
+
+  @Transactional
+  public Publication cancelSchedule(Long publicationId) {
+    Publication publication = lockPublication(publicationId);
+    publication.cancelSchedule();
+    return publications.save(publication);
   }
 
   @Transactional
