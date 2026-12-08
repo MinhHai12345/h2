@@ -15,7 +15,7 @@ import com.h2football.module.content.domain.model.ContentDraftStatus;
 import com.h2football.module.content.domain.repository.ContentDraftRepository;
 import com.h2football.module.publication.application.PublicationStateService.BeginAttemptResult;
 import com.h2football.module.publication.domain.model.Publication;
-import java.util.List;
+import java.time.Instant;\nimport java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
