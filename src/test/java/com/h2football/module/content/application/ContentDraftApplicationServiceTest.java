@@ -15,12 +15,18 @@ import com.h2football.module.content.domain.model.ContentDraft;
 import com.h2football.module.content.domain.model.ContentDraftStatus;
 import com.h2football.module.content.domain.repository.ContentDraftRepository;
 import com.h2football.module.identity.domain.model.Provider;
+import com.h2football.module.publication.application.EditorialStrategyProfileService;
+import com.h2football.module.publication.domain.model.EditorialStrategyProfileStatus;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.h2football.module.masterdata.domain.model.League;
 import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.model.Team;
 import com.h2football.module.match.domain.model.Match;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.Clock;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -166,6 +172,54 @@ class ContentDraftApplicationServiceTest {
     assertThat(result.getStatus()).isEqualTo(ContentDraftStatus.BLOCKED_INSUFFICIENT_DATA);
     assertThat(result.getBody()).contains("Chưa đủ dữ liệu");
     assertThat(result.getEvidence()).isEmpty();
+  }
+
+
+  @Test
+  void appliesActiveStrategyContextAndPersistsItsVersion() throws Exception {
+    MatchAnalytics snapshot = readyAnalytics();
+    EditorialStrategyProfileService strategyProfiles =
+        mock(EditorialStrategyProfileService.class);
+    var context = new ObjectMapper().readTree("""
+        {
+          "sufficientEvidence": true,
+          "pillars": [
+            {
+              "pillarType": "EXPECTED_GOALS",
+              "sampleSizeQualified": true,
+              "suggestedNextAction": "Giải thích xG bằng biểu đồ."
+            },
+            {
+              "pillarType": "FORM_COMPARISON",
+              "sampleSizeQualified": false,
+              "suggestedNextAction": "Chưa đủ mẫu."
+            }
+          ]
+        }
+        """);
+    when(strategyProfiles.findActive()).thenReturn(Optional.of(
+        new EditorialStrategyProfileService.ProfileResponse(
+            17L, EditorialStrategyProfileStatus.ACTIVE,
+            Instant.parse("2026-12-01T00:00:00Z"),
+            Instant.parse("2026-12-08T00:00:00Z"), 5, context, "editor",
+            Instant.parse("2026-12-08T08:00:00Z"))));
+    service = new ContentDraftApplicationService(
+        analytics, drafts, Clock.fixed(Instant.parse("2026-12-08T09:00:00Z"), ZoneOffset.UTC),
+        strategyProfiles);
+    when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
+        .thenReturn(Optional.of(snapshot));
+    when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
+        100L, Provider.SOFASCORE, snapshot.getModelVersion(),
+        ContentDraftApplicationService.TEMPLATE_VERSION)).thenReturn(Optional.empty());
+    when(drafts.save(any(ContentDraft.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    ContentDraft result = service.generate(100L, Provider.SOFASCORE);
+
+    assertThat(result.getStrategyProfileVersion()).isEqualTo(17L);
+    assertThat(result.getBody())
+        .contains("strategy profile #17", "EXPECTED_GOALS", "Giải thích xG bằng biểu đồ.")
+        .doesNotContain("FORM_COMPARISON", "Chưa đủ mẫu.");
+    verify(strategyProfiles).findActive();
   }
 
   private MatchAnalytics readyAnalytics() {
