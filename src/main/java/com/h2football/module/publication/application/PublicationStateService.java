@@ -41,6 +41,10 @@ public class PublicationStateService {
           && scheduledAt.equals(publication.getScheduledAt())) {
         return publication;
       }
+      if (publication.getStatus() == PublicationStatus.CANCELLED) {
+        publication.reschedule(scheduledAt);
+        return publications.save(publication);
+      }
       throw new IllegalStateException("A publication already exists for this draft and channel");
     }
     return publications.saveAndFlush(new Publication(draft, channelId, scheduledAt));
