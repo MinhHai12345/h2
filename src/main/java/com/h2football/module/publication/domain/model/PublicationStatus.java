@@ -6,5 +6,6 @@ public enum PublicationStatus {
   SENDING,
   PUBLISHED,
   FAILED,
+  CANCELLED,
   DELIVERY_UNKNOWN
 }
