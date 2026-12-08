@@ -30,6 +30,10 @@ public interface PublicationRepository extends JpaRepository<Publication, Long> 
   @EntityGraph(attributePaths = {"draft", "draft.analytics", "draft.evidence"})
   Optional<Publication> findById(Long id);
 
+  @EntityGraph(attributePaths = {"draft"})
+  List<Publication> findAllByDraftIdInAndChannelIdAndStatus(
+      List<Long> draftIds, String channelId, PublicationStatus status);
+
   long countByStatus(PublicationStatus status);
 
   long countByStatusAndPublishedAtAfter(PublicationStatus status, Instant publishedAfter);
