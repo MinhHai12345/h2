@@ -216,9 +216,10 @@ class ContentDraftApplicationServiceTest {
     ContentDraft result = service.generate(100L, Provider.SOFASCORE);
 
     assertThat(result.getStrategyProfileVersion()).isEqualTo(17L);
-    assertThat(result.getBody())
-        .contains("strategy profile #17", "EXPECTED_GOALS", "Giải thích xG bằng biểu đồ.")
+    assertThat(result.getStrategyGuidance())
+        .contains("EXPECTED_GOALS", "Giải thích xG bằng biểu đồ.")
         .doesNotContain("FORM_COMPARISON", "Chưa đủ mẫu.");
+    assertThat(result.getBody()).doesNotContain("strategy profile", "Giải thích xG bằng biểu đồ.");
     verify(strategyProfiles).findActive();
   }
 
