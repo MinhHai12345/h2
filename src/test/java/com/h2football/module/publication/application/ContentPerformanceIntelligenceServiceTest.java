@@ -39,7 +39,7 @@ class ContentPerformanceIntelligenceServiceTest {
   void groupsLatestPublishedObservationsByEvidencePillarAndQualifiesSamples() {
     PublicationPerformanceSnapshot first = snapshot(1L, "home_xg", 100, 8);
     PublicationPerformanceSnapshot second = snapshot(2L, "away_xg", 200, 12);
-    when(snapshots.findAllByObservedAtLessThanEqualOrderByObservedAtDesc(NOW))
+    when(snapshots.findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(NOW, NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(first, second));
 
     var report = service.report(NOW.minusSeconds(86400), NOW);
@@ -57,7 +57,7 @@ class ContentPerformanceIntelligenceServiceTest {
   @Test
   void keepsUnknownEvidenceVisibleButDoesNotQualifySmallCohort() {
     PublicationPerformanceSnapshot observation = snapshot(3L, "custom_claim", 50, 2);
-    when(snapshots.findAllByObservedAtLessThanEqualOrderByObservedAtDesc(NOW))
+    when(snapshots.findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(NOW, NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(observation));
 
     var report = service.report(NOW.minusSeconds(86400), NOW);
