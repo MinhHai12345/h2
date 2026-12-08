@@ -15,7 +15,8 @@ import com.h2football.module.content.domain.model.ContentDraftStatus;
 import com.h2football.module.content.domain.repository.ContentDraftRepository;
 import com.h2football.module.publication.application.PublicationStateService.BeginAttemptResult;
 import com.h2football.module.publication.domain.model.Publication;
-import java.time.Instant;\nimport java.util.List;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,27 @@ class PublicationApplicationServiceTest {
     when(readiness.evaluate(draft)).thenReturn(
         new ContentDraftReadinessService.ReadinessResult(true, List.of(), List.of()));
     lenient().when(state.get(700L)).thenReturn(publication);
+  }
+
+  @Test
+  void schedulesOnlyApprovedReadyDrafts() {
+    Instant scheduledAt = Instant.now().plusSeconds(600);
+    when(state.schedule(draft, "@h2_channel", scheduledAt)).thenReturn(publication);
+
+    assertThat(service.schedule(25L, scheduledAt)).isSameAs(publication);
+
+    verify(state).schedule(draft, "@h2_channel", scheduledAt);
+    verify(telegram, never()).publish(any());
+  }
+
+  @Test
+  void rejectsUnapprovedDraftBeforeScheduling() {
+    when(draft.getStatus()).thenReturn(ContentDraftStatus.NEEDS_REVIEW);
+
+    assertThatThrownBy(() -> service.schedule(25L, Instant.now().plusSeconds(600)))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("Only approved drafts");
+    verify(state, never()).schedule(any(), any(), any());
   }
 
   @Test
