@@ -53,6 +53,28 @@ class PublicationStateServiceTest {
   }
 
   @Test
+  void persistsScheduleAndReturnsSameScheduleForIdempotentRequest() {
+    Instant scheduledAt = NOW.plusSeconds(1800);
+    when(publications.findForUpdate(44L, "@h2_channel")).thenReturn(Optional.empty());
+
+    Publication scheduled = service.schedule(draft, "@h2_channel", scheduledAt);
+    when(publications.findForUpdate(44L, "@h2_channel")).thenReturn(Optional.of(scheduled));
+
+    Publication repeated = service.schedule(draft, "@h2_channel", scheduledAt);
+
+    assertThat(scheduled.getStatus()).isEqualTo(PublicationStatus.SCHEDULED);
+    assertThat(scheduled.getScheduledAt()).isEqualTo(scheduledAt);
+    assertThat(repeated).isSameAs(scheduled);
+    verify(publications).saveAndFlush(any(Publication.class));
+  }
+
+  @Test
+  void rejectsScheduleThatIsNotInTheFuture() {
+    assertThatThrownBy(() -> service.schedule(draft, "@h2_channel", NOW))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void commitsSendingStateAndStartedAttemptBeforeReturningToPublisher() {
     when(publications.findForUpdate(44L, "@h2_channel"))
         .thenReturn(Optional.of(publication));
