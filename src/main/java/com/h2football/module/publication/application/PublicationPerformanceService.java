@@ -118,7 +118,7 @@ public class PublicationPerformanceService {
     }
 
     List<VersionPerformance> versions = new ArrayList<>();
-    aggregates.forEach((key, aggregate) -> versions.add(aggregate.toResult(key)));
+    aggregates.forEach((key, aggregate) -> versions.add(aggregate.toResult(key, minimumSampleSize)));
     versions.sort(Comparator.comparingLong(VersionPerformance::views).reversed());
     return new PerformanceReport(start, end, versions);
   }
@@ -149,7 +149,7 @@ public class PublicationPerformanceService {
       comments = Math.addExact(comments, snapshot.getComments());
     }
 
-    VersionPerformance toResult(VersionKey key) {
+    VersionPerformance toResult(VersionKey key, int minimumSampleSize) {
       long interactions = Math.addExact(Math.addExact(reactions, forwards), comments);
       double engagementRate = views == 0 ? 0.0 : roundOneDecimal(interactions * 100.0 / views);
       return new VersionPerformance(
