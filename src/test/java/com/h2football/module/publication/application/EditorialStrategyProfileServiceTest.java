@@ -26,7 +26,7 @@ class EditorialStrategyProfileServiceTest {
   private final Clock clock = Clock.fixed(
       Instant.parse("2026-12-08T00:00:00Z"), ZoneOffset.UTC);
   private final EditorialStrategyProfileService service =
-      new EditorialStrategyProfileService(feedback, profiles, new ObjectMapper(), clock);
+      new EditorialStrategyProfileService(feedback, profiles, new ObjectMapper().findAndRegisterModules(), clock);
 
   @Test
   void createsDraftProfileFromPerformanceFeedback() {
