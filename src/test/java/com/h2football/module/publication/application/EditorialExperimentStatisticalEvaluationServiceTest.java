@@ -23,8 +23,8 @@ class EditorialExperimentStatisticalEvaluationServiceTest {
   @Test
   void returnsIntervalsAndPairwiseDifferenceForQualifiedVariants() {
     when(performance.report(9L)).thenReturn(report(true, List.of(
-        variant("A", 100, 1000, 100, true),
-        variant("B", 80, 1000, 100, true))));
+        variant("A", 100, 1000, 0, true),
+        variant("B", 80, 1000, 0, true))));
 
     var result = service.evaluate(9L);
 
