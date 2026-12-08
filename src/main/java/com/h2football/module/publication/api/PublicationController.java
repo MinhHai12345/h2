@@ -90,6 +90,7 @@ public class PublicationController {
       Long draftId,
       String channelId,
       PublicationStatus status,
+      Instant scheduledAt,
       int attemptCount,
       Long telegramMessageId,
       Instant publishedAt,
