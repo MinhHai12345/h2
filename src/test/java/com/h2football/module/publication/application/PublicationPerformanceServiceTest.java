@@ -128,7 +128,7 @@ class PublicationPerformanceServiceTest {
   private Publication publishedPublication(Long publicationId) {
     Publication publication = mock(Publication.class);
     when(publication.getStatus()).thenReturn(PublicationStatus.PUBLISHED);
-    when(publication.getTelegramMessageId()).thenReturn(55L);
+    org.mockito.Mockito.lenient().when(publication.getTelegramMessageId()).thenReturn(55L);
     when(publication.getPublishedAt()).thenReturn(NOW.minusSeconds(7200));
     when(publication.getId()).thenReturn(publicationId);
     return publication;
