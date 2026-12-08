@@ -60,7 +60,8 @@ public class ContentPerformanceIntelligenceService {
     }
 
     List<PublicationPerformanceSnapshot> observations =
-        snapshots.findAllByObservedAtLessThanEqualOrderByObservedAtDesc(end);
+        snapshots.findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(
+            end, start, end);
     Map<Long, PublicationPerformanceSnapshot> latest = new LinkedHashMap<>();
     for (PublicationPerformanceSnapshot snapshot : observations) {
       latest.putIfAbsent(snapshot.getPublication().getId(), snapshot);
