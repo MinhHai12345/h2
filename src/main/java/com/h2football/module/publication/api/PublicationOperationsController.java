@@ -27,6 +27,21 @@ public class PublicationOperationsController {
     this.operations = operations;
   }
 
+  @GetMapping("/dashboard")
+  public PublicationDashboardResponse dashboard() {
+    PublicationOperationsService.Dashboard dashboard = operations.dashboard();
+    return new PublicationDashboardResponse(
+        dashboard.summary(),
+        new AttentionQueueResponse(
+            dashboard.attention().staleSendingThresholdMinutes(),
+            dashboard.attention().staleSending().stream().map(PublicationItemResponse::from).toList(),
+            dashboard.attention().deliveryUnknown().stream().map(PublicationItemResponse::from).toList()),
+        dashboard.events().stream().map(PublicationCalendarItemResponse::from).toList(),
+        dashboard.dailyActivity(),
+        dashboard.windowStart(),
+        dashboard.windowEnd());
+  }
+
   @GetMapping("/summary")
   @ResponseStatus(HttpStatus.OK)
   public PublicationOperationsService.Summary summary() {
@@ -66,6 +81,14 @@ public class PublicationOperationsController {
         queue.staleSending().stream().map(PublicationItemResponse::from).toList(),
         queue.deliveryUnknown().stream().map(PublicationItemResponse::from).toList());
   }
+
+  public record PublicationDashboardResponse(
+      PublicationOperationsService.Summary summary,
+      AttentionQueueResponse attention,
+      List<PublicationCalendarItemResponse> upcomingEvents,
+      List<PublicationOperationsService.DailyActivity> dailyActivity,
+      Instant windowStart,
+      Instant windowEnd) {}
 
   public record PublicationPageResponse(
       List<PublicationItemResponse> items,
