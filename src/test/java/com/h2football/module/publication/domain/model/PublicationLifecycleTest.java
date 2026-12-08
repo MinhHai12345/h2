@@ -37,9 +37,14 @@ class PublicationLifecycleTest {
 
     publication.cancelSchedule();
 
-    assertThat(publication.getStatus()).isEqualTo(PublicationStatus.FAILED);
+    assertThat(publication.getStatus()).isEqualTo(PublicationStatus.CANCELLED);
     assertThat(publication.getLastErrorCode()).isEqualTo("SCHEDULE_CANCELLED");
     assertThatThrownBy(publication::cancelSchedule).isInstanceOf(IllegalStateException.class);
+
+    Instant nextScheduledAt = NOW.plusSeconds(120);
+    publication.reschedule(nextScheduledAt);
+    assertThat(publication.getStatus()).isEqualTo(PublicationStatus.SCHEDULED);
+    assertThat(publication.getScheduledAt()).isEqualTo(nextScheduledAt);
   }
 
   @Test
