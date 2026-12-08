@@ -9,6 +9,7 @@ import com.h2football.module.match.application.MatchNotFoundException;
 import com.h2football.module.operations.application.CronJobNotFoundException;
 import com.h2football.module.operations.application.CronJobOperationException;
 import com.h2football.module.publication.application.PublicationNotFoundException;
+import com.h2football.module.publication.application.EditorialStrategyProfileNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Clock;
@@ -50,7 +51,7 @@ public class GlobalExceptionHandler {
   }
 
   @ExceptionHandler({MasterDataNotFoundException.class, MatchNotFoundException.class,
-      MatchAnalyticsNotFoundException.class, ContentDraftNotFoundException.class, CronJobNotFoundException.class, PublicationNotFoundException.class})
+      MatchAnalyticsNotFoundException.class, ContentDraftNotFoundException.class, CronJobNotFoundException.class, PublicationNotFoundException.class, EditorialStrategyProfileNotFoundException.class})
   public ResponseEntity<ApiErrorResponse> handleNotFound(RuntimeException exception, HttpServletRequest request) {
     return build(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", exception.getMessage(), request);
   }
