@@ -5,6 +5,7 @@ import com.h2football.module.publication.domain.model.Publication;
 import com.h2football.module.publication.domain.model.PublicationAttempt;
 import com.h2football.module.publication.domain.model.PublicationStatus;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -37,6 +38,18 @@ public class PublicationController {
     return PublicationResponse.from(service.publish(draftId));
   }
 
+  @PostMapping("/drafts/{draftId}/telegram/schedule")
+  @ResponseStatus(HttpStatus.CREATED)
+  public PublicationResponse schedule(
+      @PathVariable @Positive Long draftId, @Valid @RequestBody ScheduleRequest request) {
+    return PublicationResponse.from(service.schedule(draftId, request.scheduledAt()));
+  }
+
+  @PostMapping("/{publicationId}/cancel-schedule")
+  public PublicationResponse cancelSchedule(@PathVariable @Positive Long publicationId) {
+    return PublicationResponse.from(service.cancelSchedule(publicationId));
+  }
+
   @GetMapping("/{publicationId}")
   public PublicationResponse get(@PathVariable @Positive Long publicationId) {
     return PublicationResponse.from(service.get(publicationId));
@@ -60,6 +73,8 @@ public class PublicationController {
     return PublicationResponse.from(service.reconcileNotDelivered(
         publicationId, request.operator(), request.reason()));
   }
+
+  public record ScheduleRequest(@NotNull @Future Instant scheduledAt) {}
 
   public record PublishedReconciliation(
       @NotNull @Positive Long telegramMessageId,
@@ -85,7 +100,7 @@ public class PublicationController {
     static PublicationResponse from(Publication publication) {
       return new PublicationResponse(
           publication.getId(), publication.getDraft().getId(), publication.getChannelId(),
-          publication.getStatus(), publication.getAttemptCount(), publication.getTelegramMessageId(),
+          publication.getStatus(), publication.getScheduledAt(), publication.getAttemptCount(), publication.getTelegramMessageId(),
           publication.getPublishedAt(), publication.getLastErrorCode(), publication.getReconciledBy(),
           publication.getReconciledAt(), publication.getReconciliationNote());
     }
