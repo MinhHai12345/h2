@@ -6,6 +6,10 @@ import com.h2football.module.publication.domain.repository.PublicationRepository
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -91,9 +95,56 @@ public class PublicationOperationsService {
         org.springframework.data.domain.PageRequest.of(0, 500));
   }
 
+  public Dashboard dashboard() {
+    Instant now = Instant.now(clock);
+    Instant windowEnd = now.plus(Duration.ofDays(7));
+    List<Publication> events = findCalendarEvents(now, windowEnd);
+    Map<LocalDate, DailyActivity> daily = new TreeMap<>();
+    for (Publication publication : events) {
+      Instant eventAt =
+          publication.getStatus() == PublicationStatus.PUBLISHED
+              ? publication.getPublishedAt()
+              : publication.getScheduledAt();
+      if (eventAt == null) {
+        continue;
+      }
+      LocalDate date = eventAt.atZone(ZoneOffset.UTC).toLocalDate();
+      DailyActivity current =
+          daily.getOrDefault(date, new DailyActivity(date, 0, 0, 0));
+      daily.put(
+          date,
+          switch (publication.getStatus()) {
+            case SCHEDULED ->
+                new DailyActivity(date, current.scheduled() + 1, current.published(), current.cancelled());
+            case PUBLISHED ->
+                new DailyActivity(date, current.scheduled(), current.published() + 1, current.cancelled());
+            case CANCELLED ->
+                new DailyActivity(date, current.scheduled(), current.published(), current.cancelled() + 1);
+            default -> current;
+          });
+    }
+    return new Dashboard(summary(), attentionQueue(), events, List.copyOf(daily.values()), now, windowEnd);
+  }
+
   private double roundOneDecimal(double value) {
     return Math.round(value * 10.0) / 10.0;
   }
+
+  public record Dashboard(
+      Summary summary,
+      AttentionQueue attention,
+      List<Publication> events,
+      List<DailyActivity> dailyActivity,
+      Instant windowStart,
+      Instant windowEnd) {
+    public Dashboard {
+      events = List.copyOf(events);
+      dailyActivity = List.copyOf(dailyActivity);
+    }
+  }
+
+  public record DailyActivity(
+      LocalDate date, long scheduled, long published, long cancelled) {}
 
   public record Summary(
       long total,
