@@ -223,6 +223,40 @@ class ContentDraftApplicationServiceTest {
     verify(strategyProfiles).findActive();
   }
 
+
+  @Test
+  void createsNewRevisionWhenActiveStrategyVersionChanges() throws Exception {
+    MatchAnalytics snapshot = readyAnalytics();
+    ContentDraft existing = mock(ContentDraft.class);
+    when(existing.getAnalyticsComputedAt()).thenReturn(snapshot.getComputedAt());
+    when(existing.getStrategyProfileVersion()).thenReturn(16L);
+    when(existing.getRevision()).thenReturn(1);
+    EditorialStrategyProfileService strategyProfiles =
+        mock(EditorialStrategyProfileService.class);
+    var context = new ObjectMapper().readTree("""
+        {"sufficientEvidence": false, "pillars": []}
+        """);
+    when(strategyProfiles.findActive()).thenReturn(Optional.of(
+        new EditorialStrategyProfileService.ProfileResponse(
+            17L, EditorialStrategyProfileStatus.ACTIVE,
+            Instant.parse("2026-12-01T00:00:00Z"),
+            Instant.parse("2026-12-08T00:00:00Z"), 5, context, "editor",
+            Instant.parse("2026-12-08T08:00:00Z"))));
+    service = new ContentDraftApplicationService(
+        analytics, drafts, Clock.systemUTC(), strategyProfiles);
+    when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
+        .thenReturn(Optional.of(snapshot));
+    when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
+        100L, Provider.SOFASCORE, snapshot.getModelVersion(),
+        ContentDraftApplicationService.TEMPLATE_VERSION)).thenReturn(Optional.of(existing));
+    when(drafts.save(any(ContentDraft.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    ContentDraft result = service.generate(100L, Provider.SOFASCORE);
+
+    assertThat(result.getRevision()).isEqualTo(2);
+    assertThat(result.getStrategyProfileVersion()).isEqualTo(17L);
+  }
+
   private MatchAnalytics readyAnalytics() {
     MatchAnalytics result = new MatchAnalytics(
         match, Provider.SOFASCORE, MatchAnalyticsStatus.READY,
