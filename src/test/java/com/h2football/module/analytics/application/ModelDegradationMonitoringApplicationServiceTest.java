@@ -47,8 +47,8 @@ class ModelDegradationMonitoringApplicationServiceTest {
   void detectsDegradationWhenRecentBrierExceedsThreshold() {
     registerChampion();
     List<MatchPredictionSnapshot> generatedSnapshots = snapshotsWithBrier(
-            List.of("0.10", "0.10", "0.10", "0.10"),
-            List.of("0.20", "0.20", "0.20", "0.20"));
+            List.of("0.10", "0.10"),
+            List.of("0.20", "0.20"));
     when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
         5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
 
