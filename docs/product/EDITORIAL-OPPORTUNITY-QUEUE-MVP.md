@@ -10,7 +10,7 @@ Help an editor decide which upcoming matches should enter the content production
 
 Optional parameters:
 - `from`: inclusive ISO-8601 instant; defaults to the current application time.
-- `to`: exclusive-by-convention reporting boundary supplied as an instant; defaults to seven days after `from`.
+- `to`: inclusive ISO-8601 instant; defaults to seven days after `from`.
 - `limit`: 1–100; defaults to 20.
 
 The requested window must start at or after the current application time, end after its start, and span no more than 31 days.
