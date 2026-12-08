@@ -33,15 +33,14 @@ class PublicationChannelPerformanceServiceTest {
 
   @Test
   void aggregatesStatusesAndCalculatesTerminalSuccessRatePerChannel() {
-    when(publications.aggregateChannelPerformance(FROM, TO))
-        .thenReturn(
-            List.of(
-                aggregate("telegram-main", PublicationStatus.PUBLISHED, 6, 8),
-                aggregate("telegram-main", PublicationStatus.FAILED, 2, 4),
-                aggregate("telegram-main", PublicationStatus.DELIVERY_UNKNOWN, 1, 1),
-                aggregate("telegram-main", PublicationStatus.SCHEDULED, 1, 0),
-                aggregate("facebook-page", PublicationStatus.PUBLISHED, 3, 3),
-                aggregate("facebook-page", PublicationStatus.FAILED, 1, 2)));
+    List<ChannelStatusAggregate> aggregates = List.of(
+        aggregate("telegram-main", PublicationStatus.PUBLISHED, 6, 8),
+        aggregate("telegram-main", PublicationStatus.FAILED, 2, 4),
+        aggregate("telegram-main", PublicationStatus.DELIVERY_UNKNOWN, 1, 1),
+        aggregate("telegram-main", PublicationStatus.SCHEDULED, 1, 0),
+        aggregate("facebook-page", PublicationStatus.PUBLISHED, 3, 3),
+        aggregate("facebook-page", PublicationStatus.FAILED, 1, 2));
+    when(publications.aggregateChannelPerformance(FROM, TO)).thenReturn(aggregates);
 
     var report = service.report(FROM, TO);
 
@@ -62,8 +61,9 @@ class PublicationChannelPerformanceServiceTest {
 
   @Test
   void returnsZeroRateWhenThereAreNoTerminalOutcomes() {
-    when(publications.aggregateChannelPerformance(FROM, TO))
-        .thenReturn(List.of(aggregate("telegram-main", PublicationStatus.DELIVERY_UNKNOWN, 2, 2)));
+    ChannelStatusAggregate aggregate =
+        aggregate("telegram-main", PublicationStatus.DELIVERY_UNKNOWN, 2, 2);
+    when(publications.aggregateChannelPerformance(FROM, TO)).thenReturn(List.of(aggregate));
 
     var result = service.report(FROM, TO).channels().get(0);
 
