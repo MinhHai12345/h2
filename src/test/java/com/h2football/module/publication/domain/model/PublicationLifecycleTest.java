@@ -14,6 +14,40 @@ class PublicationLifecycleTest {
   private static final Instant NOW = Instant.parse("2026-12-07T10:00:00Z");
 
   @Test
+  void keepsScheduledPublicationUnsentUntilItIsClaimed() {
+    ContentDraft draft = mock(ContentDraft.class);
+    when(draft.getId()).thenReturn(14L);
+    Instant scheduledAt = NOW.plusSeconds(3600);
+    Publication publication = new Publication(draft, "@h2_channel", scheduledAt);
+
+    assertThat(publication.getStatus()).isEqualTo(PublicationStatus.SCHEDULED);
+    assertThat(publication.getScheduledAt()).isEqualTo(scheduledAt);
+    assertThat(publication.getAttemptCount()).isZero();
+
+    publication.beginAttempt();
+    assertThat(publication.getStatus()).isEqualTo(PublicationStatus.SENDING);
+    assertThat(publication.getAttemptCount()).isEqualTo(1);
+  }
+
+  @Test
+  void cancelsOnlyUnstartedScheduledPublications() {
+    ContentDraft draft = mock(ContentDraft.class);
+    when(draft.getId()).thenReturn(15L);
+    Publication publication = new Publication(draft, "@h2_channel", NOW.plusSeconds(60));
+
+    publication.cancelSchedule();
+
+    assertThat(publication.getStatus()).isEqualTo(PublicationStatus.CANCELLED);
+    assertThat(publication.getLastErrorCode()).isEqualTo("SCHEDULE_CANCELLED");
+    assertThatThrownBy(publication::cancelSchedule).isInstanceOf(IllegalStateException.class);
+
+    Instant nextScheduledAt = NOW.plusSeconds(120);
+    publication.reschedule(nextScheduledAt);
+    assertThat(publication.getStatus()).isEqualTo(PublicationStatus.SCHEDULED);
+    assertThat(publication.getScheduledAt()).isEqualTo(nextScheduledAt);
+  }
+
+  @Test
   void preventsAnotherSendUntilUnknownDeliveryIsReconciled() {
     ContentDraft draft = mock(ContentDraft.class);
     when(draft.getId()).thenReturn(12L);

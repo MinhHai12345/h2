@@ -39,6 +39,9 @@ public class Publication extends AuditableEntity {
   @Column(nullable = false, length = 32)
   private PublicationStatus status;
 
+  @Column(name = "scheduled_at")
+  private Instant scheduledAt;
+
   @Column(name = "attempt_count", nullable = false)
   private int attemptCount;
 
@@ -63,6 +66,10 @@ public class Publication extends AuditableEntity {
   protected Publication() {}
 
   public Publication(ContentDraft draft, String channelId) {
+    this(draft, channelId, null);
+  }
+
+  public Publication(ContentDraft draft, String channelId, Instant scheduledAt) {
     if (draft == null || draft.getId() == null) {
       throw new IllegalArgumentException("A persisted content draft is required");
     }
@@ -71,11 +78,14 @@ public class Publication extends AuditableEntity {
     }
     this.draft = draft;
     this.channelId = channelId.trim();
-    this.status = PublicationStatus.PENDING;
+    this.scheduledAt = scheduledAt;
+    this.status = scheduledAt == null ? PublicationStatus.PENDING : PublicationStatus.SCHEDULED;
   }
 
   public int beginAttempt() {
-    if (status != PublicationStatus.PENDING && status != PublicationStatus.FAILED) {
+    if (status != PublicationStatus.PENDING
+        && status != PublicationStatus.FAILED
+        && status != PublicationStatus.SCHEDULED) {
       throw new IllegalStateException("Publication is not eligible for a new attempt");
     }
     status = PublicationStatus.SENDING;
@@ -107,13 +117,32 @@ public class Publication extends AuditableEntity {
     this.lastErrorCode = errorCode;
   }
 
+  public void reschedule(Instant nextScheduledAt) {
+    if (status != PublicationStatus.CANCELLED || attemptCount != 0) {
+      throw new IllegalStateException("Only a cancelled, unstarted publication can be rescheduled");
+    }
+    if (nextScheduledAt == null) {
+      throw new IllegalArgumentException("scheduledAt is required");
+    }
+    scheduledAt = nextScheduledAt;
+    status = PublicationStatus.SCHEDULED;
+    lastErrorCode = null;
+  }
+
+  public void cancelSchedule() {
+    if (status != PublicationStatus.SCHEDULED || attemptCount != 0) {
+      throw new IllegalStateException("Only an unstarted scheduled publication can be cancelled");
+    }
+    status = PublicationStatus.CANCELLED;
+    lastErrorCode = "SCHEDULE_CANCELLED";
+  }
+
   public void reconcilePublished(Long messageId, String operator, String note, Instant at) {
     requireReconciliationState();
     if (messageId == null || messageId <= 0) {
       throw new IllegalArgumentException("A valid Telegram message id is required");
     }
     validateReconciliation(operator, note, at);
-
     this.telegramMessageId = messageId;
     this.status = PublicationStatus.PUBLISHED;
     this.publishedAt = at;
@@ -124,7 +153,6 @@ public class Publication extends AuditableEntity {
   public void reconcileNotDelivered(String operator, String reason, Instant at) {
     requireReconciliationState();
     validateReconciliation(operator, reason, at);
-
     this.status = PublicationStatus.FAILED;
     this.telegramMessageId = null;
     this.publishedAt = null;
@@ -160,6 +188,7 @@ public class Publication extends AuditableEntity {
   public ContentDraft getDraft() { return draft; }
   public String getChannelId() { return channelId; }
   public PublicationStatus getStatus() { return status; }
+  public Instant getScheduledAt() { return scheduledAt; }
   public int getAttemptCount() { return attemptCount; }
   public Long getTelegramMessageId() { return telegramMessageId; }
   public Instant getPublishedAt() { return publishedAt; }
