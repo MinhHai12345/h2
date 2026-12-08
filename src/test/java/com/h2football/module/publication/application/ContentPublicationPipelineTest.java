@@ -118,7 +118,7 @@ class ContentPublicationPipelineTest {
     assertThat(readiness.evaluate(draft).ready()).isFalse();
     assertThatThrownBy(() -> publicationService.publish(25L))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("DRAFT_NOT_APPROVED");
+        .hasMessageContaining("Only approved drafts can be published");
     verify(publicationState, never()).beginAttempt(any(), anyString());
     verify(telegram, never()).publish(anyString());
 
