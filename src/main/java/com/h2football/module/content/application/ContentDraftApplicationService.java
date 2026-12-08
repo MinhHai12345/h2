@@ -14,6 +14,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -73,6 +74,15 @@ public class ContentDraftApplicationService {
       throw new IllegalArgumentException("Positive matchId is required");
     }
     return drafts.findAllByMatchIdOrderByCreatedAtDesc(matchId);
+  }
+
+  @Transactional(readOnly = true)
+  public List<ContentDraft> findReviewQueue(int limit) {
+    if (limit < 1 || limit > 100) {
+      throw new IllegalArgumentException("limit must be between 1 and 100");
+    }
+    return drafts.findAllByStatusOrderByCreatedAtAsc(
+        ContentDraftStatus.NEEDS_REVIEW, PageRequest.of(0, limit)).getContent();
   }
 
   public ContentDraft submitForReview(Long draftId) {
