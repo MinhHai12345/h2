@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
+import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -60,17 +61,22 @@ public class ContentDraftApplicationService {
         analytics.findByMatchIdAndProviderForUpdate(matchId, provider)
             .orElseThrow(() -> new MatchAnalyticsNotFoundException(matchId, provider));
 
+    Optional<EditorialStrategyProfileService.ProfileResponse> activeProfile =
+        strategyProfiles == null ? Optional.empty() : strategyProfiles.findActive();
     var existing =
         drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
             matchId, provider, snapshot.getModelVersion(), TEMPLATE_VERSION);
     if (existing.isPresent()) {
       ContentDraft latest = existing.get();
-      if (snapshot.getComputedAt().equals(latest.getAnalyticsComputedAt())) {
+      Long activeProfileVersion = activeProfile.map(
+          EditorialStrategyProfileService.ProfileResponse::profileVersion).orElse(null);
+      if (snapshot.getComputedAt().equals(latest.getAnalyticsComputedAt())
+          && Objects.equals(activeProfileVersion, latest.getStrategyProfileVersion())) {
         return latest;
       }
-      return createDraft(snapshot, latest.getRevision() + 1);
+      return createDraft(snapshot, latest.getRevision() + 1, activeProfile);
     }
-    return createDraft(snapshot, 1);
+    return createDraft(snapshot, 1, activeProfile);
   }
 
   public ContentDraft get(Long draftId) {
@@ -119,13 +125,13 @@ public class ContentDraftApplicationService {
     return drafts.save(draft);
   }
 
-  private ContentDraft createDraft(MatchAnalytics snapshot, int revision) {
+  private ContentDraft createDraft(
+      MatchAnalytics snapshot, int revision,
+      Optional<EditorialStrategyProfileService.ProfileResponse> activeProfile) {
     var match = snapshot.getMatch();
     String home = match.getHomeTeam().getName();
     String away = match.getAwayTeam().getName();
     String league = match.getSeason().getLeague().getName();
-    Optional<EditorialStrategyProfileService.ProfileResponse> activeProfile =
-        strategyProfiles == null ? Optional.empty() : strategyProfiles.findActive();
     ContentDraftStatus status =
         snapshot.getStatus() == MatchAnalyticsStatus.READY
             ? ContentDraftStatus.GENERATED
