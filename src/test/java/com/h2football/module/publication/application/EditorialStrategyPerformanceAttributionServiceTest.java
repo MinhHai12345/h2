@@ -59,7 +59,7 @@ class EditorialStrategyPerformanceAttributionServiceTest {
           assertThat(cohort.sampleSizeQualified()).isTrue();
           assertThat(cohort.qualifiedProfileCount()).isEqualTo(2);
         });
-    assertThat(report.interpretationNote()).contains("no");
+    assertThat(report.interpretationNote()).contains("không chứng minh");
   }
 
   @Test
