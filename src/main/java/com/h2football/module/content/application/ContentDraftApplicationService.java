@@ -9,7 +9,6 @@ import com.h2football.module.content.domain.model.ContentDraftStatus;
 import com.h2football.module.content.domain.repository.ContentDraftRepository;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.publication.application.EditorialStrategyProfileService;
-import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
@@ -137,7 +136,7 @@ public class ContentDraftApplicationService {
     }
     String body =
         status == ContentDraftStatus.GENERATED
-            ? buildReadyBody(snapshot, league, home, away, activeProfile.orElse(null))
+            ? buildReadyBody(snapshot, league, home, away)
             : buildInsufficientBody(snapshot, league, home, away);
     ContentDraft draft =
         new ContentDraft(
@@ -150,63 +149,88 @@ public class ContentDraftApplicationService {
             snapshot.getModelVersion(),
             TEMPLATE_VERSION,
             revision);
-    activeProfile.ifPresent(profile -> draft.attachStrategyProfile(profile.profileVersion()));
+    activeProfile.ifPresent(profile -> draft.attachStrategyProfile(
+        profile.profileVersion(), resolveStrategyGuidance(profile)));
     if (status == ContentDraftStatus.GENERATED) {
       addEvidence(draft, snapshot);
     }
     return drafts.save(draft);
   }
 
-  private String buildReadyBody(
-      MatchAnalytics snapshot, String league, String home, String away,
-      EditorialStrategyProfileService.ProfileResponse profile) {
-    String body =
-        "📊 PHÂN TÍCH TRƯỚC TRẬN\\n\\n"
-            + league + "\\n" + home + " vs " + away
-            + "\\nThời gian: " + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt())
-            + "\\n\\n🔎 CHỈ SỐ MÔ HÌNH\\n"
-            + "xG dự kiến: " + number(snapshot.getHomeExpectedGoals()) + " - "
-            + number(snapshot.getAwayExpectedGoals()) + "\\n"
-            + "Xác suất kết quả: Chủ nhà " + percent(snapshot.getHomeWinProbability())
-            + " | Hòa " + percent(snapshot.getDrawProbability())
-            + " | Đội khách " + percent(snapshot.getAwayWinProbability()) + "\\n"
-            + "Khả năng hai đội cùng ghi bàn: "
-            + percent(snapshot.getBothTeamsScoreProbability()) + "\\n"
-            + "Chỉ số hấp dẫn trận đấu (MAI): "
-            + number(snapshot.getMatchAttractivenessIndex()) + "/100\\n"
-            + "Phong độ EMA: " + home + " " + number(snapshot.getHomeFormIndex())
-            + " | " + away + " " + number(snapshot.getAwayFormIndex()) + "\\n"
-            + "Số trận lịch sử: " + snapshot.getHomeHistoryMatches() + " / "
-            + snapshot.getAwayHistoryMatches()
-            + "\\n\\nNguồn dữ liệu: " + snapshot.getProvider()
-            + " | Model: " + snapshot.getModelVersion()
-            + "\\nTính toán lúc: " + KICKOFF_FORMAT.format(snapshot.getComputedAt())
-            + "\\n\\nLưu ý: Các xác suất là kết quả mô hình thống kê, không phải kết quả chắc chắn.";
-    return appendStrategyContext(body, profile);
+  private String buildReadyBody(MatchAnalytics snapshot, String league, String home, String away) {
+    return "📊 PHÂN TÍCH TRƯỚC TRẬN\\n\\n"
+        + league
+        + "\\n"
+        + home
+        + " vs "
+        + away
+        + "\\nThời gian: "
+        + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt())
+        + "\\n\\n🔎 CHỈ SỐ MÔ HÌNH\\n"
+        + "xG dự kiến: "
+        + number(snapshot.getHomeExpectedGoals())
+        + " - "
+        + number(snapshot.getAwayExpectedGoals())
+        + "\\n"
+        + "Xác suất kết quả: Chủ nhà "
+        + percent(snapshot.getHomeWinProbability())
+        + " | Hòa "
+        + percent(snapshot.getDrawProbability())
+        + " | Đội khách "
+        + percent(snapshot.getAwayWinProbability())
+        + "\\n"
+        + "Khả năng hai đội cùng ghi bàn: "
+        + percent(snapshot.getBothTeamsScoreProbability())
+        + "\\n"
+        + "Chỉ số hấp dẫn trận đấu (MAI): "
+        + number(snapshot.getMatchAttractivenessIndex())
+        + "/100\\n"
+        + "Phong độ EMA: "
+        + home
+        + " "
+        + number(snapshot.getHomeFormIndex())
+        + " | "
+        + away
+        + " "
+        + number(snapshot.getAwayFormIndex())
+        + "\\n"
+        + "Số trận lịch sử: "
+        + snapshot.getHomeHistoryMatches()
+        + " / "
+        + snapshot.getAwayHistoryMatches()
+        + "\\n\\nNguồn dữ liệu: "
+        + snapshot.getProvider()
+        + " | Model: "
+        + snapshot.getModelVersion()
+        + "\\nTính toán lúc: "
+        + KICKOFF_FORMAT.format(snapshot.getComputedAt())
+        + "\\n\\nLưu ý: Các xác suất là kết quả mô hình thống kê, không phải kết quả chắc chắn.";
   }
 
-  private String appendStrategyContext(
-      String body, EditorialStrategyProfileService.ProfileResponse profile) {
-    if (profile == null || profile.strategyContext() == null
+  private String resolveStrategyGuidance(
+      EditorialStrategyProfileService.ProfileResponse profile) {
+    if (profile.strategyContext() == null
         || !profile.strategyContext().path("sufficientEvidence").asBoolean(false)) {
-      return body;
+      return null;
     }
-    JsonNode pillars = profile.strategyContext().path("pillars");
-    StringBuilder context =
-        new StringBuilder("\\n\\n🧭 ĐỊNH HƯỚNG BIÊN TẬP (strategy profile #")
-            .append(profile.profileVersion()).append(")\\n");
+    var pillars = profile.strategyContext().path("pillars");
+    if (!pillars.isArray()) {
+      return null;
+    }
+    StringBuilder guidance = new StringBuilder();
     int added = 0;
-    if (pillars.isArray()) {
-      for (JsonNode pillar : pillars) {
-        if (pillar.path("sampleSizeQualified").asBoolean(false) && added < 3) {
-          context.append("• ").append(pillar.path("pillarType").asText("CONTENT"))
-              .append(": ").append(pillar.path("suggestedNextAction").asText())
-              .append("\\n");
-          added++;
+    for (var pillar : pillars) {
+      if (pillar.path("sampleSizeQualified").asBoolean(false) && added < 3) {
+        if (added > 0) {
+          guidance.append("\\n");
         }
+        guidance.append(pillar.path("pillarType").asText("CONTENT"))
+            .append(": ")
+            .append(pillar.path("suggestedNextAction").asText());
+        added++;
       }
     }
-    return added == 0 ? body : body + context;
+    return added == 0 ? null : guidance.toString();
   }
 
   private String buildInsufficientBody(
