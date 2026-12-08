@@ -9,6 +9,7 @@ import com.h2football.module.publication.domain.repository.EditorialStrategyProf
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,6 +63,12 @@ public class EditorialStrategyProfileService {
     profiles.saveAll(activeProfiles);
     profiles.save(selected);
     return toResponse(selected);
+  }
+
+  @Transactional(readOnly = true)
+  public Optional<ProfileResponse> findActive() {
+    return profiles.findFirstByStatusOrderByIdDesc(EditorialStrategyProfileStatus.ACTIVE)
+        .map(this::toResponse);
   }
 
   @Transactional(readOnly = true)
