@@ -162,6 +162,8 @@ public class EditorialExperimentService {
 
   public record AssignDraftRequest(Long draftId, String variantKey) {}
 
+  public record AllocateDraftRequest(Long draftId) {}
+
   public record AssignmentResponse(
       Long assignmentId, Long experimentId, Long draftId, String variantKey, Instant assignedAt) {}
 
