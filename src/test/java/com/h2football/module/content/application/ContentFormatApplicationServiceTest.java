@@ -31,7 +31,8 @@ class ContentFormatApplicationServiceTest {
     when(draft.getBody()).thenReturn(
         "📊 PHÂN TÍCH TRƯỚC TRẬN\n\nPremier League\nArsenal vs Chelsea\n"
             + "xG dự kiến: 1.65 - 1.10\nNguồn dữ liệu: SOFASCORE");
-    when(draft.getEvidence()).thenReturn(List.of(evidence("xG đội chủ nhà", "1.65")));
+    ContentDraftEvidence homeXgEvidence = evidence("xG đội chủ nhà", "1.65");
+    when(draft.getEvidence()).thenReturn(List.of(homeXgEvidence));
     when(quality.evaluate(draft)).thenReturn(
         new ContentDraftQualityService.QualityReport(true, List.of(), List.of()));
   }
