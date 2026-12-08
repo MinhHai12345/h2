@@ -8,12 +8,16 @@ import com.h2football.module.content.domain.model.ContentDraft;
 import com.h2football.module.content.domain.model.ContentDraftStatus;
 import com.h2football.module.content.domain.repository.ContentDraftRepository;
 import com.h2football.module.identity.domain.model.Provider;
+import com.h2football.module.publication.application.EditorialStrategyProfileService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Optional;
+import java.util.Objects;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,16 +32,25 @@ public class ContentDraftApplicationService {
   private final MatchAnalyticsRepository analytics;
   private final ContentDraftRepository drafts;
   private final Clock clock;
+  private final EditorialStrategyProfileService strategyProfiles;
   private final ContentDraftQualityService quality = new ContentDraftQualityService();
 
   public ContentDraftApplicationService(MatchAnalyticsRepository analytics, ContentDraftRepository drafts) {
-    this(analytics, drafts, Clock.systemUTC());
+    this(analytics, drafts, Clock.systemUTC(), null);
   }
 
   ContentDraftApplicationService(MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock) {
+    this(analytics, drafts, clock, null);
+  }
+
+  @Autowired
+  public ContentDraftApplicationService(
+      MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock,
+      EditorialStrategyProfileService strategyProfiles) {
     this.analytics = analytics;
     this.drafts = drafts;
     this.clock = clock;
+    this.strategyProfiles = strategyProfiles;
   }
 
   public ContentDraft generate(Long matchId, Provider provider) {
@@ -48,17 +61,22 @@ public class ContentDraftApplicationService {
         analytics.findByMatchIdAndProviderForUpdate(matchId, provider)
             .orElseThrow(() -> new MatchAnalyticsNotFoundException(matchId, provider));
 
+    Optional<EditorialStrategyProfileService.ProfileResponse> activeProfile =
+        strategyProfiles == null ? Optional.empty() : strategyProfiles.findActive();
     var existing =
         drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
             matchId, provider, snapshot.getModelVersion(), TEMPLATE_VERSION);
     if (existing.isPresent()) {
       ContentDraft latest = existing.get();
-      if (snapshot.getComputedAt().equals(latest.getAnalyticsComputedAt())) {
+      Long activeProfileVersion = activeProfile.map(
+          EditorialStrategyProfileService.ProfileResponse::profileVersion).orElse(null);
+      if (snapshot.getComputedAt().equals(latest.getAnalyticsComputedAt())
+          && Objects.equals(activeProfileVersion, latest.getStrategyProfileVersion())) {
         return latest;
       }
-      return createDraft(snapshot, latest.getRevision() + 1);
+      return createDraft(snapshot, latest.getRevision() + 1, activeProfile);
     }
-    return createDraft(snapshot, 1);
+    return createDraft(snapshot, 1, activeProfile);
   }
 
   public ContentDraft get(Long draftId) {
@@ -107,7 +125,9 @@ public class ContentDraftApplicationService {
     return drafts.save(draft);
   }
 
-  private ContentDraft createDraft(MatchAnalytics snapshot, int revision) {
+  private ContentDraft createDraft(
+      MatchAnalytics snapshot, int revision,
+      Optional<EditorialStrategyProfileService.ProfileResponse> activeProfile) {
     var match = snapshot.getMatch();
     String home = match.getHomeTeam().getName();
     String away = match.getAwayTeam().getName();
@@ -135,6 +155,8 @@ public class ContentDraftApplicationService {
             snapshot.getModelVersion(),
             TEMPLATE_VERSION,
             revision);
+    activeProfile.ifPresent(profile -> draft.attachStrategyProfile(
+        profile.profileVersion(), resolveStrategyGuidance(profile)));
     if (status == ContentDraftStatus.GENERATED) {
       addEvidence(draft, snapshot);
     }
@@ -142,33 +164,33 @@ public class ContentDraftApplicationService {
   }
 
   private String buildReadyBody(MatchAnalytics snapshot, String league, String home, String away) {
-    return "📊 PHÂN TÍCH TRƯỚC TRẬN\n\n"
+    return "📊 PHÂN TÍCH TRƯỚC TRẬN\\n\\n"
         + league
-        + "\n"
+        + "\\n"
         + home
         + " vs "
         + away
-        + "\nThời gian: "
+        + "\\nThời gian: "
         + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt())
-        + "\n\n🔎 CHỈ SỐ MÔ HÌNH\n"
+        + "\\n\\n🔎 CHỈ SỐ MÔ HÌNH\\n"
         + "xG dự kiến: "
         + number(snapshot.getHomeExpectedGoals())
         + " - "
         + number(snapshot.getAwayExpectedGoals())
-        + "\n"
+        + "\\n"
         + "Xác suất kết quả: Chủ nhà "
         + percent(snapshot.getHomeWinProbability())
         + " | Hòa "
         + percent(snapshot.getDrawProbability())
         + " | Đội khách "
         + percent(snapshot.getAwayWinProbability())
-        + "\n"
+        + "\\n"
         + "Khả năng hai đội cùng ghi bàn: "
         + percent(snapshot.getBothTeamsScoreProbability())
-        + "\n"
+        + "\\n"
         + "Chỉ số hấp dẫn trận đấu (MAI): "
         + number(snapshot.getMatchAttractivenessIndex())
-        + "/100\n"
+        + "/100\\n"
         + "Phong độ EMA: "
         + home
         + " "
@@ -177,18 +199,44 @@ public class ContentDraftApplicationService {
         + away
         + " "
         + number(snapshot.getAwayFormIndex())
-        + "\n"
+        + "\\n"
         + "Số trận lịch sử: "
         + snapshot.getHomeHistoryMatches()
         + " / "
         + snapshot.getAwayHistoryMatches()
-        + "\n\nNguồn dữ liệu: "
+        + "\\n\\nNguồn dữ liệu: "
         + snapshot.getProvider()
         + " | Model: "
         + snapshot.getModelVersion()
-        + "\nTính toán lúc: "
+        + "\\nTính toán lúc: "
         + KICKOFF_FORMAT.format(snapshot.getComputedAt())
-        + "\n\nLưu ý: Các xác suất là kết quả mô hình thống kê, không phải kết quả chắc chắn.";
+        + "\\n\\nLưu ý: Các xác suất là kết quả mô hình thống kê, không phải kết quả chắc chắn.";
+  }
+
+  private String resolveStrategyGuidance(
+      EditorialStrategyProfileService.ProfileResponse profile) {
+    if (profile.strategyContext() == null
+        || !profile.strategyContext().path("sufficientEvidence").asBoolean(false)) {
+      return null;
+    }
+    var pillars = profile.strategyContext().path("pillars");
+    if (!pillars.isArray()) {
+      return null;
+    }
+    StringBuilder guidance = new StringBuilder();
+    int added = 0;
+    for (var pillar : pillars) {
+      if (pillar.path("sampleSizeQualified").asBoolean(false) && added < 3) {
+        if (added > 0) {
+          guidance.append("\\n");
+        }
+        guidance.append(pillar.path("pillarType").asText("CONTENT"))
+            .append(": ")
+            .append(pillar.path("suggestedNextAction").asText());
+        added++;
+      }
+    }
+    return added == 0 ? null : guidance.toString();
   }
 
   private String buildInsufficientBody(

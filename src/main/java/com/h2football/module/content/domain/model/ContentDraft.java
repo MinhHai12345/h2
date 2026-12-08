@@ -71,6 +71,12 @@ public class ContentDraft extends AuditableEntity {
   @Column(name = "analytics_computed_at")
   private Instant analyticsComputedAt;
 
+  @Column(name = "strategy_profile_version")
+  private Long strategyProfileVersion;
+
+  @Column(name = "strategy_guidance", columnDefinition = "TEXT")
+  private String strategyGuidance;
+
   @Column(name = "reviewed_by", length = 120)
   private String reviewedBy;
 
@@ -129,6 +135,20 @@ public class ContentDraft extends AuditableEntity {
     this.templateVersion = required(templateVersion, "templateVersion", 40);
     this.revision = revision;
     this.analyticsComputedAt = analytics.getComputedAt();
+  }
+
+  public void attachStrategyProfile(Long profileVersion, String guidance) {
+    if (profileVersion == null) {
+      return;
+    }
+    if (profileVersion <= 0) {
+      throw new IllegalArgumentException("strategyProfileVersion must be positive");
+    }
+    if (strategyProfileVersion != null && !strategyProfileVersion.equals(profileVersion)) {
+      throw new IllegalStateException("Strategy profile version is immutable once attached");
+    }
+    strategyProfileVersion = profileVersion;
+    strategyGuidance = guidance == null || guidance.isBlank() ? null : guidance.trim();
   }
 
   public void addEvidence(
@@ -210,6 +230,8 @@ public class ContentDraft extends AuditableEntity {
   public String getTemplateVersion() { return templateVersion; }
   public int getRevision() { return revision; }
   public Instant getAnalyticsComputedAt() { return analyticsComputedAt; }
+  public Long getStrategyProfileVersion() { return strategyProfileVersion; }
+  public String getStrategyGuidance() { return strategyGuidance; }
   public String getReviewedBy() { return reviewedBy; }
   public Instant getReviewedAt() { return reviewedAt; }
   public String getReviewNote() { return reviewNote; }
