@@ -50,7 +50,19 @@ public interface PublicationRepository extends JpaRepository<Publication, Long> 
   @EntityGraph(attributePaths = {"draft"})
   List<Publication> findAllByStatusOrderByUpdatedAtAsc(PublicationStatus status);
 
-  @EntityGraph(attributePaths = {"draft", "draft.analytics", "draft.evidence"})
-  List<Publication> findAllByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAsc(
-      PublicationStatus status, Instant scheduledAt, Pageable pageable);
+  @EntityGraph(attributePaths = {"draft"})
+  @Query("""
+      select p from Publication p
+      where (
+        (p.status in :scheduledStatuses and p.scheduledAt >= :from and p.scheduledAt < :to)
+        or (p.status = :publishedStatus and p.publishedAt >= :from and p.publishedAt < :to)
+      )
+      order by coalesce(p.scheduledAt, p.publishedAt) asc
+      """)
+  List<Publication> findCalendarEvents(
+      @Param("scheduledStatuses") List<PublicationStatus> scheduledStatuses,
+      @Param("publishedStatus") PublicationStatus publishedStatus,
+      @Param("from") Instant from,
+      @Param("to") Instant to,
+      Pageable pageable);
 }

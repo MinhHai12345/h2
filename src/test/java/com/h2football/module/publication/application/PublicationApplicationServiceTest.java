@@ -44,7 +44,7 @@ class PublicationApplicationServiceTest {
     lenient().when(draft.getTitle()).thenReturn("Home vs Away");
     lenient().when(draft.getBody()).thenReturn("Preview body");
     when(drafts.findById(25L)).thenReturn(Optional.of(draft));
-    when(readiness.evaluate(draft)).thenReturn(
+    lenient().when(readiness.evaluate(draft)).thenReturn(
         new ContentDraftReadinessService.ReadinessResult(true, List.of(), List.of()));
     lenient().when(state.get(700L)).thenReturn(publication);
   }

@@ -86,6 +86,31 @@ class PublicationOperationsServiceTest {
   }
 
   @Test
+  void returnsCalendarEventsForValidRange() {
+    Instant from = NOW.minusSeconds(86400);
+    Instant to = NOW.plusSeconds(86400);
+    Publication scheduled = org.mockito.Mockito.mock(Publication.class);
+    when(publications.findCalendarEvents(
+        List.of(PublicationStatus.SCHEDULED, PublicationStatus.CANCELLED),
+        PublicationStatus.PUBLISHED,
+        from,
+        to,
+        PageRequest.of(0, 500)))
+        .thenReturn(List.of(scheduled));
+
+    assertThat(service.findCalendarEvents(from, to)).containsExactly(scheduled);
+  }
+
+  @Test
+  void rejectsInvalidOrOverlongCalendarRange() {
+    assertThatThrownBy(() -> service.findCalendarEvents(NOW, NOW))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+        () -> service.findCalendarEvents(NOW, NOW.plusSeconds(94L * 86400)))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void rejectsUnsafeStaleThreshold() {
     assertThatThrownBy(
         () -> new PublicationOperationsService(publications, Clock.systemUTC(), 0))

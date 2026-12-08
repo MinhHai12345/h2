@@ -76,6 +76,21 @@ public class PublicationOperationsService {
     return new AttentionQueue(staleSendingMinutes, staleSending, deliveryUnknown);
   }
 
+  public List<Publication> findCalendarEvents(Instant from, Instant to) {
+    if (from == null || to == null || !from.isBefore(to)) {
+      throw new IllegalArgumentException("Calendar range must have a valid start before end");
+    }
+    if (Duration.between(from, to).compareTo(Duration.ofDays(93)) > 0) {
+      throw new IllegalArgumentException("Calendar range must not exceed 93 days");
+    }
+    return publications.findCalendarEvents(
+        List.of(PublicationStatus.SCHEDULED, PublicationStatus.CANCELLED),
+        PublicationStatus.PUBLISHED,
+        from,
+        to,
+        org.springframework.data.domain.PageRequest.of(0, 500));
+  }
+
   private double roundOneDecimal(double value) {
     return Math.round(value * 10.0) / 10.0;
   }

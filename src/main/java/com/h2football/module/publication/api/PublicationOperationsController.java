@@ -48,6 +48,16 @@ public class PublicationOperationsController {
     return PublicationPageResponse.from(result);
   }
 
+  @GetMapping("/calendar")
+  public PublicationCalendarResponse calendar(
+      @RequestParam Instant from, @RequestParam Instant to) {
+    List<PublicationCalendarItemResponse> events =
+        operations.findCalendarEvents(from, to).stream()
+            .map(PublicationCalendarItemResponse::from)
+            .toList();
+    return new PublicationCalendarResponse(from, to, events);
+  }
+
   @GetMapping("/attention")
   public AttentionQueueResponse attentionQueue() {
     PublicationOperationsService.AttentionQueue queue = operations.attentionQueue();
@@ -94,6 +104,35 @@ public class PublicationOperationsController {
           publication.getUpdatedAt(),
           publication.getPublishedAt(),
           publication.getLastErrorCode());
+    }
+  }
+
+  public record PublicationCalendarResponse(
+      Instant from, Instant to, List<PublicationCalendarItemResponse> events) {}
+
+  public record PublicationCalendarItemResponse(
+      Long publicationId,
+      Long draftId,
+      String channelId,
+      PublicationStatus status,
+      Instant eventAt,
+      Instant scheduledAt,
+      Instant publishedAt,
+      int attemptCount) {
+    static PublicationCalendarItemResponse from(Publication publication) {
+      Instant eventAt =
+          publication.getStatus() == PublicationStatus.PUBLISHED
+              ? publication.getPublishedAt()
+              : publication.getScheduledAt();
+      return new PublicationCalendarItemResponse(
+          publication.getId(),
+          publication.getDraft().getId(),
+          publication.getChannelId(),
+          publication.getStatus(),
+          eventAt,
+          publication.getScheduledAt(),
+          publication.getPublishedAt(),
+          publication.getAttemptCount());
     }
   }
 
