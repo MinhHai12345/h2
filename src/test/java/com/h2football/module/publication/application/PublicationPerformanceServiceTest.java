@@ -103,11 +103,6 @@ class PublicationPerformanceServiceTest {
 
   @Test
   void marksVersionAsQualifiedWhenPublicationCountMeetsThreshold() {
-    Publication publication = publishedPublication(21L);
-    ContentDraft draft = mock(ContentDraft.class);
-    when(publication.getDraft()).thenReturn(draft);
-    when(draft.getModelVersion()).thenReturn("model-v2");
-    when(draft.getTemplateVersion()).thenReturn("template-v2");
     List<PublicationPerformanceSnapshot> observations = java.util.stream.IntStream.range(0, 5)
         .mapToObj(index -> new PublicationPerformanceSnapshot(
             publishedPublication(30L + index), NOW.minusSeconds(10L + index),
