@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.when;
 
 import com.h2football.module.content.domain.model.ContentDraft;
@@ -59,6 +60,7 @@ class EditorialExperimentAllocationServiceTest {
     when(variants.findAllByExperimentIdOrderByVariantKeyAsc(5L)).thenReturn(List.of(a, b));
     when(assignments.countByExperimentIdAndVariantKey(5L, "A")).thenReturn(4L);
     when(assignments.countByExperimentIdAndVariantKey(5L, "B")).thenReturn(2L);
+    when(assignments.countByExperimentId(5L)).thenReturn(6L);
     when(assignments.save(any(EditorialExperimentAssignment.class))).thenReturn(saved);
     when(saved.getId()).thenReturn(88L);
     when(saved.getAssignedAt()).thenReturn(NOW);
@@ -68,6 +70,7 @@ class EditorialExperimentAllocationServiceTest {
 
     assertThat(response.variantKey()).isEqualTo("B");
     assertThat(response.assignmentId()).isEqualTo(88L);
+    verify(assignments).countByExperimentId(5L);
     verify(experiments).findByIdForUpdate(5L);
   }
 
@@ -98,6 +101,46 @@ class EditorialExperimentAllocationServiceTest {
         5L, new EditorialExperimentService.AllocateDraftRequest(20L)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("approved");
+  }
+
+
+  @Test
+  void returnsExistingAssignmentForIdempotentRetry() {
+    EditorialExperiment experiment = mock(EditorialExperiment.class);
+    EditorialExperimentAssignment previous = mock(EditorialExperimentAssignment.class);
+    ContentDraft draft = mock(ContentDraft.class);
+    when(experiments.findByIdForUpdate(5L)).thenReturn(Optional.of(experiment));
+    when(assignments.findByExperimentIdAndRequestKey(5L, "retry-123"))
+        .thenReturn(Optional.of(previous));
+    when(previous.getDraft()).thenReturn(draft);
+    when(draft.getId()).thenReturn(20L);
+    when(previous.getId()).thenReturn(88L);
+    when(previous.getVariantKey()).thenReturn("B");
+    when(previous.getAssignedAt()).thenReturn(NOW);
+
+    var response = service.allocate(
+        5L, new EditorialExperimentService.AllocateDraftRequest(20L), "retry-123");
+
+    assertThat(response.assignmentId()).isEqualTo(88L);
+    assertThat(response.variantKey()).isEqualTo("B");
+    verify(assignments, never()).save(any(EditorialExperimentAssignment.class));
+  }
+
+  @Test
+  void rejectsReusingIdempotencyKeyForDifferentDraft() {
+    EditorialExperiment experiment = mock(EditorialExperiment.class);
+    EditorialExperimentAssignment previous = mock(EditorialExperimentAssignment.class);
+    ContentDraft previousDraft = mock(ContentDraft.class);
+    when(experiments.findByIdForUpdate(5L)).thenReturn(Optional.of(experiment));
+    when(assignments.findByExperimentIdAndRequestKey(5L, "retry-123"))
+        .thenReturn(Optional.of(previous));
+    when(previous.getDraft()).thenReturn(previousDraft);
+    when(previousDraft.getId()).thenReturn(19L);
+
+    assertThatThrownBy(() -> service.allocate(
+        5L, new EditorialExperimentService.AllocateDraftRequest(20L), "retry-123"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("different draft");
   }
 
   private EditorialExperimentVariant variant(String key) {
