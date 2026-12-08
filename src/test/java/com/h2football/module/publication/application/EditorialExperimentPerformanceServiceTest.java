@@ -52,14 +52,22 @@ class EditorialExperimentPerformanceServiceTest {
   @Test
   void measuresOnlyPublishedDraftsWithSnapshotsInComparableObservationWindow() {
     EditorialExperiment experiment = experiment();
-    ContentDraft draftA = draft(11L);
-    ContentDraft draftB = draft(12L);
-    EditorialExperimentAssignment assignmentA = assignment(draftA, "A");
-    EditorialExperimentAssignment assignmentB = assignment(draftB, "B");
-    Publication publicationA = publication(101L, draftA, NOW.minusSeconds(48 * 3600L));
-    Publication publicationB = publication(102L, draftB, NOW.minusSeconds(48 * 3600L));
-    PublicationPerformanceSnapshot snapshotA = snapshot(publicationA, 100, 20);
-    PublicationPerformanceSnapshot snapshotB = snapshot(publicationB, 200, 10);
+    ContentDraft draftA1 = draft(11L);
+    ContentDraft draftA2 = draft(12L);
+    ContentDraft draftB1 = draft(13L);
+    ContentDraft draftB2 = draft(14L);
+    EditorialExperimentAssignment assignmentA1 = assignment(draftA1, "A");
+    EditorialExperimentAssignment assignmentA2 = assignment(draftA2, "A");
+    EditorialExperimentAssignment assignmentB1 = assignment(draftB1, "B");
+    EditorialExperimentAssignment assignmentB2 = assignment(draftB2, "B");
+    Publication publicationA1 = publication(101L, draftA1, NOW.minusSeconds(48 * 3600L));
+    Publication publicationA2 = publication(102L, draftA2, NOW.minusSeconds(48 * 3600L));
+    Publication publicationB1 = publication(103L, draftB1, NOW.minusSeconds(48 * 3600L));
+    Publication publicationB2 = publication(104L, draftB2, NOW.minusSeconds(48 * 3600L));
+    PublicationPerformanceSnapshot snapshotA1 = snapshot(publicationA1, 100, 20);
+    PublicationPerformanceSnapshot snapshotA2 = snapshot(publicationA2, 100, 20);
+    PublicationPerformanceSnapshot snapshotB1 = snapshot(publicationB1, 200, 10);
+    PublicationPerformanceSnapshot snapshotB2 = snapshot(publicationB2, 200, 10);
 
     when(experiments.findById(7L)).thenReturn(Optional.of(experiment));
     when(variants.findAllByExperimentIdOrderByVariantKeyAsc(7L))
@@ -67,11 +75,11 @@ class EditorialExperimentPerformanceServiceTest {
     when(assignments.findAllByExperimentIdOrderByAssignedAtAsc(7L))
         .thenReturn(List.of(assignmentA, assignmentB));
     when(publications.findAllByDraftIdInAndChannelIdAndStatus(
-        List.of(11L, 12L), "telegram-main", PublicationStatus.PUBLISHED))
-        .thenReturn(List.of(publicationA, publicationB));
+        List.of(11L, 12L, 13L, 14L), "telegram-main", PublicationStatus.PUBLISHED))
+        .thenReturn(List.of(publicationA1, publicationA2, publicationB1, publicationB2));
     when(snapshots.findAllByPublicationIdInAndObservedAtBetweenOrderByObservedAtAsc(
-        List.of(101L, 102L), STARTED.plusSeconds(86400), NOW))
-        .thenReturn(List.of(snapshotA, snapshotB));
+        List.of(101L, 102L, 103L, 104L), STARTED.plusSeconds(86400), NOW))
+        .thenReturn(List.of(snapshotA1, snapshotA2, snapshotB1, snapshotB2));
 
     var report = service.report(7L);
 
@@ -79,11 +87,11 @@ class EditorialExperimentPerformanceServiceTest {
     assertThat(report.variants()).hasSize(2);
     assertThat(report.variants()).filteredOn(v -> v.variantKey().equals("A"))
         .singleElement().satisfies(v -> {
-          assertThat(v.assignedDraftCount()).isEqualTo(1);
-          assertThat(v.publishedCount()).isEqualTo(1);
-          assertThat(v.observedPublicationCount()).isEqualTo(1);
+          assertThat(v.assignedDraftCount()).isEqualTo(2);
+          assertThat(v.publishedCount()).isEqualTo(2);
+          assertThat(v.observedPublicationCount()).isEqualTo(2);
           assertThat(v.interactionRatePercent()).isEqualTo(20.0);
-          assertThat(v.sampleSizeQualified()).isFalse();
+          assertThat(v.sampleSizeQualified()).isTrue();
         });
     assertThat(report.interpretationNote()).contains("sai lệch lựa chọn");
   }
