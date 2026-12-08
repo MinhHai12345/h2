@@ -50,6 +50,26 @@ public interface PublicationRepository extends JpaRepository<Publication, Long> 
   @EntityGraph(attributePaths = {"draft"})
   List<Publication> findAllByStatusOrderByUpdatedAtAsc(PublicationStatus status);
 
+  @Query("""
+      select p.channelId as channelId,
+             p.status as status,
+             count(p) as publicationCount,
+             sum(p.attemptCount) as totalAttempts
+      from Publication p
+      where p.createdAt >= :from and p.createdAt < :to
+      group by p.channelId, p.status
+      order by p.channelId asc
+      """)
+  List<ChannelStatusAggregate> aggregateChannelPerformance(
+      @Param("from") Instant from, @Param("to") Instant to);
+
+  interface ChannelStatusAggregate {
+    String getChannelId();
+    PublicationStatus getStatus();
+    long getPublicationCount();
+    Long getTotalAttempts();
+  }
+
   @EntityGraph(attributePaths = {"draft"})
   @Query("""
       select p from Publication p
