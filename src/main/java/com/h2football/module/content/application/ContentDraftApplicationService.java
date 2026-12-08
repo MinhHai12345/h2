@@ -8,12 +8,16 @@ import com.h2football.module.content.domain.model.ContentDraft;
 import com.h2football.module.content.domain.model.ContentDraftStatus;
 import com.h2football.module.content.domain.repository.ContentDraftRepository;
 import com.h2football.module.identity.domain.model.Provider;
+import com.h2football.module.publication.application.EditorialStrategyProfileService;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,16 +32,25 @@ public class ContentDraftApplicationService {
   private final MatchAnalyticsRepository analytics;
   private final ContentDraftRepository drafts;
   private final Clock clock;
+  private final EditorialStrategyProfileService strategyProfiles;
   private final ContentDraftQualityService quality = new ContentDraftQualityService();
 
   public ContentDraftApplicationService(MatchAnalyticsRepository analytics, ContentDraftRepository drafts) {
-    this(analytics, drafts, Clock.systemUTC());
+    this(analytics, drafts, Clock.systemUTC(), null);
   }
 
   ContentDraftApplicationService(MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock) {
+    this(analytics, drafts, clock, null);
+  }
+
+  @Autowired
+  public ContentDraftApplicationService(
+      MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock,
+      EditorialStrategyProfileService strategyProfiles) {
     this.analytics = analytics;
     this.drafts = drafts;
     this.clock = clock;
+    this.strategyProfiles = strategyProfiles;
   }
 
   public ContentDraft generate(Long matchId, Provider provider) {
@@ -112,6 +125,8 @@ public class ContentDraftApplicationService {
     String home = match.getHomeTeam().getName();
     String away = match.getAwayTeam().getName();
     String league = match.getSeason().getLeague().getName();
+    Optional<EditorialStrategyProfileService.ProfileResponse> activeProfile =
+        strategyProfiles == null ? Optional.empty() : strategyProfiles.findActive();
     ContentDraftStatus status =
         snapshot.getStatus() == MatchAnalyticsStatus.READY
             ? ContentDraftStatus.GENERATED
