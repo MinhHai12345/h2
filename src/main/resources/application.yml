@@ -74,6 +74,11 @@ app:
       bot-token: ${TELEGRAM_BOT_TOKEN:}
       channel-id: ${TELEGRAM_CHANNEL_ID:}
       timeout-millis: ${TELEGRAM_TIMEOUT_MILLIS:15000}
+  social:
+    publication:
+      scheduler:
+        enabled: ${APP_SOCIAL_PUBLICATION_SCHEDULER_ENABLED:false}
+        cron: ${APP_SOCIAL_PUBLICATION_SCHEDULER_CRON:0 * * * * ?}
   workflow:
     recovery-delay-millis: ${WORKFLOW_RECOVERY_DELAY_MILLIS:60000}
     data-readiness:
