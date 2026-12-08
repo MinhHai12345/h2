@@ -90,6 +90,44 @@ class PublicationPerformanceServiceTest {
     assertThat(report.versions().get(0).publicationCount()).isEqualTo(2);
     assertThat(report.versions().get(0).views()).isEqualTo(1500);
     assertThat(report.versions().get(0).interactionRatePercent()).isEqualTo(6.0);
+    assertThat(report.versions().get(0).minimumSampleSize()).isEqualTo(5);
+    assertThat(report.versions().get(0).sampleSizeQualified()).isFalse();
+  }
+
+  @Test
+  void rejectsReportingRangeLongerThanNinetyThreeDays() {
+    assertThatThrownBy(() -> service.report(NOW.minusSeconds(94L * 86400), NOW))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("93 days");
+  }
+
+  @Test
+  void marksVersionAsQualifiedWhenPublicationCountMeetsThreshold() {
+    Publication publication = publishedPublication(21L);
+    ContentDraft draft = mock(ContentDraft.class);
+    when(publication.getDraft()).thenReturn(draft);
+    when(draft.getModelVersion()).thenReturn("model-v2");
+    when(draft.getTemplateVersion()).thenReturn("template-v2");
+    List<PublicationPerformanceSnapshot> observations = java.util.stream.IntStream.range(0, 5)
+        .mapToObj(index -> new PublicationPerformanceSnapshot(
+            publishedPublication(30L + index), NOW.minusSeconds(10L + index),
+            100, 5, 1, 0, PublicationPerformanceSource.MANUAL_REVIEW))
+        .toList();
+    for (PublicationPerformanceSnapshot observation : observations) {
+      Publication observedPublication = observation.getPublication();
+      ContentDraft observedDraft = mock(ContentDraft.class);
+      when(observedPublication.getDraft()).thenReturn(observedDraft);
+      when(observedDraft.getModelVersion()).thenReturn("model-v2");
+      when(observedDraft.getTemplateVersion()).thenReturn("template-v2");
+    }
+    when(snapshots.findAllByObservedAtLessThanEqualOrderByObservedAtDesc(NOW))
+        .thenReturn(observations);
+
+    var report = service.report(NOW.minusSeconds(10800), NOW);
+
+    assertThat(report.versions()).hasSize(1);
+    assertThat(report.versions().get(0).publicationCount()).isEqualTo(5);
+    assertThat(report.versions().get(0).sampleSizeQualified()).isTrue();
   }
 
   private Publication publishedPublication(Long publicationId) {
