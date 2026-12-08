@@ -33,13 +33,12 @@ class PublicationPerformanceTrendServiceTest {
 
   @Test
   void buildsDailyAndPerChannelTrendSeries() {
-    when(publications.aggregatePublicationTrends(FROM, TO))
-        .thenReturn(
-            List.of(
-                aggregate("telegram-main", "PUBLISHED", LocalDate.parse("2026-12-01"), 3, 4),
-                aggregate("telegram-main", "FAILED", LocalDate.parse("2026-12-01"), 1, 2),
-                aggregate("facebook-page", "PUBLISHED", LocalDate.parse("2026-12-02"), 2, 2),
-                aggregate("telegram-main", "DELIVERY_UNKNOWN", LocalDate.parse("2026-12-02"), 1, 1)));
+    List<PublicationDailyAggregate> aggregates = List.of(
+        aggregate("telegram-main", "PUBLISHED", LocalDate.parse("2026-12-01"), 3, 4),
+        aggregate("telegram-main", "FAILED", LocalDate.parse("2026-12-01"), 1, 2),
+        aggregate("facebook-page", "PUBLISHED", LocalDate.parse("2026-12-02"), 2, 2),
+        aggregate("telegram-main", "DELIVERY_UNKNOWN", LocalDate.parse("2026-12-02"), 1, 1));
+    when(publications.aggregatePublicationTrends(FROM, TO)).thenReturn(aggregates);
 
     var report = service.report(FROM, TO);
 
