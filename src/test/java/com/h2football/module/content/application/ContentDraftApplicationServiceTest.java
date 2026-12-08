@@ -108,6 +108,7 @@ class ContentDraftApplicationServiceTest {
     MatchAnalytics snapshot = readyAnalytics();
     ContentDraft existing = mock(ContentDraft.class);
     when(existing.getAnalyticsComputedAt()).thenReturn(snapshot.getComputedAt());
+    when(existing.getStrategyProfileVersion()).thenReturn(null);
     when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
         .thenReturn(Optional.of(snapshot));
     when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
