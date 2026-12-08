@@ -13,7 +13,7 @@ public interface PublicationPerformanceSnapshotRepository
   Optional<PublicationPerformanceSnapshot> findByPublicationIdAndObservedAtAndSource(
       Long publicationId, Instant observedAt, PublicationPerformanceSource source);
 
-  @EntityGraph(attributePaths = {"publication", "publication.draft"})
+  @EntityGraph(attributePaths = {"publication", "publication.draft", "publication.draft.evidence"})
   List<PublicationPerformanceSnapshot> findAllByObservedAtLessThanEqualOrderByObservedAtDesc(
       Instant observedAt);
 }
