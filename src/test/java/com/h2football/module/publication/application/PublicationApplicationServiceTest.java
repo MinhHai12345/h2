@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import com.h2football.module.content.application.ContentDraftReadinessService;
 import com.h2football.module.content.domain.model.ContentDraft;
+import com.h2football.module.content.domain.model.ContentDraftStatus;
 import com.h2football.module.content.domain.repository.ContentDraftRepository;
 import com.h2football.module.publication.application.PublicationStateService.BeginAttemptResult;
 import com.h2football.module.publication.domain.model.Publication;
@@ -38,6 +39,7 @@ class PublicationApplicationServiceTest {
     service = new PublicationApplicationService(drafts, readiness, state, telegram, "@h2_channel");
     draft = org.mockito.Mockito.mock(ContentDraft.class);
     publication = org.mockito.Mockito.mock(Publication.class);
+    lenient().when(draft.getStatus()).thenReturn(ContentDraftStatus.APPROVED);
     lenient().when(draft.getTitle()).thenReturn("Home vs Away");
     lenient().when(draft.getBody()).thenReturn("Preview body");
     when(drafts.findById(25L)).thenReturn(Optional.of(draft));
