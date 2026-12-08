@@ -10,6 +10,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PublicationPerformanceSnapshotRepository
     extends JpaRepository<PublicationPerformanceSnapshot, Long> {
+  List<PublicationPerformanceSnapshot>
+      findAllByPublicationIdInAndObservedAtBetweenOrderByObservedAtAsc(
+          List<Long> publicationIds, Instant from, Instant to);
+
   Optional<PublicationPerformanceSnapshot> findByPublicationIdAndObservedAtAndSource(
       Long publicationId, Instant observedAt, PublicationPerformanceSource source);
 
