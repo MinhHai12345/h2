@@ -3,9 +3,11 @@ package com.h2football.module.publication.application;
 import com.h2football.module.content.application.ContentDraftNotFoundException;
 import com.h2football.module.content.application.ContentDraftReadinessService;
 import com.h2football.module.content.domain.model.ContentDraft;
+import com.h2football.module.content.domain.model.ContentDraftStatus;
 import com.h2football.module.content.domain.repository.ContentDraftRepository;
 import com.h2football.module.publication.domain.model.Publication;
 import com.h2football.module.publication.domain.model.PublicationAttempt;
+import java.time.Instant;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +47,9 @@ public class PublicationApplicationService {
 
     ContentDraft draft = drafts.findById(draftId)
         .orElseThrow(() -> new ContentDraftNotFoundException(draftId));
+    if (draft.getStatus() != ContentDraftStatus.APPROVED) {
+      throw new IllegalStateException("Only approved drafts can be published");
+    }
     ContentDraftReadinessService.ReadinessResult result = readiness.evaluate(draft);
     if (!result.ready()) {
       throw new IllegalStateException(
@@ -75,6 +80,47 @@ public class PublicationApplicationService {
 
     state.completeAttempt(begin.publicationId(), begin.attemptNumber(), sendResult);
     return state.get(begin.publicationId());
+  }
+
+  public Publication schedule(Long draftId, Instant scheduledAt) {
+    if (draftId == null || draftId <= 0) {
+      throw new IllegalArgumentException("Positive draftId is required");
+    }
+    if (channelId == null || channelId.isBlank()) {
+      throw new IllegalStateException("Telegram channel is not configured");
+    }
+    ContentDraft draft = drafts.findById(draftId)
+        .orElseThrow(() -> new ContentDraftNotFoundException(draftId));
+    if (draft.getStatus() != ContentDraftStatus.APPROVED) {
+      throw new IllegalStateException("Only approved drafts can be scheduled");
+    }
+    ContentDraftReadinessService.ReadinessResult result = readiness.evaluate(draft);
+    if (!result.ready()) {
+      throw new IllegalStateException(
+          "Draft is not ready for publication: " + String.join(",", result.blockers()));
+    }
+    return state.schedule(draft, channelId, scheduledAt);
+  }
+
+  public int publishDueScheduled(int limit) {
+    if (limit < 1 || limit > 100) {
+      throw new IllegalArgumentException("limit must be between 1 and 100");
+    }
+    List<Publication> due = state.findDueScheduled(Instant.now(), limit);
+    int completed = 0;
+    for (Publication publication : due) {
+      try {
+        publish(publication.getDraft().getId());
+        completed++;
+      } catch (RuntimeException exception) {
+        log.error("Scheduled publication failed for publicationId={}", publication.getId(), exception);
+      }
+    }
+    return completed;
+  }
+
+  public Publication cancelSchedule(Long publicationId) {
+    return state.cancelSchedule(publicationId);
   }
 
   public Publication reconcilePublished(
