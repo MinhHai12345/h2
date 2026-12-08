@@ -1,10 +1,13 @@
 package com.h2football.module.analytics.domain.repository;
 
 import com.h2football.module.analytics.domain.model.MatchAnalytics;
+import com.h2football.module.analytics.domain.model.MatchAnalyticsStatus;
 import com.h2football.module.identity.domain.model.Provider;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -24,4 +27,15 @@ public interface MatchAnalyticsRepository extends JpaRepository<MatchAnalytics, 
   @EntityGraph(attributePaths = {"match", "match.homeTeam", "match.awayTeam"})
   List<MatchAnalytics> findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(
       Long seasonId, Provider provider);
+
+  @EntityGraph(
+      attributePaths = {
+        "match", "match.season", "match.season.league", "match.homeTeam", "match.awayTeam"
+      })
+  List<MatchAnalytics> findAllByProviderAndStatusAndMatchKickoffAtBetweenOrderByMatchAttractivenessIndexDescMatchKickoffAtAsc(
+      Provider provider,
+      MatchAnalyticsStatus status,
+      Instant from,
+      Instant to,
+      Pageable pageable);
 }
