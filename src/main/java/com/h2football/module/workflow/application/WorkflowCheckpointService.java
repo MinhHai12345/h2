@@ -40,6 +40,14 @@ public class WorkflowCheckpointService {
   }
 
   @Transactional
+  public void renewLease(Long runId, String owner, Duration duration) {
+    WorkflowRun run = lockRun(runId);
+    Instant now = Instant.now(clock);
+    ensureLeaseOwner(run, owner);
+    run.claim(owner, now.plus(duration), now);
+  }
+
+  @Transactional
   public void acquireLease(Long runId, String owner, Duration duration) {
     WorkflowRun run = lockRun(runId);
     Instant now = Instant.now(clock);
