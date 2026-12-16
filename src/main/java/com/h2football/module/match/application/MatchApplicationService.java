@@ -76,6 +76,10 @@ public class MatchApplicationService {
       throw new IllegalArgumentException("Two different canonical teams are required");
     }
 
+    Season season =
+        seasons
+            .findLockedById(seasonId)
+            .orElseThrow(() -> new MasterDataNotFoundException("Season", seasonId));
     Long existingId =
         identities.findCanonicalId(ResourceType.MATCH, provider, externalId.trim()).orElse(null);
     if (existingId != null) {
