@@ -26,7 +26,10 @@ public class EditorialExperimentStatisticalReadinessService {
     EditorialExperimentIntegrityService.ExperimentIntegrityReport integrityReport =
         integrity.report(experimentId);
     EditorialExperimentStatisticalEvaluationService.StatisticalEvaluation evaluationReport =
-        evaluation.evaluate(experimentId);
+        integrityReport.status()
+                == com.h2football.module.publication.domain.model.EditorialExperimentStatus.DRAFT
+            ? null
+            : evaluation.evaluate(experimentId);
 
     List<String> blockers = new ArrayList<>();
     List<String> warnings = new ArrayList<>();
@@ -40,14 +43,18 @@ public class EditorialExperimentStatisticalReadinessService {
     if (integrityReport.unknownVariantAssignmentCount() > 0) {
       blockers.add("Có assignment tham chiếu variant không tồn tại.");
     }
-    if (!evaluationReport.comparisonEligible()) {
+    if (evaluationReport == null) {
+      blockers.add("Experiment phải được bắt đầu trước khi đánh giá thống kê.");
+    }
+    if (evaluationReport == null || !evaluationReport.comparisonEligible()) {
       blockers.add("Performance data chưa đạt điều kiện so sánh của experiment.");
     }
     if (integrityReport.variants().stream()
         .anyMatch(variant -> !variant.observationSampleQualified())) {
       blockers.add("Ít nhất một variant chưa đạt minimum sample size về publication có snapshot hợp lệ.");
     }
-    if (evaluationReport.variantIntervals().size() != integrityReport.variants().size()
+    if (evaluationReport == null
+        || evaluationReport.variantIntervals().size() != integrityReport.variants().size()
         || evaluationReport.variantIntervals().stream()
             .anyMatch(interval -> !interval.intervalAvailable())) {
       blockers.add("Không thể tính khoảng tin cậy cho tất cả variant; cần dữ liệu lượt xem và mẫu hợp lệ.");
