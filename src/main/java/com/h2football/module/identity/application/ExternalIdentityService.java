@@ -113,9 +113,8 @@ public class ExternalIdentityService {
       return registrations.insert(candidate);
     } catch (DataIntegrityViolationException exception) {
       ExternalIdentity concurrentIdentity =
-          identities
-              .findByResourceTypeAndProviderAndExternalId(
-                  resourceType, provider, normalizedExternalId)
+          registrations
+              .findBySource(resourceType, provider, normalizedExternalId)
               .orElseThrow(() -> exception);
       if (!concurrentIdentity.getCanonicalId().equals(canonicalId)) {
         throw new ExternalIdentityConflictException(
