@@ -101,6 +101,52 @@ class ExternalIdentityServiceTest {
         .isInstanceOf(ExternalIdentityConflictException.class);
   }
 
+
+  @Test
+  void reusesIdentityWhenConcurrentRegistrationWinsWithSameCanonicalMapping() {
+    ExternalIdentityRegistrationService registrations =
+        mock(ExternalIdentityRegistrationService.class);
+    ExternalIdentityService concurrentSafeService =
+        new ExternalIdentityService(repository, null, registrations);
+    ExternalIdentity existing =
+        new ExternalIdentity(ResourceType.MATCH, Provider.SOFASCORE, "match-race", 700L);
+    when(repository.findByResourceTypeAndProviderAndExternalId(
+            ResourceType.MATCH, Provider.SOFASCORE, "match-race"))
+        .thenReturn(Optional.empty(), Optional.of(existing));
+    when(registrations.insert(any(ExternalIdentity.class)))
+        .thenThrow(new DataIntegrityViolationException("unique identity key"));
+
+    ExternalIdentity result =
+        concurrentSafeService.register(
+            ResourceType.MATCH, Provider.SOFASCORE, "match-race", 700L);
+
+    assertThat(result).isSameAs(existing);
+    verify(registrations).insert(any(ExternalIdentity.class));
+  }
+
+  @Test
+  void rejectsConcurrentRegistrationWhenWinnerUsesDifferentCanonicalMapping() {
+    ExternalIdentityRegistrationService registrations =
+        mock(ExternalIdentityRegistrationService.class);
+    ExternalIdentityService concurrentSafeService =
+        new ExternalIdentityService(repository, null, registrations);
+    ExternalIdentity existing =
+        new ExternalIdentity(ResourceType.MATCH, Provider.SOFASCORE, "match-race", 700L);
+    when(repository.findByResourceTypeAndProviderAndExternalId(
+            ResourceType.MATCH, Provider.SOFASCORE, "match-race"))
+        .thenReturn(Optional.empty(), Optional.of(existing));
+    when(registrations.insert(any(ExternalIdentity.class)))
+        .thenThrow(new DataIntegrityViolationException("unique identity key"));
+
+    assertThatThrownBy(
+            () ->
+                concurrentSafeService.register(
+                    ResourceType.MATCH, Provider.SOFASCORE, "match-race", 701L))
+        .isInstanceOf(ExternalIdentityConflictException.class)
+        .hasMessageContaining("700")
+        .hasMessageContaining("701");
+  }
+
   @Test
   void allowsDifferentProvidersToResolveToSameCanonicalRecord() {
     when(repository.save(any(ExternalIdentity.class)))
