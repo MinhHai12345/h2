@@ -8,6 +8,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.stereotype.Component;
 
@@ -34,13 +35,18 @@ public class WorkflowLeaseHeartbeat {
     }
     long intervalMillis = Math.max(1L, leaseDuration.toMillis() / 3L);
     AtomicReference<RuntimeException> renewalFailure = new AtomicReference<>();
+    AtomicBoolean stopping = new AtomicBoolean();
+    Object renewalMonitor = new Object();
     ScheduledFuture<?> heartbeat =
         scheduler.scheduleAtFixedRate(
             () -> {
-              try {
-                checkpoints.renewLease(runId, owner, leaseDuration);
-              } catch (RuntimeException exception) {
-                renewalFailure.compareAndSet(null, exception);
+              synchronized (renewalMonitor) {
+                if (stopping.get()) return;
+                try {
+                  checkpoints.renewLease(runId, owner, leaseDuration);
+                } catch (RuntimeException exception) {
+                  renewalFailure.compareAndSet(null, exception);
+                }
               }
             },
             intervalMillis,
@@ -48,6 +54,7 @@ public class WorkflowLeaseHeartbeat {
             TimeUnit.MILLISECONDS);
     try {
       T result = stage.call();
+      stopAndDrain(heartbeat, stopping, renewalMonitor);
       RuntimeException failure = renewalFailure.get();
       if (failure != null) {
         throw new IllegalStateException(
@@ -55,7 +62,16 @@ public class WorkflowLeaseHeartbeat {
       }
       return result;
     } finally {
-      heartbeat.cancel(false);
+      stopAndDrain(heartbeat, stopping, renewalMonitor);
+    }
+  }
+
+  private static void stopAndDrain(
+      ScheduledFuture<?> heartbeat, AtomicBoolean stopping, Object renewalMonitor) {
+    stopping.set(true);
+    heartbeat.cancel(false);
+    synchronized (renewalMonitor) {
+      // Wait for any renewal already in progress before allowing stage checkpointing.
     }
   }
 
