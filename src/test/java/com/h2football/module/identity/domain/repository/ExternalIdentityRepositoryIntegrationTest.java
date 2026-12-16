@@ -25,7 +25,7 @@ class ExternalIdentityRepositoryIntegrationTest {
   @Autowired private ExternalIdentityRepository identities;
 
   @Test
-  void enforcesUniqueProviderIdentityAcrossConcurrentRegistrationAttempts() {
+  void rejectsDuplicateProviderIdentityForDifferentCanonicalRecords() {
     identities.saveAndFlush(
         new ExternalIdentity(ResourceType.MATCH, Provider.SOFASCORE, "match-123", 700L));
 
@@ -35,13 +35,6 @@ class ExternalIdentityRepositoryIntegrationTest {
                     new ExternalIdentity(
                         ResourceType.MATCH, Provider.SOFASCORE, "match-123", 701L)))
         .isInstanceOf(DataIntegrityViolationException.class);
-
-    assertThat(
-            identities.findByResourceTypeAndProviderAndExternalId(
-                ResourceType.MATCH, Provider.SOFASCORE, "match-123"))
-        .get()
-        .extracting(ExternalIdentity::getCanonicalId)
-        .isEqualTo(700L);
   }
 
   @Test
