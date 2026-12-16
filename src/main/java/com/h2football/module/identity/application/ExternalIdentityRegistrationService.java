@@ -1,7 +1,10 @@
 package com.h2football.module.identity.application;
 
 import com.h2football.module.identity.domain.model.ExternalIdentity;
+import com.h2football.module.identity.domain.model.Provider;
+import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.identity.domain.repository.ExternalIdentityRepository;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,5 +24,12 @@ public class ExternalIdentityRegistrationService {
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public ExternalIdentity insert(ExternalIdentity identity) {
     return identities.saveAndFlush(identity);
+  }
+
+  @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+  public Optional<ExternalIdentity> findBySource(
+      ResourceType resourceType, Provider provider, String externalId) {
+    return identities.findByResourceTypeAndProviderAndExternalId(
+        resourceType, provider, externalId);
   }
 }
