@@ -70,8 +70,9 @@ class EditorialExperimentPerformanceServiceTest {
     PublicationPerformanceSnapshot snapshotB2 = snapshot(publicationB2, 200, 10);
 
     when(experiments.findById(7L)).thenReturn(Optional.of(experiment));
+    List<EditorialExperimentVariant> experimentVariants = List.of(variant("A"), variant("B"));
     when(variants.findAllByExperimentIdOrderByVariantKeyAsc(7L))
-        .thenReturn(List.of(variant("A"), variant("B")));
+        .thenReturn(experimentVariants);
     when(assignments.findAllByExperimentIdOrderByAssignedAtAsc(7L))
         .thenReturn(List.of(assignmentA1, assignmentA2, assignmentB1, assignmentB2));
     when(publications.findAllByDraftIdInAndChannelIdAndStatus(
@@ -103,8 +104,9 @@ class EditorialExperimentPerformanceServiceTest {
     EditorialExperimentAssignment assignment = assignment(draft, "A");
     Publication publication = publication(101L, draft, NOW.minusSeconds(12 * 3600L));
     when(experiments.findById(7L)).thenReturn(Optional.of(experiment));
+    List<EditorialExperimentVariant> experimentVariants = List.of(variant("A"), variant("B"));
     when(variants.findAllByExperimentIdOrderByVariantKeyAsc(7L))
-        .thenReturn(List.of(variant("A"), variant("B")));
+        .thenReturn(experimentVariants);
     when(assignments.findAllByExperimentIdOrderByAssignedAtAsc(7L))
         .thenReturn(List.of(assignment));
     when(publications.findAllByDraftIdInAndChannelIdAndStatus(
@@ -179,7 +181,8 @@ class EditorialExperimentPerformanceServiceTest {
       Publication publication, long views, long reactions) {
     PublicationPerformanceSnapshot snapshot = mock(PublicationPerformanceSnapshot.class);
     when(snapshot.getPublication()).thenReturn(publication);
-    when(snapshot.getObservedAt()).thenReturn(publication.getPublishedAt().plusSeconds(36 * 3600L));
+    Instant observedAt = publication.getPublishedAt().plusSeconds(36 * 3600L);
+    when(snapshot.getObservedAt()).thenReturn(observedAt);
     when(snapshot.getViews()).thenReturn(views);
     when(snapshot.getReactions()).thenReturn(reactions);
     when(snapshot.getForwards()).thenReturn(0L);
