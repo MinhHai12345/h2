@@ -97,8 +97,6 @@ public class MatchApplicationService {
       return false;
     }
 
-    Season season = seasons.findById(seasonId)
-        .orElseThrow(() -> new MasterDataNotFoundException("Season", seasonId));
     Team homeTeam = teams.findById(homeTeamId)
         .orElseThrow(() -> new MasterDataNotFoundException("Team", homeTeamId));
     Team awayTeam = teams.findById(awayTeamId)
