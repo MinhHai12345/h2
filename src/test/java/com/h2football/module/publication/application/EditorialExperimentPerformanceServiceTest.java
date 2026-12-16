@@ -142,9 +142,6 @@ class EditorialExperimentPerformanceServiceTest {
     EditorialExperiment experiment = mock(EditorialExperiment.class);
     when(experiment.getStatus()).thenReturn(EditorialExperimentStatus.COMPLETED);
     when(experiment.getStartedAt()).thenReturn(STARTED);
-    when(experiment.getCompletedAt()).thenReturn(NOW);
-    when(experiment.getId()).thenReturn(7L);
-    when(experiment.getTitle()).thenReturn("Headline experiment");
     when(experiment.getChannelId()).thenReturn("telegram-main");
     when(experiment.getMinimumSampleSize()).thenReturn(2);
     return experiment;

@@ -112,9 +112,11 @@ class EditorialExperimentIntegrityServiceTest {
   private EditorialExperimentAssignment assignment(String key, boolean audited, String requestKey) {
     EditorialExperimentAssignment assignment = mock(EditorialExperimentAssignment.class);
     when(assignment.getVariantKey()).thenReturn(key);
-    when(assignment.getAllocationSequence()).thenReturn(audited ? 1L : null);
-    when(assignment.getAllocationAlgorithmVersion()).thenReturn(audited ? "BALANCED_LEAST_ASSIGNED_V1" : null);
-    when(assignment.getAllocationCountsBefore()).thenReturn(audited ? "{A:0,B:0}" : null);
+    if (audited) {
+      when(assignment.getAllocationSequence()).thenReturn(1L);
+      when(assignment.getAllocationAlgorithmVersion()).thenReturn("BALANCED_LEAST_ASSIGNED_V1");
+      when(assignment.getAllocationCountsBefore()).thenReturn("{A:0,B:0}");
+    }
     when(assignment.getRequestKey()).thenReturn(requestKey);
     return assignment;
   }
