@@ -106,6 +106,7 @@ public class SofaScoreSeasonMatchIngestionService {
         updated,
         skipped,
         eventIds.size(),
+        roundResults.stream().noneMatch(RoundSyncResult::pageLimitReached),
         List.copyOf(roundResults),
         warnings);
   }
@@ -138,6 +139,7 @@ public class SofaScoreSeasonMatchIngestionService {
       int updatedMatches,
       int skippedEvents,
       int uniqueEvents,
+      boolean complete,
       List<RoundSyncResult> rounds,
       List<String> warnings) {}
 }
