@@ -64,6 +64,137 @@ class MatchTest {
   }
 
   @Test
+  void doesNotRegressFinishedResultWhenProviderReturnsAnOlderPreMatchSnapshot() {
+    Match match =
+        new Match(
+            mock(Season.class),
+            new Team("Home FC"),
+            new Team("Away FC"),
+            Instant.parse("2026-12-01T19:00:00Z"),
+            MatchStatus.FINISHED,
+            100,
+            "Ended",
+            1,
+            "custom-id",
+            "home-away",
+            2,
+            4,
+            1,
+            1,
+            0,
+            3,
+            1,
+            4,
+            1,
+            0,
+            0,
+            null,
+            null,
+            "Main Stadium",
+            "London",
+            "Referee",
+            60000,
+            false);
+
+    match.updateSnapshot(
+        Instant.parse("2026-12-01T19:00:00Z"),
+        MatchStatus.NOT_STARTED,
+        0,
+        "Not started",
+        0,
+        null,
+        null,
+        null,
+        0,
+        0,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null);
+
+    assertThat(match.getStatus()).isEqualTo(MatchStatus.FINISHED);
+    assertThat(match.getHomeScore()).isEqualTo(4);
+    assertThat(match.getAwayScore()).isEqualTo(1);
+    assertThat(match.getWinnerCode()).isEqualTo(1);
+  }
+
+  @Test
+  void acceptsCorrectedScoreWhenProviderStillReportsFinished() {
+    Match match =
+        new Match(
+            mock(Season.class),
+            new Team("Home FC"),
+            new Team("Away FC"),
+            Instant.parse("2026-12-01T19:00:00Z"),
+            MatchStatus.FINISHED,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            2,
+            1,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
+
+    match.updateSnapshot(
+        Instant.parse("2026-12-01T19:00:00Z"),
+        MatchStatus.FINISHED,
+        null,
+        null,
+        1,
+        null,
+        null,
+        null,
+        3,
+        1,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null);
+
+    assertThat(match.getHomeScore()).isEqualTo(3);
+    assertThat(match.getAwayScore()).isEqualTo(1);
+    assertThat(match.getWinnerCode()).isEqualTo(1);
+  }
+
+  @Test
   void allowsNullNeutralVenueWhenProviderDoesNotSupplyIt() {
     Match match = new Match(
         mock(Season.class), new Team("Home FC"), new Team("Away FC"),
