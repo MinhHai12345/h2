@@ -3,6 +3,8 @@ package com.h2football.module.match.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
+import org.mockito.InOrder;
+
 import com.h2football.module.identity.application.ExternalIdentityService;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
@@ -83,8 +85,14 @@ class MatchApplicationServiceTest {
             null, null, null, null, null);
 
     assertThat(created).isTrue();
-    verify(matches).save(any(Match.class));
-    verify(identities)
+    InOrder ingestionOrder = inOrder(seasons, identities, teams, matches);
+    ingestionOrder.verify(seasons).findLockedById(3L);
+    ingestionOrder.verify(identities)
+        .findCanonicalId(ResourceType.MATCH, Provider.SOFASCORE, "event-2");
+    ingestionOrder.verify(teams).findById(10L);
+    ingestionOrder.verify(teams).findById(20L);
+    ingestionOrder.verify(matches).save(any(Match.class));
+    ingestionOrder.verify(identities)
         .registerWithinCurrentTransaction(ResourceType.MATCH, Provider.SOFASCORE, "event-2", 88L);
   }
 }
