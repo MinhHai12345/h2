@@ -103,6 +103,7 @@ class EditorialExperimentPerformanceServiceTest {
     ContentDraft draft = draft(11L);
     EditorialExperimentAssignment assignment = assignment(draft, "A");
     Publication publication = mock(Publication.class);
+    when(publication.getId()).thenReturn(101L);
     when(publication.getDraft()).thenReturn(draft);
     when(publication.getPublishedAt()).thenReturn(NOW.minusSeconds(12 * 3600L));
     when(experiments.findById(7L)).thenReturn(Optional.of(experiment));
