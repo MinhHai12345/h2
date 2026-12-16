@@ -1,5 +1,6 @@
 package com.h2football.module.publication.application;
 
+import com.h2football.module.publication.domain.model.EditorialExperimentStatus;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -26,8 +27,7 @@ public class EditorialExperimentStatisticalReadinessService {
     EditorialExperimentIntegrityService.ExperimentIntegrityReport integrityReport =
         integrity.report(experimentId);
     EditorialExperimentStatisticalEvaluationService.StatisticalEvaluation evaluationReport =
-        integrityReport.status()
-                == com.h2football.module.publication.domain.model.EditorialExperimentStatus.DRAFT
+        integrityReport.status() == EditorialExperimentStatus.DRAFT
             ? null
             : evaluation.evaluate(experimentId);
 
