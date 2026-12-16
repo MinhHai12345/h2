@@ -10,6 +10,7 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -126,6 +127,39 @@ public class ExternalIdentityService {
       }
       return concurrentIdentity;
     }
+  }
+
+  /**
+   * Registers an identity in the caller's transaction.
+   *
+   * <p>Use this when the canonical entity and its provider mapping must commit or roll back
+   * together. The season lock in the match ingestion flow serializes registrations for a season.
+   */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public ExternalIdentity registerWithinCurrentTransaction(
+      ResourceType resourceType, Provider provider, String externalId, Long canonicalId) {
+    if (resourceType == null || provider == null) {
+      throw new IllegalArgumentException("resourceType and provider must not be null");
+    }
+    if (canonicalId == null || canonicalId <= 0) {
+      throw new IllegalArgumentException("canonicalId must be positive");
+    }
+
+    String normalizedExternalId = normalize(externalId);
+    Optional<ExternalIdentity> existing =
+        identities.findByResourceTypeAndProviderAndExternalId(
+            resourceType, provider, normalizedExternalId);
+    if (existing.isPresent()) {
+      ExternalIdentity identity = existing.get();
+      if (!identity.getCanonicalId().equals(canonicalId)) {
+        throw new ExternalIdentityConflictException(
+            resourceType, provider, normalizedExternalId, identity.getCanonicalId(), canonicalId);
+      }
+      return identity;
+    }
+
+    return identities.saveAndFlush(
+        new ExternalIdentity(resourceType, provider, normalizedExternalId, canonicalId));
   }
 
   public ExternalIdentity updateProviderSlugs(
