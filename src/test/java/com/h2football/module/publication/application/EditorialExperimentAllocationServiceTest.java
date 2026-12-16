@@ -64,6 +64,7 @@ class EditorialExperimentAllocationServiceTest {
     when(assignments.save(any(EditorialExperimentAssignment.class))).thenReturn(saved);
     when(saved.getId()).thenReturn(88L);
     when(saved.getDraft()).thenReturn(draft);
+    when(saved.getVariantKey()).thenReturn("B");
     when(saved.getAssignedAt()).thenReturn(NOW);
 
     var response = service.allocate(5L,
