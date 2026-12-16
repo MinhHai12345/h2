@@ -136,9 +136,12 @@ class ExternalIdentityServiceTest {
         new ExternalIdentity(ResourceType.MATCH, Provider.SOFASCORE, "match-race", 700L);
     when(repository.findByResourceTypeAndProviderAndExternalId(
             ResourceType.MATCH, Provider.SOFASCORE, "match-race"))
-        .thenReturn(Optional.empty(), Optional.of(existing));
+        .thenReturn(Optional.empty());
     when(registrations.insert(any(ExternalIdentity.class)))
         .thenThrow(new DataIntegrityViolationException("unique identity key"));
+    when(registrations.findBySource(
+            ResourceType.MATCH, Provider.SOFASCORE, "match-race"))
+        .thenReturn(Optional.of(existing));
 
     assertThatThrownBy(
             () ->
