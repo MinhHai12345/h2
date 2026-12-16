@@ -38,10 +38,13 @@ class EditorialExperimentIntegrityServiceTest {
   void reportsBalancedAssignmentsAndAuditCoverageForDraftExperiment() {
     EditorialExperiment experiment = experiment(EditorialExperimentStatus.DRAFT);
     when(experiments.findById(9L)).thenReturn(Optional.of(experiment));
+    List<EditorialExperimentVariant> experimentVariants = List.of(variant("A"), variant("B"));
+    List<EditorialExperimentAssignment> experimentAssignments =
+        List.of(assignment("A", true, "key-1"), assignment("B", false, null));
     when(variants.findAllByExperimentIdOrderByVariantKeyAsc(9L))
-        .thenReturn(List.of(variant("A"), variant("B")));
+        .thenReturn(experimentVariants);
     when(assignments.findAllByExperimentIdOrderByAssignedAtAsc(9L))
-        .thenReturn(List.of(assignment("A", true, "key-1"), assignment("B", false, null)));
+        .thenReturn(experimentAssignments);
 
     var report = service.report(9L);
 
@@ -62,13 +65,15 @@ class EditorialExperimentIntegrityServiceTest {
   void surfacesUnknownVariantAndImbalance() {
     EditorialExperiment experiment = experiment(EditorialExperimentStatus.DRAFT);
     when(experiments.findById(9L)).thenReturn(Optional.of(experiment));
+    List<EditorialExperimentVariant> experimentVariants = List.of(variant("A"), variant("B"));
+    List<EditorialExperimentAssignment> experimentAssignments = List.of(
+        assignment("A", true, null),
+        assignment("A", true, null),
+        assignment("UNKNOWN", true, null));
     when(variants.findAllByExperimentIdOrderByVariantKeyAsc(9L))
-        .thenReturn(List.of(variant("A"), variant("B")));
+        .thenReturn(experimentVariants);
     when(assignments.findAllByExperimentIdOrderByAssignedAtAsc(9L))
-        .thenReturn(List.of(
-            assignment("A", true, null),
-            assignment("A", true, null),
-            assignment("UNKNOWN", true, null)));
+        .thenReturn(experimentAssignments);
 
     var report = service.report(9L);
 
