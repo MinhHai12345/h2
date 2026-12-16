@@ -110,6 +110,6 @@ class SofaScoreCurrentSeasonMatchIngestionServiceTest {
   private SofaScoreSeasonMatchIngestionService.SeasonMatchSyncResult syncResult(
       int discovered, int created, int updated) {
     return new SofaScoreSeasonMatchIngestionService.SeasonMatchSyncResult(
-        17L, 52186L, 101L, 2, discovered, created, updated, 0, discovered, List.of(), List.of());
+        17L, 52186L, 101L, 2, discovered, created, updated, 0, discovered, true, List.of(), List.of());
   }
 }
