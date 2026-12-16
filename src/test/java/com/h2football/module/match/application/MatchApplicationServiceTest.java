@@ -13,6 +13,7 @@ import com.h2football.module.masterdata.domain.repository.TeamRepository;
 import com.h2football.module.match.domain.model.Match;
 import com.h2football.module.match.domain.model.MatchStatus;
 import com.h2football.module.match.domain.repository.MatchRepository;
+import org.mockito.InOrder;
 import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -83,8 +84,14 @@ class MatchApplicationServiceTest {
             null, null, null, null, null);
 
     assertThat(created).isTrue();
-    verify(matches).save(any(Match.class));
-    verify(identities)
+    InOrder ingestionOrder = inOrder(seasons, identities, teams, matches);
+    ingestionOrder.verify(seasons).findLockedById(3L);
+    ingestionOrder.verify(identities)
+        .findCanonicalId(ResourceType.MATCH, Provider.SOFASCORE, "event-2");
+    ingestionOrder.verify(teams).findById(10L);
+    ingestionOrder.verify(teams).findById(20L);
+    ingestionOrder.verify(matches).save(any(Match.class));
+    ingestionOrder.verify(identities)
         .registerWithinCurrentTransaction(ResourceType.MATCH, Provider.SOFASCORE, "event-2", 88L);
   }
 }
