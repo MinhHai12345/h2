@@ -165,25 +165,29 @@ public class Match extends AuditableEntity {
     }
 
     this.kickoffAt = kickoffAt;
-    if (status != MatchStatus.UNKNOWN || this.status == null) this.status = status;
+    boolean preserveFinishedResult =
+        this.status == MatchStatus.FINISHED && status != MatchStatus.FINISHED;
+    if (status != MatchStatus.UNKNOWN && !preserveFinishedResult) this.status = status;
     if (providerStatusCode != null) this.providerStatusCode = providerStatusCode;
     this.providerStatusDescription = preferIncoming(providerStatusDescription, this.providerStatusDescription, 80);
-    if (winnerCode != null) this.winnerCode = winnerCode;
+    if (!preserveFinishedResult && winnerCode != null) this.winnerCode = winnerCode;
     this.providerCustomId = preferIncoming(providerCustomId, this.providerCustomId, 80);
     this.slug = preferIncoming(slug, this.slug, 180);
     if (round != null) this.round = round;
-    if (homeScore != null) this.homeScore = homeScore;
-    if (awayScore != null) this.awayScore = awayScore;
-    if (homeHalfTimeScore != null) this.homeHalfTimeScore = homeHalfTimeScore;
-    if (awayHalfTimeScore != null) this.awayHalfTimeScore = awayHalfTimeScore;
-    if (homeSecondHalfScore != null) this.homeSecondHalfScore = homeSecondHalfScore;
-    if (awaySecondHalfScore != null) this.awaySecondHalfScore = awaySecondHalfScore;
-    if (homeNormalTimeScore != null) this.homeNormalTimeScore = homeNormalTimeScore;
-    if (awayNormalTimeScore != null) this.awayNormalTimeScore = awayNormalTimeScore;
-    if (homeExtraTimeScore != null) this.homeExtraTimeScore = homeExtraTimeScore;
-    if (awayExtraTimeScore != null) this.awayExtraTimeScore = awayExtraTimeScore;
-    if (homePenaltyScore != null) this.homePenaltyScore = homePenaltyScore;
-    if (awayPenaltyScore != null) this.awayPenaltyScore = awayPenaltyScore;
+    if (!preserveFinishedResult) {
+      if (homeScore != null) this.homeScore = homeScore;
+      if (awayScore != null) this.awayScore = awayScore;
+      if (homeHalfTimeScore != null) this.homeHalfTimeScore = homeHalfTimeScore;
+      if (awayHalfTimeScore != null) this.awayHalfTimeScore = awayHalfTimeScore;
+      if (homeSecondHalfScore != null) this.homeSecondHalfScore = homeSecondHalfScore;
+      if (awaySecondHalfScore != null) this.awaySecondHalfScore = awaySecondHalfScore;
+      if (homeNormalTimeScore != null) this.homeNormalTimeScore = homeNormalTimeScore;
+      if (awayNormalTimeScore != null) this.awayNormalTimeScore = awayNormalTimeScore;
+      if (homeExtraTimeScore != null) this.homeExtraTimeScore = homeExtraTimeScore;
+      if (awayExtraTimeScore != null) this.awayExtraTimeScore = awayExtraTimeScore;
+      if (homePenaltyScore != null) this.homePenaltyScore = homePenaltyScore;
+      if (awayPenaltyScore != null) this.awayPenaltyScore = awayPenaltyScore;
+    }
     this.venueName = preferIncoming(venueName, this.venueName, 160);
     this.venueCity = preferIncoming(venueCity, this.venueCity, 120);
     this.refereeName = preferIncoming(refereeName, this.refereeName, 160);
