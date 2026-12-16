@@ -16,11 +16,14 @@ public class WorkflowCoordinator {
 
   private final WorkflowDefinitionRegistry definitions;
   private final WorkflowCheckpointService checkpoints;
+  private final WorkflowLeaseHeartbeat leaseHeartbeat;
 
   public WorkflowCoordinator(
-      WorkflowDefinitionRegistry definitions, WorkflowCheckpointService checkpoints) {
+      WorkflowDefinitionRegistry definitions, WorkflowCheckpointService checkpoints,
+      WorkflowLeaseHeartbeat leaseHeartbeat) {
     this.definitions = definitions;
     this.checkpoints = checkpoints;
+    this.leaseHeartbeat = leaseHeartbeat;
   }
 
   public WorkflowRun start(String workflowType, String idempotencyKey, String requestPayload) {
@@ -53,15 +56,20 @@ public class WorkflowCoordinator {
           int actualAttempt = checkpoints.startStage(run.getId(), owner, stage.key(), index);
           try {
             String checkpoint =
-                stage
-                    .handler()
-                    .execute(
-                        new WorkflowExecutionContext(
-                            run.getId(),
-                            run.getWorkflowType(),
-                            stage.key(),
-                            run.getRequestPayload(),
-                            actualAttempt));
+                leaseHeartbeat.execute(
+                    run.getId(),
+                    owner,
+                    LEASE_DURATION,
+                    () ->
+                        stage
+                            .handler()
+                            .execute(
+                                new WorkflowExecutionContext(
+                                    run.getId(),
+                                    run.getWorkflowType(),
+                                    stage.key(),
+                                    run.getRequestPayload(),
+                                    actualAttempt)));
             checkpoints.completeStage(run.getId(), owner, stage.key(), checkpoint);
             completed = true;
           } catch (WorkflowStageRejectedException exception) {
