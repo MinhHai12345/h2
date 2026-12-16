@@ -3,13 +3,16 @@ package com.h2football.module.workflow.application;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.h2football.module.workflow.domain.model.WorkflowRun;
 import com.h2football.module.workflow.domain.model.WorkflowRunStatus;
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.Callable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -42,6 +45,10 @@ class WorkflowCoordinatorTest {
     when(checkpoints.startStage(eq(7L), anyString(), eq("DATA_READINESS"), eq(0))).thenReturn(1);
     when(checkpoints.failRun(eq(7L), anyString(), eq("Data quality gate rejected the season")))
         .thenReturn(true);
+
+    doAnswer(invocation -> ((Callable<?>) invocation.getArgument(3)).call())
+        .when(leaseHeartbeat)
+        .execute(eq(7L), anyString(), any(Duration.class), any(Callable.class));
 
     WorkflowCoordinator coordinator = new WorkflowCoordinator(definitions, checkpoints, leaseHeartbeat);
     coordinator.resume(7L);
