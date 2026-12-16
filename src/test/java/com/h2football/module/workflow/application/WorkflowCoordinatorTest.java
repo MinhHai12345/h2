@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class WorkflowCoordinatorTest {
   @Mock private WorkflowDefinitionRegistry definitions;
   @Mock private WorkflowCheckpointService checkpoints;
+  @Mock private WorkflowLeaseHeartbeat leaseHeartbeat;
   @Mock private WorkflowRun run;
 
   @Test
@@ -42,7 +43,7 @@ class WorkflowCoordinatorTest {
     when(checkpoints.failRun(eq(7L), anyString(), eq("Data quality gate rejected the season")))
         .thenReturn(true);
 
-    WorkflowCoordinator coordinator = new WorkflowCoordinator(definitions, checkpoints);
+    WorkflowCoordinator coordinator = new WorkflowCoordinator(definitions, checkpoints, leaseHeartbeat);
     coordinator.resume(7L);
 
     verify(checkpoints).startStage(eq(7L), anyString(), eq("DATA_READINESS"), eq(0));
