@@ -1,12 +1,14 @@
 package com.h2football.module.masterdata.domain.repository;
 
 import com.h2football.module.masterdata.domain.model.Season;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.rest.core.annotation.RepositoryRestResource;
 import org.springframework.data.rest.core.annotation.RestResource;
 
@@ -20,6 +22,10 @@ public interface SeasonRepository extends JpaRepository<Season, Long> {
 
   @EntityGraph(attributePaths = "league")
   List<Season> findAllByCurrentTrueAndLeague_ActiveTrueOrderByLeague_NameAscStartDateDesc();
+
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
+  @EntityGraph(attributePaths = "league")
+  Optional<Season> findLockedById(Long id);
 
   @Override
   @EntityGraph(attributePaths = "league")

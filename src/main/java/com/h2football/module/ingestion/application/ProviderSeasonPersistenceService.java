@@ -49,7 +49,7 @@ public class ProviderSeasonPersistenceService {
       Provider provider, long seasonId, List<ProviderMatchRecord> records) {
     Season season =
         seasons
-            .findById(seasonId)
+            .findLockedById(seasonId)
             .orElseThrow(
                 () -> new IllegalArgumentException("Unknown canonical season " + seasonId));
     List<Team> knownTeams = new ArrayList<>(teams.findAll());
