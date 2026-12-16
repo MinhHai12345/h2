@@ -8,6 +8,7 @@ import com.h2football.module.identity.domain.repository.ExternalIdentityReposito
 import java.util.List;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,16 +17,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class ExternalIdentityService {
   private final ExternalIdentityRepository identities;
   private final ProviderEntityAliasService providerAliases;
+  private final ExternalIdentityRegistrationService registrations;
 
   public ExternalIdentityService(ExternalIdentityRepository identities) {
-    this(identities, null);
+    this(identities, null, null);
   }
 
   @Autowired
   public ExternalIdentityService(
-      ExternalIdentityRepository identities, ProviderEntityAliasService providerAliases) {
+      ExternalIdentityRepository identities,
+      ProviderEntityAliasService providerAliases,
+      ExternalIdentityRegistrationService registrations) {
     this.identities = identities;
     this.providerAliases = providerAliases;
+    this.registrations = registrations;
   }
 
   @Transactional(readOnly = true)
@@ -98,8 +103,30 @@ public class ExternalIdentityService {
       return identity;
     }
 
-    return identities.save(
-        new ExternalIdentity(resourceType, provider, normalizedExternalId, canonicalId));
+    ExternalIdentity candidate =
+        new ExternalIdentity(resourceType, provider, normalizedExternalId, canonicalId);
+    if (registrations == null) {
+      return identities.save(candidate);
+    }
+
+    try {
+      return registrations.insert(candidate);
+    } catch (DataIntegrityViolationException exception) {
+      ExternalIdentity concurrentIdentity =
+          identities
+              .findByResourceTypeAndProviderAndExternalId(
+                  resourceType, provider, normalizedExternalId)
+              .orElseThrow(() -> exception);
+      if (!concurrentIdentity.getCanonicalId().equals(canonicalId)) {
+        throw new ExternalIdentityConflictException(
+            resourceType,
+            provider,
+            normalizedExternalId,
+            concurrentIdentity.getCanonicalId(),
+            canonicalId);
+      }
+      return concurrentIdentity;
+    }
   }
 
   public ExternalIdentity updateProviderSlugs(
