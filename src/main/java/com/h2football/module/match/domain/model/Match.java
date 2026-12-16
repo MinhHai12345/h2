@@ -168,8 +168,11 @@ public class Match extends AuditableEntity {
     boolean preserveFinishedResult =
         this.status == MatchStatus.FINISHED && status != MatchStatus.FINISHED;
     if (status != MatchStatus.UNKNOWN && !preserveFinishedResult) this.status = status;
-    if (providerStatusCode != null) this.providerStatusCode = providerStatusCode;
-    this.providerStatusDescription = preferIncoming(providerStatusDescription, this.providerStatusDescription, 80);
+    if (!preserveFinishedResult) {
+      if (providerStatusCode != null) this.providerStatusCode = providerStatusCode;
+      this.providerStatusDescription =
+          preferIncoming(providerStatusDescription, this.providerStatusDescription, 80);
+    }
     if (!preserveFinishedResult && winnerCode != null) this.winnerCode = winnerCode;
     this.providerCustomId = preferIncoming(providerCustomId, this.providerCustomId, 80);
     this.slug = preferIncoming(slug, this.slug, 180);
