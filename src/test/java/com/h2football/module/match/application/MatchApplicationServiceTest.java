@@ -32,7 +32,7 @@ class MatchApplicationServiceTest {
     Team home = mock(Team.class);
     Team away = mock(Team.class);
     Instant kickoff = Instant.parse("2026-11-18T10:00:00Z");
-    when(identities.findCanonicalId(ResourceType.MATCH, Provider.SOFASCORE, "event-1"))
+    when(seasons.findLockedById(3L)).thenReturn(Optional.of(season));\n    when(identities.findCanonicalId(ResourceType.MATCH, Provider.SOFASCORE, "event-1"))
         .thenReturn(Optional.of(77L));
     when(matches.findById(77L)).thenReturn(Optional.of(existing));
     when(existing.getSeason()).thenReturn(season);
@@ -65,7 +65,7 @@ class MatchApplicationServiceTest {
     Match saved = mock(Match.class);
     when(identities.findCanonicalId(ResourceType.MATCH, Provider.SOFASCORE, "event-2"))
         .thenReturn(Optional.empty());
-    when(seasons.findById(3L)).thenReturn(Optional.of(season));
+    when(seasons.findLockedById(3L)).thenReturn(Optional.of(season));
     when(teams.findById(10L)).thenReturn(Optional.of(home));
     when(teams.findById(20L)).thenReturn(Optional.of(away));
     when(home.getId()).thenReturn(10L);
