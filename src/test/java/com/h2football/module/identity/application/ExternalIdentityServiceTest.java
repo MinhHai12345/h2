@@ -101,7 +101,6 @@ class ExternalIdentityServiceTest {
         .isInstanceOf(ExternalIdentityConflictException.class);
   }
 
-
   @Test
   void reusesIdentityWhenConcurrentRegistrationWinsWithSameCanonicalMapping() {
     ExternalIdentityRegistrationService registrations =
