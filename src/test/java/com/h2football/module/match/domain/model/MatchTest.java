@@ -124,6 +124,8 @@ class MatchTest {
         null);
 
     assertThat(match.getStatus()).isEqualTo(MatchStatus.FINISHED);
+    assertThat(match.getProviderStatusCode()).isEqualTo(100);
+    assertThat(match.getProviderStatusDescription()).isEqualTo("Ended");
     assertThat(match.getHomeScore()).isEqualTo(4);
     assertThat(match.getAwayScore()).isEqualTo(1);
     assertThat(match.getWinnerCode()).isEqualTo(1);
