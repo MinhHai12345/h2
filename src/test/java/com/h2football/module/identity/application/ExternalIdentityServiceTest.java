@@ -10,6 +10,7 @@ import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.identity.domain.repository.ExternalIdentityRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 
 class ExternalIdentityServiceTest {
   private final ExternalIdentityRepository repository = mock(ExternalIdentityRepository.class);
