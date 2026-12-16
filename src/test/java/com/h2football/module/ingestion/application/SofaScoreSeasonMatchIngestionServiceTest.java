@@ -3,6 +3,7 @@ package com.h2football.module.ingestion.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +51,7 @@ class SofaScoreSeasonMatchIngestionServiceTest {
     assertThat(result.updatedMatches()).isEqualTo(1);
     assertThat(result.uniqueEvents()).isEqualTo(3);
     assertThat(result.rounds()).hasSize(2);
+    assertThat(result.complete()).isTrue();
   }
 
   @Test
@@ -73,7 +75,40 @@ class SofaScoreSeasonMatchIngestionServiceTest {
 
     assertThat(result.discoveredEvents()).isEqualTo(2);
     assertThat(result.uniqueEvents()).isEqualTo(2);
+    assertThat(result.complete()).isTrue();
     verify(matches).syncByRound(17L, 52186L, 900L, round, 1);
+  }
+
+
+  @Test
+  void reportsIncompleteWhenRoundExceedsMaximumPageCount() {
+    var round = new SofaScoreDtos.TournamentRound(1, "Round 1", null, null);
+    when(matches.fetchRounds(17L, 52186L, 900L)).thenReturn(List.of(round));
+    when(matches.syncByRound(
+            org.mockito.ArgumentMatchers.eq(17L),
+            org.mockito.ArgumentMatchers.eq(52186L),
+            org.mockito.ArgumentMatchers.eq(900L),
+            org.mockito.ArgumentMatchers.eq(round),
+            org.mockito.ArgumentMatchers.anyInt()))
+        .thenAnswer(invocation ->
+            new SofaScoreMatchIngestionService.RoundMatchSyncResult(
+                new SofaScoreMatchIngestionService.MatchSyncResult(
+                    1, 1, 0, 0, List.of(1001L), List.of()),
+                true));
+
+    var result = service.sync(17L, 52186L, 900L);
+
+    assertThat(result.complete()).isFalse();
+    assertThat(result.rounds()).singleElement()
+        .satisfies(roundResult -> assertThat(roundResult.pageLimitReached()).isTrue());
+    assertThat(result.warnings()).anyMatch(warning -> warning.contains("exceeded 50 pages"));
+    verify(matches, times(50))
+        .syncByRound(
+            org.mockito.ArgumentMatchers.eq(17L),
+            org.mockito.ArgumentMatchers.eq(52186L),
+            org.mockito.ArgumentMatchers.eq(900L),
+            org.mockito.ArgumentMatchers.eq(round),
+            org.mockito.ArgumentMatchers.anyInt());
   }
 
   @Test

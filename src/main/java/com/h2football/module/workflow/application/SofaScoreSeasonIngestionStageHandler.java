@@ -21,6 +21,10 @@ public class SofaScoreSeasonIngestionStageHandler implements WorkflowStageHandle
         objectMapper.readValue(context.requestPayload(), SofaScoreSeasonWorkflowRequest.class);
     var result =
         ingestion.sync(request.tournamentId(), request.sofaSeasonId(), request.canonicalSeasonId());
+    if (!result.complete()) {
+      throw new IllegalStateException(
+          "SofaScore season match ingestion is incomplete because a round reached the pagination limit");
+    }
     return objectMapper.writeValueAsString(
         new IngestionCheckpoint(
             result.discoveredEvents(),
