@@ -84,6 +84,7 @@ class MatchApplicationServiceTest {
 
     assertThat(created).isTrue();
     verify(matches).save(any(Match.class));
-    verify(identities).register(ResourceType.MATCH, Provider.SOFASCORE, "event-2", 88L);
+    verify(identities)
+        .registerWithinCurrentTransaction(ResourceType.MATCH, Provider.SOFASCORE, "event-2", 88L);
   }
 }

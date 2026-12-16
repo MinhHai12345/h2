@@ -112,7 +112,8 @@ public class MatchApplicationService {
         homeSecondHalfScore, awaySecondHalfScore, homeNormalTimeScore, awayNormalTimeScore,
         homeExtraTimeScore, awayExtraTimeScore, homePenaltyScore, awayPenaltyScore,
         venueName, venueCity, refereeName, attendance, neutralVenue));
-    identities.register(ResourceType.MATCH, provider, externalId.trim(), match.getId());
+    identities.registerWithinCurrentTransaction(
+        ResourceType.MATCH, provider, externalId.trim(), match.getId());
     return true;
   }
 
