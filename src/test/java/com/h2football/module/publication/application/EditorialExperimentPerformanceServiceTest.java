@@ -102,7 +102,9 @@ class EditorialExperimentPerformanceServiceTest {
     EditorialExperiment experiment = experiment();
     ContentDraft draft = draft(11L);
     EditorialExperimentAssignment assignment = assignment(draft, "A");
-    Publication publication = publication(101L, draft, NOW.minusSeconds(12 * 3600L));
+    Publication publication = mock(Publication.class);
+    when(publication.getDraft()).thenReturn(draft);
+    when(publication.getPublishedAt()).thenReturn(NOW.minusSeconds(12 * 3600L));
     when(experiments.findById(7L)).thenReturn(Optional.of(experiment));
     List<EditorialExperimentVariant> experimentVariants = List.of(variant("A"), variant("B"));
     when(variants.findAllByExperimentIdOrderByVariantKeyAsc(7L))
