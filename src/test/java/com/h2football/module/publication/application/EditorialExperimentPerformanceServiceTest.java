@@ -73,7 +73,7 @@ class EditorialExperimentPerformanceServiceTest {
     when(variants.findAllByExperimentIdOrderByVariantKeyAsc(7L))
         .thenReturn(List.of(variant("A"), variant("B")));
     when(assignments.findAllByExperimentIdOrderByAssignedAtAsc(7L))
-        .thenReturn(List.of(assignmentA, assignmentB));
+        .thenReturn(List.of(assignmentA1, assignmentA2, assignmentB1, assignmentB2));
     when(publications.findAllByDraftIdInAndChannelIdAndStatus(
         List.of(11L, 12L, 13L, 14L), "telegram-main", PublicationStatus.PUBLISHED))
         .thenReturn(List.of(publicationA1, publicationA2, publicationB1, publicationB2));
