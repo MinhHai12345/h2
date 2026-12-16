@@ -9,6 +9,7 @@ import com.h2football.module.identity.domain.model.Provider;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,7 @@ public class ModelMonitoringOperationsApplicationService {
   private final ModelMonitoringAlertRepository alerts;
   private final Clock clock;
 
+  @Autowired
   public ModelMonitoringOperationsApplicationService(
       ModelDegradationMonitoringApplicationService monitoring,
       ModelMonitoringRunRepository runs,
