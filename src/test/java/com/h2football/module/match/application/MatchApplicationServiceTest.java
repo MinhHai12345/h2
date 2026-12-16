@@ -3,8 +3,6 @@ package com.h2football.module.match.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import org.mockito.InOrder;
-
 import com.h2football.module.identity.application.ExternalIdentityService;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
@@ -15,6 +13,7 @@ import com.h2football.module.masterdata.domain.repository.TeamRepository;
 import com.h2football.module.match.domain.model.Match;
 import com.h2football.module.match.domain.model.MatchStatus;
 import com.h2football.module.match.domain.repository.MatchRepository;
+import org.mockito.InOrder;
 import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
