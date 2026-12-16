@@ -41,7 +41,7 @@ class ProviderSeasonPersistenceServiceTest {
 
   @Test
   void shouldPersistProviderMatchAndRegisterCanonicalIdentities() {
-    when(seasons.findById(20L)).thenReturn(Optional.of(season));
+    when(seasons.findLockedById(20L)).thenReturn(Optional.of(season));
     when(teams.findAll()).thenReturn(List.of());
     when(teams.save(any(Team.class))).thenReturn(home, away);
     when(home.getId()).thenReturn(101L);
@@ -88,7 +88,7 @@ class ProviderSeasonPersistenceServiceTest {
 
   @Test
   void shouldPersistUnderstatExpectedGoalsAsCanonicalMatchStatistics() {
-    when(seasons.findById(20L)).thenReturn(Optional.of(season));
+    when(seasons.findLockedById(20L)).thenReturn(Optional.of(season));
     when(teams.findAll()).thenReturn(List.of());
     when(teams.save(any(Team.class))).thenReturn(home, away);
     when(home.getId()).thenReturn(101L);
@@ -138,7 +138,7 @@ class ProviderSeasonPersistenceServiceTest {
   void shouldLinkASecondProviderFixtureToTheExistingCanonicalMatch() {
     Instant kickoff = Instant.parse("2024-08-16T19:00:00Z");
     Match existingMatch = org.mockito.Mockito.mock(Match.class);
-    when(seasons.findById(20L)).thenReturn(Optional.of(season));
+    when(seasons.findLockedById(20L)).thenReturn(Optional.of(season));
     when(teams.findAll()).thenReturn(List.of(home, away));
     when(home.getId()).thenReturn(101L);
     when(away.getId()).thenReturn(102L);
