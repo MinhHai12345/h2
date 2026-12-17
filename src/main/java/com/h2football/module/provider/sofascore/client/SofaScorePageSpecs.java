@@ -13,8 +13,10 @@ public final class SofaScorePageSpecs {
         region == null || !region.matches("[A-Za-z]{2}") ? "EN" : region.toUpperCase(Locale.ROOT);
     return new SofaScorePageSpec(
         normalizeBaseUrl(webUrl) + "/football",
-        List.of(SofaScoreEndpointSpec.required(
-            "/api/v1/config/top-unique-tournaments/" + normalizedRegion + "/football")));
+        List.of(
+            SofaScoreEndpointSpec.required(
+                "/api/v1/config/top-unique-tournaments/" + normalizedRegion + "/football"),
+            SofaScoreEndpointSpec.pattern("^/api/v1/unique-tournament/(\\d+)/seasons$")));
   }
 
   /** Season metadata has no slug in the ingestion contract yet, so use the tournament directory. */
