@@ -81,10 +81,18 @@ public class SeasonDataGapRemediationService {
       }
     }
 
-    long succeeded =\n        results.stream()\n            .filter(item -> item.status() == RemediationStatus.SUCCEEDED)\n            .count();
+    long succeeded =
+        results.stream()
+            .filter(item -> item.status() == RemediationStatus.SUCCEEDED)
+            .count();
     long failed = results.size() - succeeded;
     return new RemediationBatchResult(
-        seasonId,\n        distinctMatchIds.size(),\n        results.size(),\n        (int) succeeded,\n        (int) failed,\n        List.copyOf(results));
+        seasonId,
+        distinctMatchIds.size(),
+        results.size(),
+        (int) succeeded,
+        (int) failed,
+        List.copyOf(results));
   }
 
   private RemediationResult remediateStream(Long matchId, String externalId, DataStream stream) {
@@ -129,7 +137,10 @@ public class SeasonDataGapRemediationService {
     if (matchIds.stream().anyMatch(id -> id == null || id <= 0)) {
       throw new IllegalArgumentException("All match IDs must be positive");
     }
-    if (\n        streams == null\n            || streams.isEmpty()\n            || streams.stream().anyMatch(java.util.Objects::isNull)) {
+    if (
+        streams == null
+            || streams.isEmpty()
+            || streams.stream().anyMatch(java.util.Objects::isNull)) {
       throw new IllegalArgumentException("At least one valid data stream is required");
     }
     if (new LinkedHashSet<>(streams).size() != streams.size()) {
@@ -137,7 +148,9 @@ public class SeasonDataGapRemediationService {
     }
   }
 
-  private record MatchIdentity(Long matchId, String externalId) {}\n\n  public enum DataStream {
+  private record MatchIdentity(Long matchId, String externalId) {}
+
+  public enum DataStream {
     EXPECTED_GOALS,
     CONFIRMED_LINEUP,
     PLAYER_STATISTICS
