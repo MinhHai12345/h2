@@ -135,14 +135,14 @@ public class SofaScoreApiClient {
   }
 
   private boolean isRetryableStatus(int status) {
-    return status == 429 || status >= 500;
+    return status == 429 || (status >= 500 && status < 600);
   }
 
   private void pauseBeforeRetry(String endpoint, int failedAttempt) {
     long baseDelay = Math.max(0, properties.getRequestRetryBackoffMillis());
     long maxDelay = Math.max(0, properties.getRequestRetryMaxBackoffMillis());
     long multiplier = 1L << Math.min(failedAttempt - 1, 20);
-    long delay = Math.min(maxDelay, baseDelay * multiplier);
+    long delay = baseDelay >= maxDelay / multiplier ? maxDelay : baseDelay * multiplier;
     if (delay == 0) return;
     try {
       Thread.sleep(delay);
