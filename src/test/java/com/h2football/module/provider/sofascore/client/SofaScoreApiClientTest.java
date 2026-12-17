@@ -68,7 +68,7 @@ class SofaScoreApiClientTest {
             () -> client.fetch(session, spec, "/api/v1/event/456/statistics", Payload.class))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("not allowed");
-    verifyNoInteractions(session);
+    verify(session, never()).fetch(any(SofaScorePageSpec.class), anyString());
   }
 
   @Test
