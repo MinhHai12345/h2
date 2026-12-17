@@ -6,6 +6,7 @@ import com.h2football.configuration.JpaAuditingConfiguration;
 import com.h2football.module.identity.application.ExternalIdentityRegistrationService;
 import com.h2football.module.identity.application.ExternalIdentityService;
 import com.h2football.module.identity.application.ProviderEntityAliasService;
+import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.repository.ExternalIdentityRepository;
 import com.h2football.module.masterdata.domain.model.League;
 import com.h2football.module.masterdata.domain.model.Season;
@@ -15,7 +16,6 @@ import com.h2football.module.masterdata.domain.repository.TeamRepository;
 import com.h2football.module.match.application.MatchStatisticsApplicationService;
 import com.h2football.module.match.domain.repository.MatchRepository;
 import com.h2football.module.provider.MultiProviderSeasonDataClient.ProviderMatchRecord;
-import com.h2football.module.identity.domain.model.Provider;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,6 +25,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -58,9 +60,8 @@ class ProviderSeasonPersistenceMySqlIntegrationTest {
           .withUsername("h2_test")
           .withPassword("h2_test");
 
-  @org.springframework.test.context.DynamicPropertySource
-  static void configureDatabase(
-      org.springframework.test.context.DynamicPropertyRegistry registry) {
+  @DynamicPropertySource
+  static void configureDatabase(DynamicPropertyRegistry registry) {
     registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
     registry.add("spring.datasource.username", MYSQL::getUsername);
     registry.add("spring.datasource.password", MYSQL::getPassword);
@@ -126,7 +127,8 @@ class ProviderSeasonPersistenceMySqlIntegrationTest {
         .execute(
             status -> {
               String suffix = UUID.randomUUID().toString().substring(0, 8);
-              League league = leagues.saveAndFlush(new League("INGEST_" + suffix, "Ingestion Test"));
+              League league =
+                  leagues.saveAndFlush(new League("INGEST_" + suffix, "Ingestion Test"));
               Season season =
                   seasons.saveAndFlush(
                       new Season(
