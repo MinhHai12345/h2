@@ -39,6 +39,31 @@ class SofaScoreApiClientTest {
   }
 
   @Test
+  void fetchWithPageSpecUsesAtomicSessionOperation() {
+    var spec =
+        SofaScorePageSpecs.eventDetails("https://www.sofascore.com", 123L, "statistics");
+    when(session.fetch(spec, "/api/v1/event/123/statistics"))
+        .thenReturn(
+            new SofaScoreSession.SofaScoreApiResponse(200, "{\\"value\\":\\"ok\\"}"));
+
+    Payload payload =
+        client.fetch(session, spec, "/api/v1/event/123/statistics", Payload.class);
+
+    assertThat(payload.value).isEqualTo("ok");
+  }
+
+  @Test
+  void fetchWithPageSpecRejectsEndpointOutsidePageContract() {
+    var spec =
+        SofaScorePageSpecs.eventDetails("https://www.sofascore.com", 123L, "statistics");
+
+    assertThatThrownBy(
+            () -> client.fetch(session, spec, "/api/v1/event/456/statistics", Payload.class))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("not allowed");
+  }
+
+  @Test
   void fetchRejectsNonSuccessfulHttpStatus() {
     when(session.fetch("/api/v1/example"))
         .thenReturn(new SofaScoreSession.SofaScoreApiResponse(503, "unavailable"));
