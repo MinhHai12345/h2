@@ -17,20 +17,18 @@ public class SofaScoreApiClient {
   private final SofaScoreBrowserSessionManager sessions;
   private final ObjectMapper objectMapper;
   private final SofaScoreProperties properties;
+  private final SofaScoreProviderResilience resilience;
 
   @Autowired
   public SofaScoreApiClient(
       SofaScoreBrowserSessionManager sessions,
       ObjectMapper objectMapper,
-      SofaScoreProperties properties) {
+      SofaScoreProperties properties,
+      SofaScoreProviderResilience resilience) {
     this.sessions = sessions;
     this.objectMapper = objectMapper;
     this.properties = properties;
-  }
-
-  SofaScoreApiClient(SofaScoreBrowserSessionManager sessions, ObjectMapper objectMapper) {
-    this(sessions, objectMapper, new SofaScoreProperties());
-    this.properties.setRequestRetryBackoffMillis(0);
+    this.resilience = resilience;
   }
 
   /** Returns the shared session; the caller must not close or otherwise manage its lifecycle. */
@@ -50,7 +48,7 @@ public class SofaScoreApiClient {
     if (session == null || !session.isActive()) {
       throw new IllegalStateException("An active SofaScore session is required");
     }
-    return fetchWithRetry(() -> session.fetch(endpoint), endpoint);
+    return resilience.execute(() -> fetchWithRetry(() -> session.fetch(endpoint), endpoint));
   }
 
   public <T> T fetch(SofaScoreSession session, String endpoint, Class<T> responseType) {
@@ -82,7 +80,7 @@ public class SofaScoreApiClient {
           "Endpoint is not allowed by the selected SofaScore page specification: " + endpoint);
     }
     SofaScoreApiResponse response =
-        fetchWithRetry(() -> session.fetch(pageSpec, endpoint), endpoint);
+        resilience.execute(() -> fetchWithRetry(() -> session.fetch(pageSpec, endpoint), endpoint));
     return deserialize(response, endpoint, responseType, notFoundFallback);
   }
 
@@ -128,6 +126,7 @@ public class SofaScoreApiClient {
             maxAttempts,
             exception);
       }
+      resilience.recordRetry();
       pauseBeforeRetry(endpoint, attempt);
     }
     if (lastFailure != null) throw lastFailure;
