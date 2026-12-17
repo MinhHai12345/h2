@@ -43,6 +43,7 @@ class ExternalIdentityAtomicRegistrationIntegrationTest {
 
   @Test
   void rollsBackProviderIdentityWithTheOwningTransaction() {
+    long initialIdentityCount = identities.count();
     TransactionTemplate transaction = new TransactionTemplate(transactionManager);
     transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
 
@@ -65,7 +66,7 @@ class ExternalIdentityAtomicRegistrationIntegrationTest {
             registrations.findBySource(
                 ResourceType.MATCH, Provider.SOFASCORE, "match-atomic-rollback"))
         .isEmpty();
-    assertThat(identities.count()).isZero();
+    assertThat(identities.count()).isEqualTo(initialIdentityCount);
   }
 
   @Test
