@@ -74,6 +74,7 @@ public class SofaScoreProviderResilience {
       recordSuccess();
     } else {
       incrementRequestCounter("client_error");
+      releaseCircuitAfterReachableResponse();
     }
   }
 
@@ -83,6 +84,16 @@ public class SofaScoreProviderResilience {
       consecutiveFailures = 0;
       halfOpenProbeInFlight = false;
       circuitState.set(CLOSED);
+    }
+  }
+
+  private void releaseCircuitAfterReachableResponse() {
+    synchronized (circuitLock) {
+      if (circuitState.get() == HALF_OPEN) {
+        consecutiveFailures = 0;
+        halfOpenProbeInFlight = false;
+        circuitState.set(CLOSED);
+      }
     }
   }
 
