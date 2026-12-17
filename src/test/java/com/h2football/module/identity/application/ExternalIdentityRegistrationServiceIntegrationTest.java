@@ -70,11 +70,12 @@ class ExternalIdentityRegistrationServiceIntegrationTest {
         .get()
         .extracting(ExternalIdentity::getCanonicalId)
         .isEqualTo(700L);
-    assertThat(identities.count()).isEqualTo(1L);
+    assertThat(identities.count()).isEqualTo(existingIdentityCount + 1L);
   }
 
   @Test
   void concurrentRegistrationsReuseTheSameCanonicalMapping() throws Exception {
+    long existingIdentityCount = identities.count();
     ExecutorService executor = Executors.newFixedThreadPool(2);
     CountDownLatch ready = new CountDownLatch(2);
     CountDownLatch start = new CountDownLatch(1);
