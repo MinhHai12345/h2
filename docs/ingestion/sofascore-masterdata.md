@@ -154,3 +154,30 @@ Configuration keys:
 | `app.providers.sofascore.request-retry-max-backoff-millis` | `SOFASCORE_REQUEST_RETRY_MAX_BACKOFF_MILLIS` | 5000 |
 
 Set maximum attempts to `1` to disable retries. Backoff values can be set to `0` in controlled test environments.
+
+
+## Provider observability and circuit breaker
+
+SofaScore transport health is exposed through Micrometer metrics and the existing Spring Boot Actuator `/actuator/metrics` endpoint. Metrics intentionally avoid tagging the full endpoint URL because event, team and season identifiers would create unbounded metric cardinality.
+
+| Metric | Tags | Meaning |
+| --- | --- | --- |
+| `h2.sofascore.requests` | `provider`, `outcome` | Completed provider responses: `success`, `failure`, or `client_error` |
+| `h2.sofascore.retries` | `provider` | Additional transport attempts after a retryable response or browser failure |
+| `h2.sofascore.request.duration` | `provider` | Duration of a complete request including retries |
+| `h2.sofascore.circuit.state` | `provider` | Gauge: 0 closed, 1 open, 2 half-open |
+
+The circuit opens after five consecutive provider transport failures by default. While open, new requests fail fast. After the configured cooldown, one request is allowed as a half-open probe; a successful response (including a reachable client-error response) closes the circuit, while another transport failure reopens it. HTTP `429` and `5xx` responses count as provider failures; ordinary `4xx` responses do not.
+
+Additional configuration:
+
+| Property | Environment variable | Default |
+| --- | --- | ---: |
+| `app.providers.sofascore.circuit-breaker-failure-threshold` | `SOFASCORE_CIRCUIT_BREAKER_FAILURE_THRESHOLD` | 5 |
+| `app.providers.sofascore.circuit-breaker-open-duration-millis` | `SOFASCORE_CIRCUIT_BREAKER_OPEN_DURATION_MILLIS` | 30000 |
+
+The existing Actuator exposure includes `metrics`; examples:
+- `GET /actuator/metrics/h2.sofascore.requests`
+- `GET /actuator/metrics/h2.sofascore.retries`
+- `GET /actuator/metrics/h2.sofascore.request.duration`
+- `GET /actuator/metrics/h2.sofascore.circuit.state`
