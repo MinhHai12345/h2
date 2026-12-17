@@ -161,3 +161,23 @@ The response is a paginated list. Each row identifies the canonical match, kicko
 A match can appear more than once when multiple streams are missing. This is intentional: remediation can target the failed stream without reprocessing successful streams. Incident absence is not treated as a gap because a match can legitimately contain no recorded incidents.
 
 The endpoint accepts `limit` from 1 to 200 and a non-negative `offset`. The provider defaults to `SOFASCORE`. Use the returned match IDs with the existing event-level ingestion endpoints to repair only the affected stream.
+
+
+## Targeted season data remediation
+
+After inspecting missing streams, repair selected finished matches without replaying the complete season:
+
+`POST /api/data-readiness/seasons/{seasonId}/gaps/remediate`
+
+Example request:
+
+```json
+{
+  "matchIds": [501, 502],
+  "streams": ["EXPECTED_GOALS", "CONFIRMED_LINEUP", "PLAYER_STATISTICS"]
+}
+```
+
+The endpoint currently targets SofaScore mappings and accepts at most 50 match IDs per request. It validates that every match belongs to the requested canonical season and is finished, resolves its SofaScore event identity, then invokes only the selected existing ingestion services. Duplicate match IDs are collapsed. Duplicate stream names are rejected.
+
+Each match/stream operation is isolated: provider failures are returned in the result while other selected streams continue. The existing provider client retry and circuit-breaker policies remain in effect. A successful HTTP response from an ingestion service is reported as a successful synchronization attempt; callers should re-run the coverage report to verify that the underlying data is now complete.
