@@ -79,9 +79,9 @@ class ProviderSeasonPersistenceServiceTest {
     assertThat(result.created()).isEqualTo(1);
     assertThat(result.updated()).isZero();
     assertThat(result.skipped()).isZero();
-    verify(identities).register(ResourceType.TEAM, Provider.FOOTBALL_DATA, "home-1", 101L);
-    verify(identities).register(ResourceType.TEAM, Provider.FOOTBALL_DATA, "away-2", 102L);
-    verify(identities).register(ResourceType.MATCH, Provider.FOOTBALL_DATA, "match-3", 300L);
+    verify(identities).registerWithinCurrentTransaction(ResourceType.TEAM, Provider.FOOTBALL_DATA, "home-1", 101L);
+    verify(identities).registerWithinCurrentTransaction(ResourceType.TEAM, Provider.FOOTBALL_DATA, "away-2", 102L);
+    verify(identities).registerWithinCurrentTransaction(ResourceType.MATCH, Provider.FOOTBALL_DATA, "match-3", 300L);
     verify(matches, never()).findById(300L);
     verify(statistics, never()).replaceFromProvider(any(), any(), any());
   }
@@ -182,7 +182,7 @@ class ProviderSeasonPersistenceServiceTest {
 
     assertThat(result.created()).isZero();
     assertThat(result.linkedToExistingMatches()).isEqualTo(1);
-    verify(identities).register(ResourceType.MATCH, Provider.FOOTBALL_DATA, "match-3", 300L);
+    verify(identities).registerWithinCurrentTransaction(ResourceType.MATCH, Provider.FOOTBALL_DATA, "match-3", 300L);
     verify(existingMatch)
         .updateSnapshot(
             kickoff,
@@ -270,7 +270,7 @@ class ProviderSeasonPersistenceServiceTest {
     assertThat(result.skipped()).isEqualTo(1);
     verify(matches).save(any(Match.class));
     verify(identities)
-        .register(ResourceType.MATCH, Provider.FOOTBALL_DATA, "duplicate-match", 300L);
+        .registerWithinCurrentTransaction(ResourceType.MATCH, Provider.FOOTBALL_DATA, "duplicate-match", 300L);
   }
 
   @Test
