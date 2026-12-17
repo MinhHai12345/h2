@@ -108,20 +108,20 @@ Event-level detail endpoints are also available independently:
 Every SofaScore API request follows a strict browser-first sequence on the single managed Playwright Page:
 
 1. Resolve a `SofaScorePageSpec` for the resource being ingested.
-2. Navigate to that resource's canonical SofaScore page and wait for the browser `load` event.
-3. Confirm that the document reaches `readyState=complete`.
-4. Validate that the requested API endpoint is explicitly allowed by the page specification.
-5. Execute the authenticated API request with `fetch()` from the same page context (`credentials: include`).
-6. Validate the HTTP status and deserialize the response before returning it to the ingestion application service.
+2. Validate that the requested API endpoint is explicitly allowed by the page specification.
+3. Acquire the shared browser lock and navigate to the canonical SofaScore page.
+4. Wait for the browser `load` event and confirm `document.readyState=complete`.
+5. Execute authenticated `fetch()` from the same page context (`credentials: include`) without releasing the lock.
+6. Read the complete response body, then release the lock and deserialize the captured JSON.
 
-Page navigation and API fetch share the browser-session lock. This prevents concurrent Quartz/manual ingestion jobs from navigating the shared Page between another job's page preparation and API request. The application still reuses one browser context and one managed Page; individual ingestion operations do not create or close browser resources.
+Page navigation and API fetch execute inside one synchronized session operation: the browser lock is acquired before navigation and released only after the API response body has been read. This prevents concurrent Quartz/manual ingestion jobs from navigating the shared Page between another job's page load and API request. Response deserialization then runs on the captured response body, independently of the mutable Page. The application still reuses one browser context and one managed Page; individual ingestion operations do not create or close browser resources.
 
 ### Page-to-endpoint mapping
 
 | Resource | Page loaded before API fetch |
 | --- | --- |
 | Regional league catalogue | `/football` |
-| Tournament seasons | `/football` (the current provider contract supplies only tournament ID, not canonical slug metadata) |
+| Tournament seasons | Canonical tournament page using stored category and tournament slugs |
 | Standings, rounds and season events | Canonical tournament page with season fragment |
 | Match statistics, lineups and incidents | `/football/match/{eventId}` |
 | Team roster | `/football/team/{teamId}` |
