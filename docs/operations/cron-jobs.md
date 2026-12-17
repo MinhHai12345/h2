@@ -144,3 +144,20 @@ Environment variables:
 - `SOFASCORE_MATCH_DETAILS_RETRY_DELAY_MILLIS`: base delay between attempts; each subsequent retry waits a multiple of this value.
 
 When match details are disabled, the season job still imports teams and matches but does not call the four detail ingestion services.
+
+
+## Season ingestion coverage gaps
+
+Use the data-readiness gap endpoint to identify finished matches that are missing one or more analytics input streams:
+
+`GET /api/data-readiness/seasons/{seasonId}/gaps?provider=SOFASCORE&limit=50&offset=0`
+
+The response is a paginated list. Each row identifies the canonical match, kickoff, round, home/away team IDs, score and one missing stream:
+
+- `EXPECTED_GOALS`: no complete all-period expected-goals values for both teams.
+- `CONFIRMED_LINEUP`: no confirmed lineup containing both participating teams.
+- `PLAYER_STATISTICS`: no player match-statistics rows for the selected provider.
+
+A match can appear more than once when multiple streams are missing. This is intentional: remediation can target the failed stream without reprocessing successful streams. Incident absence is not treated as a gap because a match can legitimately contain no recorded incidents.
+
+The endpoint accepts `limit` from 1 to 200 and a non-negative `offset`. The provider defaults to `SOFASCORE`. Use the returned match IDs with the existing event-level ingestion endpoints to repair only the affected stream.
