@@ -60,9 +60,6 @@ class SofaScoreMasterDataIngestionServiceTest {
     when(masterData.importSeason(
             Provider.SOFASCORE, league, "52186", "2025", "2025/2026", true))
         .thenReturn(season);
-    when(identities.findAllActiveIdentities(ResourceType.LEAGUE, Provider.SOFASCORE))
-        .thenReturn(List.of(new ExternalIdentity(
-            ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L)));
     when(masterData.findLeagueById(10L)).thenReturn(java.util.Optional.of(league));
     ExternalIdentity leagueIdentity =
         new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L);
