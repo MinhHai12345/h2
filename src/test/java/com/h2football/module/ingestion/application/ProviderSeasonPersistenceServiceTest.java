@@ -212,4 +212,81 @@ class ProviderSeasonPersistenceServiceTest {
             null);
     verify(matches, never()).save(any(Match.class));
   }
+
+  @Test
+  void shouldProcessOnlyTheFirstOccurrenceOfADuplicateProviderMatchId() {
+    when(seasons.findLockedById(20L)).thenReturn(Optional.of(season));
+    when(teams.findAll()).thenReturn(List.of());
+    when(teams.save(any(Team.class))).thenReturn(home, away);
+    when(home.getId()).thenReturn(101L);
+    when(away.getId()).thenReturn(102L);
+    when(identities.findCanonicalId(ResourceType.TEAM, Provider.FOOTBALL_DATA, "home-1"))
+        .thenReturn(Optional.empty());
+    when(identities.findCanonicalId(ResourceType.TEAM, Provider.FOOTBALL_DATA, "away-2"))
+        .thenReturn(Optional.empty());
+    when(identities.findCanonicalId(ResourceType.MATCH, Provider.FOOTBALL_DATA, "duplicate-match"))
+        .thenReturn(Optional.empty());
+    when(matches.save(any(Match.class))).thenReturn(savedMatch);
+    when(savedMatch.getId()).thenReturn(300L);
+
+    ProviderMatchRecord record =
+        new ProviderMatchRecord(
+            "duplicate-match",
+            "home-1",
+            "Home Club",
+            "away-2",
+            "Away Club",
+            Instant.parse("2024-08-16T19:00:00Z"),
+            "FINISHED",
+            2,
+            1,
+            "1",
+            null,
+            null);
+    ProviderMatchRecord duplicateWithWhitespace =
+        new ProviderMatchRecord(
+            " duplicate-match ",
+            "home-1",
+            "Home Club",
+            "away-2",
+            "Away Club",
+            Instant.parse("2024-08-16T19:00:00Z"),
+            "FINISHED",
+            2,
+            1,
+            "1",
+            null,
+            null);
+
+    var service =
+        new ProviderSeasonPersistenceService(seasons, teams, matches, identities, statistics);
+    var result =
+        service.persist(
+            Provider.FOOTBALL_DATA, 20L, List.of(record, duplicateWithWhitespace));
+
+    assertThat(result.discovered()).isEqualTo(2);
+    assertThat(result.created()).isEqualTo(1);
+    assertThat(result.updated()).isZero();
+    assertThat(result.skipped()).isEqualTo(1);
+    verify(matches).save(any(Match.class));
+    verify(identities)
+        .register(ResourceType.MATCH, Provider.FOOTBALL_DATA, "duplicate-match", 300L);
+  }
+
+  @Test
+  void shouldTreatANullProviderBatchAsAnEmptyBatch() {
+    when(seasons.findLockedById(20L)).thenReturn(Optional.of(season));
+
+    var service =
+        new ProviderSeasonPersistenceService(seasons, teams, matches, identities, statistics);
+    var result = service.persist(Provider.FOOTBALL_DATA, 20L, null);
+
+    assertThat(result.discovered()).isZero();
+    assertThat(result.created()).isZero();
+    assertThat(result.updated()).isZero();
+    assertThat(result.linkedToExistingMatches()).isZero();
+    assertThat(result.skipped()).isZero();
+    verify(teams, never()).findAll();
+    verify(matches, never()).save(any(Match.class));
+  }
 }

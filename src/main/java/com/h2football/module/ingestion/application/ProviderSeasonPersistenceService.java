@@ -16,8 +16,10 @@ import com.h2football.module.provider.MultiProviderSeasonDataClient.ProviderMatc
 import com.h2football.module.provider.standardization.ProviderDataStandardizer;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,8 +61,10 @@ public class ProviderSeasonPersistenceService {
     int updated = 0;
     int linked = 0;
     int skipped = 0;
+    List<ProviderMatchRecord> safeRecords = records == null ? List.of() : records;
+    Set<String> processedExternalMatchIds = new HashSet<>();
 
-    for (ProviderMatchRecord record : records) {
+    for (ProviderMatchRecord record : safeRecords) {
       if (record == null
           || record.kickoffAt() == null
           || record.kickoffAt().equals(java.time.Instant.EPOCH)
@@ -68,6 +72,10 @@ public class ProviderSeasonPersistenceService {
           || record.externalMatchId().isBlank()
           || record.homeTeamName() == null
           || record.awayTeamName() == null) {
+        skipped++;
+        continue;
+      }
+      if (!processedExternalMatchIds.add(record.externalMatchId().trim())) {
         skipped++;
         continue;
       }
@@ -207,7 +215,7 @@ public class ProviderSeasonPersistenceService {
     }
 
     return new ProviderSeasonSyncResult(
-        provider, seasonId, records.size(), created, updated, linked, skipped);
+        provider, seasonId, safeRecords.size(), created, updated, linked, skipped);
   }
 
   private static Integer parseRoundNumber(String sourceRound) {
