@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.h2football.module.provider.sofascore.SofaScoreProperties;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +21,12 @@ class SofaScoreApiClientTest {
     session = mock(SofaScoreSession.class);
     SofaScoreProperties properties = new SofaScoreProperties();
     properties.setRequestRetryBackoffMillis(0);
-    client = new SofaScoreApiClient(sessions, new ObjectMapper(), properties);
+    client =
+        new SofaScoreApiClient(
+            sessions,
+            new ObjectMapper(),
+            properties,
+            new SofaScoreProviderResilience(properties, new SimpleMeterRegistry()));
     when(sessions.getSession()).thenReturn(session);
     when(session.isActive()).thenReturn(true);
   }
