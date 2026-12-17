@@ -103,9 +103,30 @@ Event-level detail endpoints are also available independently:
 - `POST /api/v1/ingestion/sofascore/matches/incidents/sync?eventId=...`
 - `POST /api/v1/ingestion/sofascore/matches/player-statistics/sync?eventId=...`
 
-## API-first operation
+## Browser-first API execution
 
-The REST endpoints are the recommended execution path while ingestion is being validated. Quartz scheduling remains opt-in and should only be enabled after the manual synchronization flow has been verified against the selected competitions.
+Every SofaScore API request follows a strict browser-first sequence on the single managed Playwright Page:
+
+1. Resolve a `SofaScorePageSpec` for the resource being ingested.
+2. Validate that the requested API endpoint is explicitly allowed by the page specification.
+3. Acquire the shared browser lock and navigate to the canonical SofaScore page.
+4. Wait for the browser `load` event and confirm `document.readyState=complete`.
+5. Execute authenticated `fetch()` from the same page context (`credentials: include`) without releasing the lock.
+6. Read the complete response body, then release the lock and deserialize the captured JSON.
+
+Page navigation and API fetch execute inside one synchronized session operation: the browser lock is acquired before navigation and released only after the API response body has been read. This prevents concurrent Quartz/manual ingestion jobs from navigating the shared Page between another job's page load and API request. Response deserialization then runs on the captured response body, independently of the mutable Page. The application still reuses one browser context and one managed Page; individual ingestion operations do not create or close browser resources.
+
+### Page-to-endpoint mapping
+
+| Resource | Page loaded before API fetch |
+| --- | --- |
+| Regional league catalogue | `/football` |
+| Tournament seasons | Canonical tournament page using stored category and tournament slugs |
+| Standings, rounds and season events | Canonical tournament page with season fragment |
+| Match statistics, lineups and incidents | `/football/match/{eventId}` |
+| Team roster | `/football/team/{teamId}` |
+
+The REST ingestion endpoints remain the recommended manual execution path while validating selected competitions. Quartz scheduling remains opt-in until the manual synchronization flow is verified.
 
 ## Idempotency
 
@@ -116,3 +137,47 @@ Canonical records are reused by their natural key when possible. A unique `exter
 - Team fallback is used only when standings yield no valid teams; partial standings remain the primary source.
 - Season start/end dates are not fabricated from SofaScore season labels. The canonical season must already exist.
 - Event traversal is bounded to 500 pages per window.
+
+
+## Request resilience and session lifecycle
+
+The shared browser session is manager-owned and is reused across ingestion jobs. A configurable idle timeout closes inactive managed sessions, and the next access initializes a fresh browser page. Shutdown closes the idle-cleanup executor, browser context and Playwright runtime.
+
+SofaScore API retrieval now retries transient browser-fetch failures and HTTP `429` / `5xx` responses. Retry attempts use bounded exponential backoff; non-transient `4xx` responses are returned to the caller immediately, and JSON deserialization errors are not retried. Defaults are three attempts, 500 ms initial backoff and 5,000 ms maximum backoff.
+
+Configuration keys:
+
+| Property | Environment variable | Default |
+| --- | --- | ---: |
+| `app.providers.sofascore.request-max-attempts` | `SOFASCORE_REQUEST_MAX_ATTEMPTS` | 3 |
+| `app.providers.sofascore.request-retry-backoff-millis` | `SOFASCORE_REQUEST_RETRY_BACKOFF_MILLIS` | 500 |
+| `app.providers.sofascore.request-retry-max-backoff-millis` | `SOFASCORE_REQUEST_RETRY_MAX_BACKOFF_MILLIS` | 5000 |
+
+Set maximum attempts to `1` to disable retries. Backoff values can be set to `0` in controlled test environments.
+
+
+## Provider observability and circuit breaker
+
+SofaScore transport health is exposed through Micrometer metrics and the existing Spring Boot Actuator `/actuator/metrics` endpoint. Metrics intentionally avoid tagging the full endpoint URL because event, team and season identifiers would create unbounded metric cardinality.
+
+| Metric | Tags | Meaning |
+| --- | --- | --- |
+| `h2.sofascore.requests` | `provider`, `outcome` | Completed provider responses: `success`, `failure`, or `client_error` |
+| `h2.sofascore.retries` | `provider` | Additional transport attempts after a retryable response or browser failure |
+| `h2.sofascore.request.duration` | `provider` | Duration of a complete request including retries |
+| `h2.sofascore.circuit.state` | `provider` | Gauge: 0 closed, 1 open, 2 half-open |
+
+The circuit opens after five consecutive provider transport failures by default. While open, new requests fail fast. After the configured cooldown, one request is allowed as a half-open probe; a successful response (including a reachable client-error response) closes the circuit, while another transport failure reopens it. HTTP `429` and `5xx` responses count as provider failures; ordinary `4xx` responses do not.
+
+Additional configuration:
+
+| Property | Environment variable | Default |
+| --- | --- | ---: |
+| `app.providers.sofascore.circuit-breaker-failure-threshold` | `SOFASCORE_CIRCUIT_BREAKER_FAILURE_THRESHOLD` | 5 |
+| `app.providers.sofascore.circuit-breaker-open-duration-millis` | `SOFASCORE_CIRCUIT_BREAKER_OPEN_DURATION_MILLIS` | 30000 |
+
+The existing Actuator exposure includes `metrics`; examples:
+- `GET /actuator/metrics/h2.sofascore.requests`
+- `GET /actuator/metrics/h2.sofascore.retries`
+- `GET /actuator/metrics/h2.sofascore.request.duration`
+- `GET /actuator/metrics/h2.sofascore.circuit.state`

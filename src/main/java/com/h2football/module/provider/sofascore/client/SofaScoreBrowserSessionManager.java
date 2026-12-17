@@ -6,6 +6,7 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.options.WaitUntilState;
 import jakarta.annotation.PreDestroy;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -44,24 +45,13 @@ public class SofaScoreBrowserSessionManager {
     if (idleTimeoutMillis > 0) {
       long cleanupIntervalMillis = Math.max(1_000L, Math.min(30_000L, idleTimeoutMillis / 4));
       idleCleanupExecutor.scheduleWithFixedDelay(
-          this::closeIdleSessionSafely,
-          cleanupIntervalMillis,
-          cleanupIntervalMillis,
-          TimeUnit.MILLISECONDS);
+          this::closeIdleSessionSafely, cleanupIntervalMillis, cleanupIntervalMillis, TimeUnit.MILLISECONDS);
     }
   }
 
-  /**
-   * Returns the single application-managed SofaScore session.
-   *
-   * <p>The session is created lazily, reused by every caller, and recreated when its Page is no
-   * longer active or its idle timeout has elapsed. Callers must not close the returned session.
-   */
+  /** Returns the single application-managed SofaScore session. */
   public synchronized SofaScoreSession getSession() {
-    if (!properties.isEnabled()) {
-      throw new IllegalStateException("SofaScore provider is disabled");
-    }
-
+    if (!properties.isEnabled()) throw new IllegalStateException("SofaScore provider is disabled");
     if (managedSession != null && managedSession.isActive()) {
       if (!isIdleExpired()) {
         touchSession();
@@ -71,7 +61,6 @@ public class SofaScoreBrowserSessionManager {
     } else {
       closeManagedSession();
     }
-
     managedSession = createManagedSession();
     touchSession();
     return managedSession;
@@ -91,23 +80,14 @@ public class SofaScoreBrowserSessionManager {
     }
   }
 
-  /**
-   * Executes a Page-based provider operation on the shared Page.
-   *
-   * <p>Legacy page-capture operations may still navigate to their required SofaScore route, but
-   * they no longer create independent Pages. A failed operation invalidates the Page and retries
-   * once with a newly initialized shared session.
-   */
+  /** Executes a Page-based operation on the shared Page, rebuilding the session once on failure. */
   public synchronized <T> T withPage(Function<Page, T> action) {
-    if (!properties.isEnabled()) {
-      throw new IllegalStateException("SofaScore provider is disabled");
-    }
+    if (!properties.isEnabled()) throw new IllegalStateException("SofaScore provider is disabled");
     Page sessionPage = activeSessionPage.get();
     if (sessionPage != null && !sessionPage.isClosed()) {
       touchSession();
       return action.apply(sessionPage);
     }
-
     for (int attempt = 1; attempt <= 2; attempt++) {
       try {
         return withSession(action);
@@ -130,25 +110,27 @@ public class SofaScoreBrowserSessionManager {
       page.navigate(
           homePage,
           new Page.NavigateOptions()
-              .setWaitUntil(
-                  com.microsoft.playwright.options.WaitUntilState.DOMCONTENTLOADED)
+              .setWaitUntil(WaitUntilState.LOAD)
               .setTimeout(properties.getNavigationTimeoutMillis()));
+      if (!"complete".equals(page.evaluate("() => document.readyState"))) {
+        throw new IllegalStateException("SofaScore landing page did not finish loading");
+      }
       managedPage = page;
       return new SofaScoreSessionImpl(
           page,
           properties.getResponseTimeoutMillis(),
+          properties.getNavigationTimeoutMillis(),
           this,
           this::touchSession);
     } catch (Exception exception) {
       closePage(page);
-      throw new SofaScoreFetchException("Could not initialize SofaScore API session", exception);
+      throw new SofaScoreFetchException("Could not initialize SofaScore browser session", exception);
     }
   }
 
   private boolean isIdleExpired() {
     long idleTimeoutMillis = properties.getSessionIdleTimeoutMillis();
-    return idleTimeoutMillis > 0
-        && System.currentTimeMillis() - lastActivityAtMillis >= idleTimeoutMillis;
+    return idleTimeoutMillis > 0 && System.currentTimeMillis() - lastActivityAtMillis >= idleTimeoutMillis;
   }
 
   private void touchSession() {
@@ -158,9 +140,7 @@ public class SofaScoreBrowserSessionManager {
   private synchronized void closeIdleSessionSafely() {
     try {
       if (managedSession != null && isIdleExpired()) {
-        log.info(
-            "Closing idle SofaScore session after {} ms",
-            properties.getSessionIdleTimeoutMillis());
+        log.info("Closing idle SofaScore session after {} ms", properties.getSessionIdleTimeoutMillis());
         closeManagedSession();
       }
     } catch (Exception exception) {
@@ -177,35 +157,25 @@ public class SofaScoreBrowserSessionManager {
   }
 
   private void closePage(Page page) {
-    if (page == null) {
-      return;
-    }
+    if (page == null) return;
     try {
-      if (!page.isClosed()) {
-        page.close();
-      }
+      if (!page.isClosed()) page.close();
     } catch (Exception exception) {
       log.debug("Unable to close browser page cleanly", exception);
     }
   }
 
   private void ensureBrowser() {
-    if (isBrowserHealthy()) {
-      return;
-    }
+    if (isBrowserHealthy()) return;
     shutdownResources();
     launchBrowser();
   }
 
   private boolean isBrowserHealthy() {
-    if (playwright == null || context == null) {
-      return false;
-    }
+    if (playwright == null || context == null) return false;
     try {
       Browser browser = context.browser();
-      if (browser != null && !browser.isConnected()) {
-        return false;
-      }
+      if (browser != null && !browser.isConnected()) return false;
       context.pages();
       return true;
     } catch (Exception exception) {
@@ -216,29 +186,25 @@ public class SofaScoreBrowserSessionManager {
 
   private void launchBrowser() {
     try {
-      Path userDataDir =
-          Paths.get(System.getProperty("user.dir"), properties.getProfileDirectory());
+      Path userDataDir = Paths.get(System.getProperty("user.dir"), properties.getProfileDirectory());
       playwright = Playwright.create();
       BrowserType.LaunchPersistentContextOptions options =
           new BrowserType.LaunchPersistentContextOptions()
               .setChannel(properties.getBrowserChannel())
               .setHeadless(properties.isHeadless())
               .setIgnoreDefaultArgs(List.of("--enable-automation"))
-              .setArgs(
-                  Arrays.asList(
-                      "--disable-blink-features=AutomationControlled",
-                      "--no-first-run",
-                      "--no-default-browser-check",
-                      "--start-maximized"))
+              .setArgs(Arrays.asList(
+                  "--disable-blink-features=AutomationControlled",
+                  "--no-first-run",
+                  "--no-default-browser-check",
+                  "--start-maximized"))
               .setViewportSize(null);
       context = playwright.chromium().launchPersistentContext(userDataDir, options);
-      context.addInitScript(
-          "Object.defineProperty(navigator, 'webdriver', { get: () => undefined });");
+      context.addInitScript("Object.defineProperty(navigator, 'webdriver', { get: () => undefined });");
       log.info("SofaScore browser context started");
     } catch (Exception exception) {
       shutdownResources();
-      throw new SofaScoreFetchException(
-          "Could not initialize SofaScore browser session", exception);
+      throw new SofaScoreFetchException("Could not initialize SofaScore browser session", exception);
     }
   }
 

@@ -1,0 +1,4096 @@
+{
+  "info": {
+    "_postman_id": "h2-football-data-insight-api",
+    "name": "H2 Football Data Insight API",
+    "description": "Postman collection cho H2 Football Data Insight (Spring Boot). Default baseUrl=http://localhost:8080. Các request admin dùng X-Ingestion-Admin-Key được lấy từ collection variable apiKey. Một số request ghi dữ liệu hoặc gọi Telegram/provider có side effect; đọc mô tả trước khi chạy. Collection được tổng hợp từ controllers trên main; Model promotion readiness là endpoint từ PR #170, chỉ dùng sau khi merge/deploy.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "apiKey",
+      "value": "change-me",
+      "type": "string"
+    },
+    {
+      "key": "provider",
+      "value": "SOFASCORE",
+      "type": "string"
+    },
+    {
+      "key": "leagueId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "seasonId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "teamId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "matchId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "draftId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "publicationId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "workflowRunId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "cronJobId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "executionId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "alertId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "sofaEventId",
+      "value": "123456",
+      "type": "string"
+    },
+    {
+      "key": "modelVersion",
+      "value": "poisson-v2",
+      "type": "string"
+    },
+    {
+      "key": "actor",
+      "value": "postman-operator",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - Health & Operations",
+      "description": "Health check và quản lý Quartz. Thao tác scheduler chỉ dùng khi hiểu rõ tác động đến job đang chạy.",
+      "item": [
+        {
+          "name": "Actuator health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Quartz scheduler metadata",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/operations/cron-jobs/metadata",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operations",
+                "cron-jobs",
+                "metadata"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "List scheduled jobs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/operations/cron-jobs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operations",
+                "cron-jobs"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get scheduled job",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/operations/cron-jobs/{{cronJobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operations",
+                "cron-jobs",
+                "{{cronJobId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Pause scheduled job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/operations/cron-jobs/{{cronJobId}}/pause",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operations",
+                "cron-jobs",
+                "{{cronJobId}}",
+                "pause"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Resume scheduled job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/operations/cron-jobs/{{cronJobId}}/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operations",
+                "cron-jobs",
+                "{{cronJobId}}",
+                "resume"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Trigger scheduled job now",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/operations/cron-jobs/{{cronJobId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operations",
+                "cron-jobs",
+                "{{cronJobId}}",
+                "start"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tournamentId\": 17,\n  \"sofaSeasonId\": 61627,\n  \"canonicalSeasonId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update scheduled job cron",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/operations/cron-jobs/{{cronJobId}}/schedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operations",
+                "cron-jobs",
+                "{{cronJobId}}",
+                "schedule"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cronExpression\": \"0 0 3 * * ?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete scheduled job",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/operations/cron-jobs/{{cronJobId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "operations",
+                "cron-jobs",
+                "{{cronJobId}}"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 - Master Data",
+      "description": "DTO mẫu của League/Season/Team được đọc từ MasterDataDtos. Mapping body là mẫu cần đối chiếu enum/field của phiên bản đang chạy.",
+      "item": [
+        {
+          "name": "Create league",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/master-data/leagues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "master-data",
+                "leagues"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"ENG-PREMIER-LEAGUE\",\n  \"name\": \"Premier League\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List leagues",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/master-data/leagues",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "master-data",
+                "leagues"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get league by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/master-data/leagues/{{leagueId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "master-data",
+                "leagues",
+                "{{leagueId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create season",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/master-data/seasons",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "master-data",
+                "seasons"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leagueId\": 1,\n  \"seasonCode\": \"2026-2027\",\n  \"displayName\": \"2026/27\",\n  \"startDate\": \"2026-08-01\",\n  \"endDate\": \"2027-05-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List seasons",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/master-data/seasons?leagueId={{leagueId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "master-data",
+                "seasons"
+              ],
+              "query": [
+                {
+                  "key": "leagueId",
+                  "value": "{{leagueId}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get season by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/master-data/seasons/{{seasonId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "master-data",
+                "seasons",
+                "{{seasonId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create team",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/master-data/teams",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "master-data",
+                "teams"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Arsenal\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List teams",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/master-data/teams",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "master-data",
+                "teams"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get team by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/master-data/teams/{{teamId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "master-data",
+                "teams",
+                "{{teamId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Create provider master-data mapping",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/provider-master-data/mappings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "provider-master-data",
+                "mappings"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"provider\": \"SOFASCORE\",\n  \"resourceType\": \"TEAM\",\n  \"externalId\": \"42\",\n  \"masterDataId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create provider master-data mappings batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/provider-master-data/mappings/batch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "provider-master-data",
+                "mappings",
+                "batch"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"provider\": \"SOFASCORE\",\n    \"resourceType\": \"TEAM\",\n    \"externalId\": \"42\",\n    \"masterDataId\": 1\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Provider mapping reconciliation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/provider-master-data/reconciliation?resourceType=TEAM",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "provider-master-data",
+                "reconciliation"
+              ],
+              "query": [
+                {
+                  "key": "resourceType",
+                  "value": "TEAM",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Matches",
+      "description": "Các API tra cứu trận đấu, thống kê, đội hình, sự kiện và thống kê cầu thủ.",
+      "item": [
+        {
+          "name": "List matches by season",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/matches?seasonId={{seasonId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matches"
+              ],
+              "query": [
+                {
+                  "key": "seasonId",
+                  "value": "{{seasonId}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get match",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/matches/{{matchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matches",
+                "{{matchId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get match statistics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/matches/{{matchId}}/statistics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matches",
+                "{{matchId}}",
+                "statistics"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get match incidents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/matches/{{matchId}}/incidents?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matches",
+                "{{matchId}}",
+                "incidents"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get match lineups",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/matches/{{matchId}}/lineups?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matches",
+                "{{matchId}}",
+                "lineups"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get match player statistics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/matches/{{matchId}}/player-statistics?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matches",
+                "{{matchId}}",
+                "player-statistics"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Analytics",
+      "description": "Các endpoint analytics đã được kiểm tra từ controller trong main. Một số thao tác rebuild/remediation yêu cầu X-Ingestion-Admin-Key.",
+      "item": [
+        {
+          "name": "Get match analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/matches/{{matchId}}/analytics?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matches",
+                "{{matchId}}",
+                "analytics"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get season match analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/match-analytics?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "match-analytics"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Season match-statistics coverage",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/match-statistics/coverage?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "match-statistics",
+                "coverage"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get scoreline distribution",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/matches/{{matchId}}/scoreline-distribution?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matches",
+                "{{matchId}}",
+                "scoreline-distribution"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get match player impact",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/matches/{{matchId}}/player-impact?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matches",
+                "{{matchId}}",
+                "player-impact"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get season player performance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/player-performance?provider={{provider}}&minimumMinutes=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "player-performance"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                },
+                {
+                  "key": "minimumMinutes",
+                  "value": "0",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get season player statistics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/player-statistics?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "player-statistics"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Rebuild season player statistics",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/player-statistics/rebuild?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "player-statistics",
+                "rebuild"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get season team performance",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/team-performance?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "team-performance"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get team performance detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/team-performance/{{teamId}}?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "team-performance",
+                "{{teamId}}"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get team statistics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teams/{{teamId}}/statistics?seasonId={{seasonId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teams",
+                "{{teamId}}",
+                "statistics"
+              ],
+              "query": [
+                {
+                  "key": "seasonId",
+                  "value": "{{seasonId}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Analytics operations dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/analytics-operations?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "analytics-operations"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Season analytics data quality",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/analytics-data-quality?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "analytics-data-quality"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Remediate analytics data quality (dry run)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/analytics-data-quality/remediate?provider={{provider}}&dryRun=true&limit=200",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "analytics-data-quality",
+                "remediate"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                },
+                {
+                  "key": "dryRun",
+                  "value": "true",
+                  "type": "text"
+                },
+                {
+                  "key": "limit",
+                  "value": "200",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Analytics data-quality snapshots",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/analytics-data-quality/snapshots?provider={{provider}}&days=90",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "analytics-data-quality",
+                "snapshots"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                },
+                {
+                  "key": "days",
+                  "value": "90",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Analytics data-quality trends",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/analytics-data-quality/trends?days=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "analytics-data-quality",
+                "trends"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "30",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Analytics data-quality operations dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/analytics-data-quality/operations?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "analytics-data-quality",
+                "operations"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "List data-quality executions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics-data-quality/executions?seasonId={{seasonId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "analytics-data-quality",
+                "executions"
+              ],
+              "query": [
+                {
+                  "key": "seasonId",
+                  "value": "{{seasonId}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get data-quality execution",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics-data-quality/executions/{{executionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "analytics-data-quality",
+                "executions",
+                "{{executionId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Retry data-quality execution",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/analytics-data-quality/executions/{{executionId}}/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "analytics-data-quality",
+                "executions",
+                "{{executionId}}",
+                "retry"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Rebuild upcoming match analytics",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/match-analytics/rebuild-upcoming?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "match-analytics",
+                "rebuild-upcoming"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Rebuild match analytics",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/matches/{{matchId}}/analytics/rebuild?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "matches",
+                "{{matchId}}",
+                "analytics",
+                "rebuild"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Model Governance",
+      "description": "Model Registry, evaluation, monitoring và lifecycle. Các request thay đổi trạng thái yêu cầu API key; readiness thuộc PR #170 và cần được merge/deploy.",
+      "item": [
+        {
+          "name": "List model registry by provider",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/model-registry/{{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "model-registry",
+                "{{provider}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Model activation history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/model-registry/{{provider}}/activation-history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "model-registry",
+                "{{provider}}",
+                "activation-history"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Register challenger model",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/model-registry/{{provider}}/challengers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "model-registry",
+                "{{provider}}",
+                "challengers"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"modelVersion\": \"poisson-v2\",\n  \"description\": \"Candidate model version\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Evaluate season models",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/model-evaluation?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "model-evaluation"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Compare model versions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/model-evaluation/comparison?provider={{provider}}&minimumSampleSize=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "model-evaluation",
+                "comparison"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                },
+                {
+                  "key": "minimumSampleSize",
+                  "value": "30",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Rebuild model evaluation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/model-evaluation/rebuild?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "model-evaluation",
+                "rebuild"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Model degradation monitoring",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/model-monitoring?provider={{provider}}&windowSize=20&thresholdPercent=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "model-monitoring"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                },
+                {
+                  "key": "windowSize",
+                  "value": "20",
+                  "type": "text"
+                },
+                {
+                  "key": "thresholdPercent",
+                  "value": "25",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Model monitoring history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/model-monitoring/history?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "model-monitoring",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Model monitoring alerts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/model-monitoring/alerts?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "model-monitoring",
+                "alerts"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Acknowledge model monitoring alert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/model-monitoring/alerts/{{alertId}}/acknowledge?actor={{actor}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "model-monitoring",
+                "alerts",
+                "{{alertId}}",
+                "acknowledge"
+              ],
+              "query": [
+                {
+                  "key": "actor",
+                  "value": "{{actor}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Resolve model monitoring alert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/model-monitoring/alerts/{{alertId}}/resolve?actor={{actor}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "model-monitoring",
+                "alerts",
+                "{{alertId}}",
+                "resolve"
+              ],
+              "query": [
+                {
+                  "key": "actor",
+                  "value": "{{actor}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Assess Challenger promotion readiness (PR #170)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/model-registry/{{provider}}/challengers/{{modelVersion}}/readiness?seasonId={{seasonId}}&minimumSampleSize=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "model-registry",
+                "{{provider}}",
+                "challengers",
+                "{{modelVersion}}",
+                "readiness"
+              ],
+              "query": [
+                {
+                  "key": "seasonId",
+                  "value": "{{seasonId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "minimumSampleSize",
+                  "value": "30",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": "Endpoint được bổ sung trong PR #170; chỉ khả dụng sau khi PR được merge/deploy."
+          }
+        },
+        {
+          "name": "Promote Challenger model",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/model-registry/{{provider}}/challengers/{{modelVersion}}/promote?seasonId={{seasonId}}&minimumSampleSize=30&actor={{actor}}&reason=Promotion passed configured model comparison criteria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "model-registry",
+                "{{provider}}",
+                "challengers",
+                "{{modelVersion}}",
+                "promote"
+              ],
+              "query": [
+                {
+                  "key": "seasonId",
+                  "value": "{{seasonId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "minimumSampleSize",
+                  "value": "30",
+                  "type": "text"
+                },
+                {
+                  "key": "actor",
+                  "value": "{{actor}}",
+                  "type": "text"
+                },
+                {
+                  "key": "reason",
+                  "value": "Promotion passed configured model comparison criteria",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Rollback model version",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/model-registry/{{provider}}/rollback",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "model-registry",
+                "{{provider}}",
+                "rollback"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetModelVersion\": \"poisson-v1\",\n  \"expectedCurrentModelVersion\": \"poisson-v2\",\n  \"actor\": \"{{actor}}\",\n  \"reason\": \"Restore previously validated model version\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - SofaScore Ingestion",
+      "description": "Các lệnh ingestion có thể gọi provider bên ngoài và ghi dữ liệu. Nên kiểm tra ID và môi trường trước khi chạy.",
+      "item": [
+        {
+          "name": "Sync leagues",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/leagues/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "leagues",
+                "sync"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tournamentIds\": [\n    17,\n    8\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sync seasons",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/seasons/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "seasons",
+                "sync"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync teams",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/teams/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "teams",
+                "sync"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync teams and players from database",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/database/teams-players/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "database",
+                "teams-players",
+                "sync"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync standings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/standings/sync?tournamentId=17&sofaSeasonId=61627",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "standings",
+                "sync"
+              ],
+              "query": [
+                {
+                  "key": "tournamentId",
+                  "value": "17",
+                  "type": "text"
+                },
+                {
+                  "key": "sofaSeasonId",
+                  "value": "61627",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync season matches",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/seasons/matches/sync?tournamentId=17&sofaSeasonId=61627&canonicalSeasonId={{seasonId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "seasons",
+                "matches",
+                "sync"
+              ],
+              "query": [
+                {
+                  "key": "tournamentId",
+                  "value": "17",
+                  "type": "text"
+                },
+                {
+                  "key": "sofaSeasonId",
+                  "value": "61627",
+                  "type": "text"
+                },
+                {
+                  "key": "canonicalSeasonId",
+                  "value": "{{seasonId}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync current season matches",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/matches/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "matches",
+                "sync"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync current season match details",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/matches/details/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "matches",
+                "details",
+                "sync"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync match page",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/matches/page/sync?tournamentId=17&sofaSeasonId=61627&canonicalSeasonId={{seasonId}}&window=LAST&page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "matches",
+                "page",
+                "sync"
+              ],
+              "query": [
+                {
+                  "key": "tournamentId",
+                  "value": "17",
+                  "type": "text"
+                },
+                {
+                  "key": "sofaSeasonId",
+                  "value": "61627",
+                  "type": "text"
+                },
+                {
+                  "key": "canonicalSeasonId",
+                  "value": "{{seasonId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "window",
+                  "value": "LAST",
+                  "type": "text"
+                },
+                {
+                  "key": "page",
+                  "value": "0",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync match statistics",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/matches/statistics/sync?eventId={{sofaEventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "matches",
+                "statistics",
+                "sync"
+              ],
+              "query": [
+                {
+                  "key": "eventId",
+                  "value": "{{sofaEventId}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync match lineups",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/matches/lineups/sync?eventId={{sofaEventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "matches",
+                "lineups",
+                "sync"
+              ],
+              "query": [
+                {
+                  "key": "eventId",
+                  "value": "{{sofaEventId}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync match incidents",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/matches/incidents/sync?eventId={{sofaEventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "matches",
+                "incidents",
+                "sync"
+              ],
+              "query": [
+                {
+                  "key": "eventId",
+                  "value": "{{sofaEventId}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync team players",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/teams/players/sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "teams",
+                "players",
+                "sync"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Sync match player statistics",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/matches/player-statistics/sync?eventId={{sofaEventId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "matches",
+                "player-statistics",
+                "sync"
+              ],
+              "query": [
+                {
+                  "key": "eventId",
+                  "value": "{{sofaEventId}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get SofaScore season page URL",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingestion/sofascore/leagues/{{leagueId}}/seasons/{{seasonId}}/page-url",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingestion",
+                "sofascore",
+                "leagues",
+                "{{leagueId}}",
+                "seasons",
+                "{{seasonId}}",
+                "page-url"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Backfill historical match statistics (dry run)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Ingestion-Admin-Key",
+                "value": "{{apiKey}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/seasons/{{seasonId}}/match-statistics/backfill?provider={{provider}}&dryRun=true&limit=200",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "seasons",
+                "{{seasonId}}",
+                "match-statistics",
+                "backfill"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                },
+                {
+                  "key": "dryRun",
+                  "value": "true",
+                  "type": "text"
+                },
+                {
+                  "key": "limit",
+                  "value": "200",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Workflow & Data Readiness",
+      "description": "Workflow hỗ trợ idempotency key. Body mẫu cho batch pipeline nên đối chiếu request DTO khi dùng.",
+      "item": [
+        {
+          "name": "Inspect season data readiness",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data-readiness/seasons/{{seasonId}}?provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data-readiness",
+                "seasons",
+                "{{seasonId}}"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Start SofaScore season workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/workflows/sofascore-season-sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "workflows",
+                "sofascore-season-sync"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idempotencyKey\": \"postman-{{seasonId}}-run-001\",\n  \"tournamentId\": 17,\n  \"sofaSeasonId\": 61627,\n  \"canonicalSeasonId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Start SofaScore season pipeline batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/workflows/sofascore-season-pipelines",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "workflows",
+                "sofascore-season-pipelines"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seasons\": [\n    {\n      \"idempotencyKey\": \"postman-season-001\",\n      \"tournamentId\": 17,\n      \"sofaSeasonId\": 61627,\n      \"canonicalSeasonId\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Start provider season workflow",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/workflows/provider-season-sync",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "workflows",
+                "provider-season-sync"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idempotencyKey\": \"postman-provider-001\",\n  \"provider\": \"SOFASCORE\",\n  \"canonicalSeasonId\": 1,\n  \"externalLeagueId\": \"17\",\n  \"seasonYear\": 2026\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get workflow run",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/workflows/{{workflowRunId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "workflows",
+                "{{workflowRunId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Resume workflow run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/workflows/{{workflowRunId}}/resume",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "workflows",
+                "{{workflowRunId}}",
+                "resume"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Content Editorial",
+      "description": "Tạo, kiểm duyệt và đánh giá chất lượng bản nháp nội dung.",
+      "item": [
+        {
+          "name": "Generate content draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/drafts?matchId={{matchId}}&provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "drafts"
+              ],
+              "query": [
+                {
+                  "key": "matchId",
+                  "value": "{{matchId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "List drafts for match",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/drafts?matchId={{matchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "drafts"
+              ],
+              "query": [
+                {
+                  "key": "matchId",
+                  "value": "{{matchId}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get draft",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/drafts/{{draftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "drafts",
+                "{{draftId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Editorial review queue",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/drafts/review-queue?limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "drafts",
+                "review-queue"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Submit draft for review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/drafts/{{draftId}}/submit-review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "drafts",
+                "{{draftId}}",
+                "submit-review"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Approve draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/drafts/{{draftId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "drafts",
+                "{{draftId}}",
+                "approve"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reviewer\": \"{{actor}}\",\n  \"note\": \"Reviewed factual evidence and editorial quality\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reject draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/drafts/{{draftId}}/reject",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "drafts",
+                "{{draftId}}",
+                "reject"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reviewer\": \"{{actor}}\",\n  \"reason\": \"Please revise claims and supporting evidence\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Evaluate draft quality",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/drafts/{{draftId}}/quality",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "drafts",
+                "{{draftId}}",
+                "quality"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Evaluate draft readiness",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/drafts/{{draftId}}/readiness",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "drafts",
+                "{{draftId}}",
+                "readiness"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Generate draft formats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/drafts/{{draftId}}/formats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "drafts",
+                "{{draftId}}",
+                "formats"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get content pillars",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/pillars?matchId={{matchId}}&provider={{provider}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "pillars"
+              ],
+              "query": [
+                {
+                  "key": "matchId",
+                  "value": "{{matchId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "List editorial opportunities",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/content/opportunities?provider={{provider}}&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "content",
+                "opportunities"
+              ],
+              "query": [
+                {
+                  "key": "provider",
+                  "value": "{{provider}}",
+                  "type": "text"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Publication & Performance",
+      "description": "Các thao tác publish thật lên Telegram cần cấu hình bot token/channel ID. Chỉ chạy publish/schedule khi đã xác nhận nội dung.",
+      "item": [
+        {
+          "name": "Publish draft to Telegram",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/drafts/{{draftId}}/telegram",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "drafts",
+                "{{draftId}}",
+                "telegram"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Schedule Telegram publication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/drafts/{{draftId}}/telegram/schedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "drafts",
+                "{{draftId}}",
+                "telegram",
+                "schedule"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"scheduledAt\": \"2027-01-01T10:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get publication",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/{{publicationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "{{publicationId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Get publication attempts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/{{publicationId}}/attempts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "{{publicationId}}",
+                "attempts"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Cancel publication schedule",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/{{publicationId}}/cancel-schedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "{{publicationId}}",
+                "cancel-schedule"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Reconcile publication as published",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/{{publicationId}}/reconcile/published",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "{{publicationId}}",
+                "reconcile",
+                "published"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"telegramMessageId\": 12345,\n  \"operator\": \"{{actor}}\",\n  \"note\": \"Verified on Telegram channel\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reconcile publication as not delivered",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/{{publicationId}}/reconcile/not-delivered",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "{{publicationId}}",
+                "reconcile",
+                "not-delivered"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operator\": \"{{actor}}\",\n  \"reason\": \"Verified that message was not delivered\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Publication operations dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/operations/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "operations",
+                "dashboard"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Publication operations summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/operations/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "operations",
+                "summary"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "List publications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/operations?page=0&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "operations"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0",
+                  "type": "text"
+                },
+                {
+                  "key": "size",
+                  "value": "20",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Publication calendar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/operations/calendar?from=2026-12-01T00:00:00Z&to=2027-01-01T00:00:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "operations",
+                "calendar"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01T00:00:00Z",
+                  "type": "text"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-01T00:00:00Z",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Publication attention queue",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/operations/attention",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "operations",
+                "attention"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Publication performance summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/performance/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "performance",
+                "summary"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Publication performance trends",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/operations/trends?from=2026-12-01T00:00:00Z&to=2027-01-01T00:00:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "operations",
+                "trends"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-01T00:00:00Z",
+                  "type": "text"
+                },
+                {
+                  "key": "to",
+                  "value": "2027-01-01T00:00:00Z",
+                  "type": "text"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Content performance intelligence",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/performance/intelligence",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "performance",
+                "intelligence"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Editorial strategy recommendation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/performance/editorial-strategy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "performance",
+                "editorial-strategy"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Editorial strategy attribution",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/fb/publications/performance/strategy-attribution",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "fb",
+                "publications",
+                "performance",
+                "strategy-attribution"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}

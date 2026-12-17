@@ -49,7 +49,19 @@ public class SofaScoreMasterDataProvider {
     if (tournamentId <= 0) {
       throw new IllegalArgumentException("tournamentId must be positive");
     }
-    return client.fetchSeasons(tournamentId).stream()
+    return mapSeasons(client.fetchSeasons(tournamentId));
+  }
+
+  public List<SofaScoreSeasonSnapshot> fetchSeasons(
+      long tournamentId, String categorySlug, String tournamentSlug) {
+    if (tournamentId <= 0) {
+      throw new IllegalArgumentException("tournamentId must be positive");
+    }
+    return mapSeasons(client.fetchSeasons(tournamentId, categorySlug, tournamentSlug));
+  }
+
+  private List<SofaScoreSeasonSnapshot> mapSeasons(List<SofaScoreDtos.Season> seasons) {
+    return seasons.stream()
         .map(mapper::toSeasonSnapshot)
         .filter(java.util.Objects::nonNull)
         .toList();

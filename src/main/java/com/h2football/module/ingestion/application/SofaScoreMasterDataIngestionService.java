@@ -104,7 +104,17 @@ public class SofaScoreMasterDataIngestionService {
         skippedSeasons++;
         continue;
       }
-      List<SofaScoreSeasonSnapshot> seasons = provider.fetchSeasons(tournamentId);
+      if (leagueIdentity.getSlug() == null || leagueIdentity.getCategorySlug() == null) {
+        warnings.add(
+            "Skipped seasons for canonical league "
+                + leagueIdentity.getCanonicalId()
+                + ": SofaScore tournament/category slug metadata is missing");
+        skippedSeasons++;
+        continue;
+      }
+      List<SofaScoreSeasonSnapshot> seasons =
+          provider.fetchSeasons(
+              tournamentId, leagueIdentity.getCategorySlug(), leagueIdentity.getSlug());
       discoveredSeasons += seasons.size();
       for (SofaScoreSeasonSnapshot season : seasons) {
         if (season == null || season.externalId() == null || season.externalId().isBlank()) {
