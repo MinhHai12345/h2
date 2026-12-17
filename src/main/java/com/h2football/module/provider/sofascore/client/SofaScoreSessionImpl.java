@@ -55,59 +55,85 @@ class SofaScoreSessionImpl implements SofaScoreSession {
 
   @Override
   public void prepare(SofaScorePageSpec pageSpec) {
-    if (pageSpec == null) {
-      throw new IllegalArgumentException("pageSpec must not be null");
-    }
+    validatePageSpec(pageSpec);
     synchronized (browserLock) {
-      if (!isActive()) {
-        throw new SofaScoreFetchException("Cannot navigate an inactive SofaScore session");
-      }
-      try {
-        log.debug("Loading SofaScore data page {}", pageSpec.loadPageUrl());
-        page.navigate(
-            pageSpec.loadPageUrl(),
-            new Page.NavigateOptions()
-                .setWaitUntil(WaitUntilState.LOAD)
-                .setTimeout(navigationTimeoutMillis));
-        Object readyState = page.evaluate("() => document.readyState");
-        if (!"complete".equals(readyState)) {
-          throw new SofaScoreFetchException(
-              "SofaScore page did not finish loading: " + pageSpec.loadPageUrl());
-        }
-        activityCallback.run();
-      } catch (SofaScoreFetchException exception) {
-        throw exception;
-      } catch (Exception exception) {
-        throw new SofaScoreFetchException(
-            "Could not load SofaScore data page " + pageSpec.loadPageUrl(), exception);
-      }
+      prepareLocked(pageSpec);
     }
   }
 
   @Override
-  @SuppressWarnings("unchecked")
   public SofaScoreApiResponse fetch(String endpoint) {
-    if (endpoint == null || endpoint.isBlank() || !endpoint.startsWith("/") || endpoint.startsWith("//")) {
-      throw new IllegalArgumentException("endpoint must be a non-empty SofaScore-relative path");
+    validateEndpoint(endpoint);
+    synchronized (browserLock) {
+      return fetchLocked(endpoint);
+    }
+  }
+
+  @Override
+  public SofaScoreApiResponse fetch(SofaScorePageSpec pageSpec, String endpoint) {
+    validatePageSpec(pageSpec);
+    validateEndpoint(endpoint);
+    synchronized (browserLock) {
+      // Keep navigation and fetch atomic so another job cannot replace the page in between.
+      prepareLocked(pageSpec);
+      return fetchLocked(endpoint);
+    }
+  }
+
+  private void prepareLocked(SofaScorePageSpec pageSpec) {
+    if (!isActive()) {
+      throw new SofaScoreFetchException("Cannot navigate an inactive SofaScore session");
     }
     try {
-      synchronized (browserLock) {
-        if (!isActive()) {
-          throw new IllegalStateException("SofaScore session is closed");
-        }
-        Map<String, Object> result =
-            (Map<String, Object>)
-                page.evaluate(
-                    FETCH_SCRIPT,
-                    Map.of("endpoint", endpoint, "timeoutMillis", requestTimeoutMillis));
-        activityCallback.run();
-        return new SofaScoreApiResponse(
-            ((Number) result.get("status")).intValue(), (String) result.get("body"));
+      log.debug("Loading SofaScore data page {}", pageSpec.loadPageUrl());
+      page.navigate(
+          pageSpec.loadPageUrl(),
+          new Page.NavigateOptions()
+              .setWaitUntil(WaitUntilState.LOAD)
+              .setTimeout(navigationTimeoutMillis));
+      Object readyState = page.evaluate("() => document.readyState");
+      if (!"complete".equals(readyState)) {
+        throw new SofaScoreFetchException(
+            "SofaScore page did not finish loading: " + pageSpec.loadPageUrl());
       }
-    } catch (IllegalArgumentException exception) {
+      activityCallback.run();
+    } catch (SofaScoreFetchException exception) {
       throw exception;
     } catch (Exception exception) {
+      throw new SofaScoreFetchException(
+          "Could not load SofaScore data page " + pageSpec.loadPageUrl(), exception);
+    }
+  }
+
+  @SuppressWarnings("unchecked")
+  private SofaScoreApiResponse fetchLocked(String endpoint) {
+    if (!isActive()) {
+      throw new SofaScoreFetchException("Failed to fetch SofaScore endpoint " + endpoint);
+    }
+    try {
+      Map<String, Object> result =
+          (Map<String, Object>)
+              page.evaluate(
+                  FETCH_SCRIPT,
+                  Map.of("endpoint", endpoint, "timeoutMillis", requestTimeoutMillis));
+      activityCallback.run();
+      return new SofaScoreApiResponse(
+          ((Number) result.get("status")).intValue(), (String) result.get("body"));
+    } catch (Exception exception) {
       throw new SofaScoreFetchException("Failed to fetch SofaScore endpoint " + endpoint, exception);
+    }
+  }
+
+  private static void validatePageSpec(SofaScorePageSpec pageSpec) {
+    if (pageSpec == null) throw new IllegalArgumentException("pageSpec must not be null");
+  }
+
+  private static void validateEndpoint(String endpoint) {
+    if (endpoint == null
+        || endpoint.isBlank()
+        || !endpoint.startsWith("/")
+        || endpoint.startsWith("//")) {
+      throw new IllegalArgumentException("endpoint must be a non-empty SofaScore-relative path");
     }
   }
 
