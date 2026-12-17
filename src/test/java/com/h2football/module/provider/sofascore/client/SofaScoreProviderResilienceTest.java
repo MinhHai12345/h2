@@ -69,6 +69,22 @@ class SofaScoreProviderResilienceTest {
   }
 
   @Test
+  void reachableClientResponseCompletesHalfOpenProbe() {
+    properties.setCircuitBreakerOpenDurationMillis(0);
+    for (int i = 0; i < 2; i++) {
+      assertThatThrownBy(
+              () ->
+                  resilience.execute(
+                      () -> new SofaScoreSession.SofaScoreApiResponse(503, "unavailable")))
+          .isInstanceOf(SofaScoreFetchException.class);
+    }
+
+    resilience.execute(() -> new SofaScoreSession.SofaScoreApiResponse(404, "not found"));
+
+    assertThat(registry.get("h2.sofascore.circuit.state").gauge().value()).isEqualTo(0.0);
+  }
+
+  @Test
   void recordsRetryCounter() {
     resilience.recordRetry();
     resilience.recordRetry();
