@@ -64,7 +64,12 @@ class SofaScoreMasterDataIngestionServiceTest {
         .thenReturn(List.of(new ExternalIdentity(
             ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L)));
     when(masterData.findLeagueById(10L)).thenReturn(java.util.Optional.of(league));
-    when(provider.fetchSeasons(17L))
+    ExternalIdentity leagueIdentity =
+        new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L);
+    leagueIdentity.updateSlugs("premier-league", "england");
+    when(identities.findAllActiveIdentities(ResourceType.LEAGUE, Provider.SOFASCORE))
+        .thenReturn(List.of(leagueIdentity));
+    when(provider.fetchSeasons(17L, "england", "premier-league"))
         .thenReturn(List.of(new SofaScoreSeasonSnapshot("52186", "2025", "2025/2026", true)));
 
     var result = service.syncSeasons();
@@ -73,9 +78,25 @@ class SofaScoreMasterDataIngestionServiceTest {
     assertThat(result.importedSeasons()).isEqualTo(1);
     verify(masterData).importSeason(
         Provider.SOFASCORE, league, "52186", "2025", "2025/2026", true);
+    verify(provider).fetchSeasons(17L, "england", "premier-league");
     verify(provider, never()).fetchLeagues(anyList());
     verify(masterData, never()).importLeague(
         any(), anyString(), anyString(), anyString(), any(), any());
+  }
+
+  @Test
+  void syncSeasonsSkipsProviderFetchWhenCanonicalSlugsAreMissing() {
+    when(identities.findAllActiveIdentities(ResourceType.LEAGUE, Provider.SOFASCORE))
+        .thenReturn(List.of(
+            new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L)));
+    when(masterData.findLeagueById(10L)).thenReturn(java.util.Optional.of(mock(League.class)));
+
+    var result = service.syncSeasons();
+
+    assertThat(result.skippedSeasons()).isEqualTo(1);
+    assertThat(result.warnings()).anyMatch(message -> message.contains("slug metadata is missing"));
+    verify(provider, never()).fetchSeasons(anyLong());
+    verify(provider, never()).fetchSeasons(anyLong(), anyString(), anyString());
   }
 
   @Test
