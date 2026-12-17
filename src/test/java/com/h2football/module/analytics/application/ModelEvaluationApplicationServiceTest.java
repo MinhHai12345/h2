@@ -203,14 +203,15 @@ class ModelEvaluationApplicationServiceTest {
 
   @Test
   void reportsInsufficientDataWhenTheBaselineWindowIsTooSmall() {
+    List<MatchPredictionSnapshot> snapshotsForMonitoring =
+        List.of(
+            monitoringSnapshot(31L, "2026-01-01T12:00:00Z", true),
+            monitoringSnapshot(32L, "2026-01-02T12:00:00Z", true),
+            monitoringSnapshot(33L, "2026-01-03T12:00:00Z", false));
     when(
             snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
                 5L, Provider.SOFASCORE))
-        .thenReturn(
-            List.of(
-                monitoringSnapshot(31L, "2026-01-01T12:00:00Z", true),
-                monitoringSnapshot(32L, "2026-01-02T12:00:00Z", true),
-                monitoringSnapshot(33L, "2026-01-03T12:00:00Z", false)));
+        .thenReturn(snapshotsForMonitoring);
 
     var report =
         service
