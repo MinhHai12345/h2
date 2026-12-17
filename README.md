@@ -103,6 +103,14 @@ Match Analytics v2 integrates confirmed-lineup attacking and defensive component
 
 Model Evaluation automatically captures immutable pre-match probability snapshots and evaluates them against completed results. Reports are separated by model version and include multiclass Brier Score, Log Loss and ten-bin confidence calibration. See [Model Evaluation](docs/architecture/model-evaluation.md) and [Match Analytics](docs/architecture/match-analytics-engine.md).
 
+## Scoreline Distribution
+
+- `GET /api/v1/matches/{matchId}/scoreline-distribution?provider=SOFASCORE`
+- Derives a normalized 0–10 scoreline probability grid from a ready persisted Match Analytics snapshot.
+- Returns home/draw/away probabilities, the five most likely scorelines and scoreline entropy.
+- Does not call providers or create a second prediction snapshot. Insufficient-data analytics snapshots are rejected.
+- See [Scoreline Distribution](docs/architecture/scoreline-distribution.md).
+
 ## Delivery phases
 
 1. Foundation and architecture guardrails.
