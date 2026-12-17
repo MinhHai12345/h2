@@ -95,6 +95,9 @@ The application connects to the `h2_football` schema by default. Never point thi
 - `GET /api/v1/seasons/{seasonId}/match-analytics?provider=SOFASCORE`
 - `GET /api/v1/seasons/{seasonId}/player-performance?provider=SOFASCORE`
 - `GET /api/v1/seasons/{seasonId}/model-evaluation?provider=SOFASCORE`
+- `GET /api/v1/model-registry/{provider}/challengers/{modelVersion}/readiness?seasonId={seasonId}&minimumSampleSize=30`
+- `POST /api/v1/model-registry/{provider}/challengers/{modelVersion}/promote` (requires `X-Ingestion-Admin-Key`)
+- `POST /api/v1/model-registry/{provider}/rollback` (requires `X-Ingestion-Admin-Key`)
 - `POST /api/v1/seasons/{seasonId}/model-evaluation/rebuild?provider=SOFASCORE` (requires `X-Ingestion-Admin-Key`)
 
 Player Impact requires confirmed lineups for the target match. It uses only player match-statistic observations from finished matches in the same season before the target kickoff. Its 0–100 component-weighted index is descriptive; missing historical data remains null and is reported through team data coverage.
