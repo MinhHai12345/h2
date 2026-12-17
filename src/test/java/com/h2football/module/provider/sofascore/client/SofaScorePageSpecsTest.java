@@ -85,6 +85,22 @@ class SofaScorePageSpecsTest {
   }
 
   @Test
+  void bindsEventAndTeamPagesToTheirOwnApiResources() {
+    var event = SofaScorePageSpecs.eventDetails(
+        "https://www.sofascore.com", 123L, "statistics");
+    assertThat(event.loadPageUrl())
+        .isEqualTo("https://www.sofascore.com/football/match/123");
+    assertThat(event.requiredEndpoint().matches(
+        "https://www.sofascore.com/api/v1/event/123/statistics")).isTrue();
+
+    var team = SofaScorePageSpecs.teamPlayers("https://www.sofascore.com", 17L);
+    assertThat(team.loadPageUrl())
+        .isEqualTo("https://www.sofascore.com/football/team/17");
+    assertThat(team.requiredEndpoint().matches(
+        "https://www.sofascore.com/api/v1/team/17/players")).isTrue();
+  }
+
+  @Test
   void createsEventDetailEndpointPaths() {
     assertThat(SofaScorePageSpecs.eventStatisticsEndpoint(123L))
         .isEqualTo("/api/v1/event/123/statistics");
