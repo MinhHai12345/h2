@@ -41,6 +41,15 @@ public class ModelRegistryController {
     return registry.findActivationHistory(provider);
   }
 
+  @GetMapping("/{provider}/challengers/{modelVersion}/readiness")
+  public ModelRegistryApplicationService.ModelPromotionReadiness promotionReadiness(
+      @PathVariable Provider provider,
+      @PathVariable String modelVersion,
+      @RequestParam Long seasonId,
+      @RequestParam(defaultValue = "30") int minimumSampleSize) {
+    return registry.assessPromotionReadiness(provider, modelVersion, seasonId, minimumSampleSize);
+  }
+
   @PostMapping("/{provider}/challengers")
   public ResponseEntity<?> register(
       @PathVariable Provider provider,
