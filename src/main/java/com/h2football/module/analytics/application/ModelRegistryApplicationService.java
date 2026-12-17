@@ -103,7 +103,7 @@ public class ModelRegistryApplicationService {
     }
 
     ModelEvaluationApplicationService.ModelComparisonReport comparison =
-        evaluation.compareSeasonModels(provider == null ? null : seasonId, provider, minimumSampleSize);
+        evaluation.compareSeasonModels(seasonId, provider, minimumSampleSize);
     if (!comparison.selectionEligible()) {
       blockers.add(comparison.reason() == null
           ? "The common evaluated sample is not eligible"
