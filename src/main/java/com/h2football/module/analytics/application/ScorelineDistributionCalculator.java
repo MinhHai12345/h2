@@ -44,19 +44,31 @@ public class ScorelineDistributionCalculator {
 
     BigDecimal denominator = totalMass;
     List<ScorelineProbability> normalized =
-        scorelines.stream()
-            .map(
-                item ->
-                    new ScorelineProbability(
-                        item.homeGoals(),
-                        item.awayGoals(),
-                        item.probability().divide(denominator, SCALE, RoundingMode.HALF_UP)))
-            .sorted(
-                Comparator.comparing(ScorelineProbability::probability)
-                    .reversed()
-                    .thenComparingInt(ScorelineProbability::homeGoals)
-                    .thenComparingInt(ScorelineProbability::awayGoals))
-            .toList();
+        new ArrayList<>(
+            scorelines.stream()
+                .map(
+                    item ->
+                        new ScorelineProbability(
+                            item.homeGoals(),
+                            item.awayGoals(),
+                            item.probability().divide(denominator, SCALE, RoundingMode.HALF_UP)))
+                .sorted(
+                    Comparator.comparing(ScorelineProbability::probability)
+                        .reversed()
+                        .thenComparingInt(ScorelineProbability::homeGoals)
+                        .thenComparingInt(ScorelineProbability::awayGoals))
+                .toList());
+    BigDecimal roundedMass =
+        normalized.stream()
+            .map(ScorelineProbability::probability)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+    ScorelineProbability mostLikely = normalized.get(0);
+    normalized.set(
+        0,
+        new ScorelineProbability(
+            mostLikely.homeGoals(),
+            mostLikely.awayGoals(),
+            mostLikely.probability().add(ONE.subtract(roundedMass))));
 
     BigDecimal homeWin = normalize(homeWinMass, denominator);
     BigDecimal draw = normalize(drawMass, denominator);
