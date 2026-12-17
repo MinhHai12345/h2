@@ -120,6 +120,9 @@ app:
       navigation-timeout-millis: ${SOFASCORE_NAVIGATION_TIMEOUT_MILLIS:60000}
       response-timeout-millis: ${SOFASCORE_RESPONSE_TIMEOUT_MILLIS:20000}
       session-idle-timeout-millis: ${SOFASCORE_SESSION_IDLE_TIMEOUT_MILLIS:300000}
+      request-max-attempts: ${SOFASCORE_REQUEST_MAX_ATTEMPTS:3}
+      request-retry-backoff-millis: ${SOFASCORE_REQUEST_RETRY_BACKOFF_MILLIS:500}
+      request-retry-max-backoff-millis: ${SOFASCORE_REQUEST_RETRY_MAX_BACKOFF_MILLIS:5000}
     understat:
       enabled: ${UNDERSTAT_ENABLED:false}
     football-data:
