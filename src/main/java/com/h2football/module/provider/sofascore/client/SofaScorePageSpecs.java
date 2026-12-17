@@ -19,12 +19,33 @@ public final class SofaScorePageSpecs {
             SofaScoreEndpointSpec.pattern("^/api/v1/unique-tournament/(\\d+)/seasons$")));
   }
 
-  /** Season metadata has no slug in the ingestion contract yet, so use the tournament directory. */
+  /** Loads the canonical tournament page before requesting its season metadata. */
+  public static SofaScorePageSpec seasons(
+      String webUrl, long tournamentId, String categorySlug, String tournamentSlug) {
+    requirePositive(tournamentId, "tournamentId");
+    String url =
+        normalizeBaseUrl(webUrl)
+            + "/football/tournament/"
+            + requireSlug(categorySlug, "categorySlug")
+            + "/"
+            + requireSlug(tournamentSlug, "tournamentSlug")
+            + "/"
+            + tournamentId;
+    return new SofaScorePageSpec(
+        url,
+        List.of(
+            SofaScoreEndpointSpec.required(
+                "/api/v1/unique-tournament/" + tournamentId + "/seasons")));
+  }
+
+  /** Fallback for callers that have not yet resolved provider slug metadata. */
   public static SofaScorePageSpec seasons(String webUrl, long tournamentId) {
     requirePositive(tournamentId, "tournamentId");
     return new SofaScorePageSpec(
         normalizeBaseUrl(webUrl) + "/football",
-        List.of(SofaScoreEndpointSpec.required("/api/v1/unique-tournament/" + tournamentId + "/seasons")));
+        List.of(
+            SofaScoreEndpointSpec.required(
+                "/api/v1/unique-tournament/" + tournamentId + "/seasons")));
   }
 
   public static SofaScorePageSpec standings(
