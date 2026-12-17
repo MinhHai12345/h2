@@ -89,8 +89,8 @@ public class SofaScoreProviderResilience {
 
   private void releaseCircuitAfterReachableResponse() {
     synchronized (circuitLock) {
+      consecutiveFailures = 0;
       if (circuitState.get() == HALF_OPEN) {
-        consecutiveFailures = 0;
         halfOpenProbeInFlight = false;
         circuitState.set(CLOSED);
       }
