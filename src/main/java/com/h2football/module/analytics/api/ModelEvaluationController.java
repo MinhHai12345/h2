@@ -3,6 +3,7 @@ package com.h2football.module.analytics.api;
 import com.h2football.module.analytics.application.ModelEvaluationApplicationService;
 import com.h2football.module.analytics.application.ModelEvaluationApplicationService.ModelEvaluationReport;
 import com.h2football.module.identity.domain.model.Provider;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
@@ -42,6 +43,18 @@ public class ModelEvaluationController {
       @RequestParam(defaultValue = "SOFASCORE") Provider provider,
       @RequestParam(defaultValue = "30") int minimumSampleSize) {
     return evaluation.compareSeasonModels(seasonId, provider, minimumSampleSize);
+  }
+
+  @GetMapping("/monitoring")
+  public List<ModelEvaluationApplicationService.ModelPerformanceMonitoringReport>
+      monitor(
+          @PathVariable Long seasonId,
+          @RequestParam(defaultValue = "SOFASCORE") Provider provider,
+          @RequestParam(defaultValue = "20") int windowSize,
+          @RequestParam(defaultValue = "10") int minimumSampleSize,
+          @RequestParam(defaultValue = "0.20") BigDecimal degradationThreshold) {
+    return evaluation.monitorSeasonPerformance(
+        seasonId, provider, windowSize, minimumSampleSize, degradationThreshold);
   }
 
   @PostMapping("/rebuild")
