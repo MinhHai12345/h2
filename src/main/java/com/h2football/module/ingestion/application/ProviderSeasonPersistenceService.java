@@ -136,7 +136,7 @@ public class ProviderSeasonPersistenceService {
         if (candidates.size() == 1) {
           match = candidates.get(0);
           linkedFromAnotherProvider = true;
-          identities.register(
+          identities.registerWithinCurrentTransaction(
               ResourceType.MATCH, provider, record.externalMatchId(), match.getId());
           linked++;
         }
@@ -175,7 +175,7 @@ public class ProviderSeasonPersistenceService {
                     null,
                     null,
                     null));
-        identities.register(ResourceType.MATCH, provider, record.externalMatchId(), match.getId());
+        identities.registerWithinCurrentTransaction(ResourceType.MATCH, provider, record.externalMatchId(), match.getId());
         canonicalMatches.add(match);
         created++;
       } else {
@@ -282,7 +282,7 @@ public class ProviderSeasonPersistenceService {
     }
     Team canonical = candidates.isEmpty() ? teams.save(new Team(canonicalName)) : candidates.get(0);
     if (candidates.isEmpty()) knownTeams.add(canonical);
-    identities.register(ResourceType.TEAM, provider, normalizedExternalId, canonical.getId());
+    identities.registerWithinCurrentTransaction(ResourceType.TEAM, provider, normalizedExternalId, canonical.getId());
     return canonical;
   }
 
