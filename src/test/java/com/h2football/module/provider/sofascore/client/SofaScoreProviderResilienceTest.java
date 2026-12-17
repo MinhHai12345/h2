@@ -69,6 +69,15 @@ class SofaScoreProviderResilienceTest {
   }
 
   @Test
+  void reachableClientResponseResetsConsecutiveFailureCount() {
+    resilience.execute(() -> new SofaScoreSession.SofaScoreApiResponse(503, "unavailable"));
+    resilience.execute(() -> new SofaScoreSession.SofaScoreApiResponse(403, "forbidden"));
+    resilience.execute(() -> new SofaScoreSession.SofaScoreApiResponse(503, "unavailable"));
+
+    assertThat(registry.get("h2.sofascore.circuit.state").gauge().value()).isEqualTo(0.0);
+  }
+
+  @Test
   void reachableClientResponseCompletesHalfOpenProbe() {
     properties.setCircuitBreakerOpenDurationMillis(0);
     for (int i = 0; i < 2; i++) {
