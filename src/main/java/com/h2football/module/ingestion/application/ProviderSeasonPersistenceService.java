@@ -75,16 +75,15 @@ public class ProviderSeasonPersistenceService {
         skipped++;
         continue;
       }
-      if (!processedExternalMatchIds.add(record.externalMatchId().trim())) {
-        skipped++;
-        continue;
-      }
-
       Team home =
           resolveTeam(provider, record.homeTeamExternalId(), record.homeTeamName(), knownTeams);
       Team away =
           resolveTeam(provider, record.awayTeamExternalId(), record.awayTeamName(), knownTeams);
       if (home.getId().equals(away.getId())) {
+        skipped++;
+        continue;
+      }
+      if (!processedExternalMatchIds.add(record.externalMatchId().trim())) {
         skipped++;
         continue;
       }
