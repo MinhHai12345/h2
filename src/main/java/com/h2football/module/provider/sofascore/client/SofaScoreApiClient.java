@@ -1,8 +1,8 @@
 package com.h2football.module.provider.sofascore.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.net.URI;
 import com.h2football.module.provider.sofascore.client.SofaScoreSession.SofaScoreApiResponse;
+import java.net.URI;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
 
