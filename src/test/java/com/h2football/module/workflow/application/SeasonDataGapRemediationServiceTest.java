@@ -11,11 +11,9 @@ import com.h2football.module.ingestion.application.SofaScoreMatchLineupIngestion
 import com.h2football.module.ingestion.application.SofaScoreMatchStatisticsIngestionService;
 import com.h2football.module.ingestion.application.SofaScorePlayerMatchStatisticsIngestionService;
 import com.h2football.module.masterdata.domain.model.Season;
-import com.h2football.module.masterdata.domain.model.Team;
 import com.h2football.module.match.domain.model.Match;
 import com.h2football.module.match.domain.model.MatchStatus;
 import com.h2football.module.match.domain.repository.MatchRepository;
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,13 +38,10 @@ class SeasonDataGapRemediationServiceTest {
     service = new SeasonDataGapRemediationService(
         matches, identities, statistics, lineups, playerStatistics);
     Season season = mock(Season.class);
-    Team home = mock(Team.class);
-    Team away = mock(Team.class);
     when(season.getId()).thenReturn(42L);
-    match = new Match(season, home, away, Instant.parse("2026-11-19T18:00:00Z"),
-        MatchStatus.FINISHED, null, null, null, null, null, 10,
-        1, 0, 1, 0, null, null, null, null, null, null, null, null,
-        null, null, null, null, false);
+    match = mock(Match.class);
+    when(match.getSeason()).thenReturn(season);
+    when(match.getStatus()).thenReturn(MatchStatus.FINISHED);
     when(matches.findById(501L)).thenReturn(Optional.of(match));
     when(identities.findExternalId(ResourceType.MATCH, Provider.SOFASCORE, 501L))
         .thenReturn(Optional.of("9001"));
@@ -94,7 +89,7 @@ class SeasonDataGapRemediationServiceTest {
         .isInstanceOf(IllegalArgumentException.class);
 
     when(matches.findById(501L)).thenReturn(Optional.of(match));
-    when(match.getStatus()).thenReturn(MatchStatus.SCHEDULED);
+    when(match.getStatus()).thenReturn(MatchStatus.NOT_STARTED);
     assertThatThrownBy(() -> service.remediate(
         42L, List.of(501L),
         List.of(SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS)))
