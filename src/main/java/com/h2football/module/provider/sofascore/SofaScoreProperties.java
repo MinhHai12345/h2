@@ -16,6 +16,8 @@ public class SofaScoreProperties {
   private int requestMaxAttempts = 3;
   private long requestRetryBackoffMillis = 500;
   private long requestRetryMaxBackoffMillis = 5000;
+  private int circuitBreakerFailureThreshold = 5;
+  private long circuitBreakerOpenDurationMillis = 30000;
 
   public boolean isEnabled() { return enabled; }
   public void setEnabled(boolean enabled) { this.enabled = enabled; }
@@ -53,4 +55,13 @@ public class SofaScoreProperties {
   public void setRequestRetryMaxBackoffMillis(long requestRetryMaxBackoffMillis) {
     this.requestRetryMaxBackoffMillis = requestRetryMaxBackoffMillis;
   }
+  public int getCircuitBreakerFailureThreshold() { return circuitBreakerFailureThreshold; }
+  public void setCircuitBreakerFailureThreshold(int value) {
+    this.circuitBreakerFailureThreshold = value;
+  }
+  public long getCircuitBreakerOpenDurationMillis() { return circuitBreakerOpenDurationMillis; }
+  public void setCircuitBreakerOpenDurationMillis(long value) {
+    this.circuitBreakerOpenDurationMillis = value;
+  }
 }
+
