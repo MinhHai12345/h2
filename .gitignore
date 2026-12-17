@@ -9,4 +9,5 @@ target/
 *.log
 playwright/.cache/
 .browser-profile/
+sofascore-profile/
 .runtime/
