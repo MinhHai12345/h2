@@ -1,6 +1,7 @@
 package com.h2football.module.provider.sofascore.client;
 
 import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.WaitUntilState;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,10 +21,7 @@ class SofaScoreSessionImpl implements SofaScoreSession {
             headers: { 'Accept': 'application/json' },
             signal: controller.signal
           });
-          return {
-            status: response.status,
-            body: await response.text()
-          };
+          return { status: response.status, body: await response.text() };
         } finally {
           clearTimeout(timeout);
         }
@@ -32,29 +30,66 @@ class SofaScoreSessionImpl implements SofaScoreSession {
 
   private final Page page;
   private final int requestTimeoutMillis;
+  private final int navigationTimeoutMillis;
   private final Object browserLock;
   private final Runnable activityCallback;
   private boolean closed;
 
   SofaScoreSessionImpl(
       Page page, int requestTimeoutMillis, Object browserLock, Runnable activityCallback) {
+    this(page, requestTimeoutMillis, 60_000, browserLock, activityCallback);
+  }
+
+  SofaScoreSessionImpl(
+      Page page,
+      int requestTimeoutMillis,
+      int navigationTimeoutMillis,
+      Object browserLock,
+      Runnable activityCallback) {
     this.page = page;
     this.requestTimeoutMillis = requestTimeoutMillis;
+    this.navigationTimeoutMillis = navigationTimeoutMillis;
     this.browserLock = browserLock;
     this.activityCallback = activityCallback;
   }
 
   @Override
+  public void prepare(SofaScorePageSpec pageSpec) {
+    if (pageSpec == null) {
+      throw new IllegalArgumentException("pageSpec must not be null");
+    }
+    synchronized (browserLock) {
+      if (!isActive()) {
+        throw new SofaScoreFetchException("Cannot navigate an inactive SofaScore session");
+      }
+      try {
+        log.debug("Loading SofaScore data page {}", pageSpec.loadPageUrl());
+        page.navigate(
+            pageSpec.loadPageUrl(),
+            new Page.NavigateOptions()
+                .setWaitUntil(WaitUntilState.LOAD)
+                .setTimeout(navigationTimeoutMillis));
+        Object readyState = page.evaluate("() => document.readyState");
+        if (!"complete".equals(readyState)) {
+          throw new SofaScoreFetchException(
+              "SofaScore page did not finish loading: " + pageSpec.loadPageUrl());
+        }
+        activityCallback.run();
+      } catch (SofaScoreFetchException exception) {
+        throw exception;
+      } catch (Exception exception) {
+        throw new SofaScoreFetchException(
+            "Could not load SofaScore data page " + pageSpec.loadPageUrl(), exception);
+      }
+    }
+  }
+
+  @Override
   @SuppressWarnings("unchecked")
   public SofaScoreApiResponse fetch(String endpoint) {
-    if (endpoint == null
-        || endpoint.isBlank()
-        || !endpoint.startsWith("/")
-        || endpoint.startsWith("//")) {
-      throw new IllegalArgumentException(
-          "endpoint must be a non-empty SofaScore-relative path");
+    if (endpoint == null || endpoint.isBlank() || !endpoint.startsWith("/") || endpoint.startsWith("//")) {
+      throw new IllegalArgumentException("endpoint must be a non-empty SofaScore-relative path");
     }
-
     try {
       synchronized (browserLock) {
         if (!isActive()) {
@@ -72,17 +107,14 @@ class SofaScoreSessionImpl implements SofaScoreSession {
     } catch (IllegalArgumentException exception) {
       throw exception;
     } catch (Exception exception) {
-      throw new SofaScoreFetchException(
-          "Failed to fetch SofaScore endpoint " + endpoint, exception);
+      throw new SofaScoreFetchException("Failed to fetch SofaScore endpoint " + endpoint, exception);
     }
   }
 
   @Override
   public boolean isActive() {
     synchronized (browserLock) {
-      if (closed) {
-        return false;
-      }
+      if (closed) return false;
       try {
         return !page.isClosed();
       } catch (Exception exception) {
@@ -93,14 +125,10 @@ class SofaScoreSessionImpl implements SofaScoreSession {
 
   void closeFromManager() {
     synchronized (browserLock) {
-      if (closed) {
-        return;
-      }
+      if (closed) return;
       closed = true;
       try {
-        if (!page.isClosed()) {
-          page.close();
-        }
+        if (!page.isClosed()) page.close();
       } catch (Exception exception) {
         log.debug("Unable to close managed SofaScore page cleanly", exception);
       }
