@@ -55,6 +55,7 @@ class ExternalIdentityRegistrationServiceIntegrationTest {
 
   @Test
   void keepsRegistrationServiceUsableAfterUniqueConstraintViolation() {
+    long existingIdentityCount = identities.count();
     registrations.insert(
         new ExternalIdentity(ResourceType.MATCH, Provider.SOFASCORE, "match-conflict", 700L));
 
@@ -95,7 +96,7 @@ class ExternalIdentityRegistrationServiceIntegrationTest {
 
       assertThat(firstResult.getId()).isNotNull();
       assertThat(secondResult.getId()).isEqualTo(firstResult.getId());
-      assertThat(identities.count()).isEqualTo(1L);
+      assertThat(identities.count()).isEqualTo(existingIdentityCount + 1L);
     } finally {
       start.countDown();
       executor.shutdownNow();

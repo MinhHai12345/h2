@@ -355,6 +355,237 @@ public class ModelEvaluationApplicationService {
       BigDecimal averagePoissonGoalLogLoss, boolean meetsMinimumSampleSize,
       Integer brierRank, Integer logLossRank, Integer goalMaeRank, Integer poissonLogLossRank) {}
 
+  @Transactional(readOnly = true)
+  public List<ModelPerformanceMonitoringReport> monitorSeasonPerformance(
+      Long seasonId,
+      Provider provider,
+      int windowSize,
+      int minimumSampleSize,
+      BigDecimal degradationThreshold) {
+    validate(seasonId, provider);
+    if (windowSize < 2 || windowSize > 500) {
+      throw new IllegalArgumentException("windowSize must be between 2 and 500");
+    }
+    if (minimumSampleSize < 2 || minimumSampleSize > windowSize) {
+      throw new IllegalArgumentException(
+          "minimumSampleSize must be between 2 and windowSize");
+    }
+    if (degradationThreshold == null
+        || degradationThreshold.compareTo(BigDecimal.ZERO) < 0
+        || degradationThreshold.compareTo(BigDecimal.ONE) > 0) {
+      throw new IllegalArgumentException(
+          "degradationThreshold must be between 0 and 1");
+    }
+
+    Map<String, Map<Long, MatchPredictionSnapshot>> latestByModel = new java.util.TreeMap<>();
+    for (MatchPredictionSnapshot snapshot : loadSnapshots(seasonId, provider)) {
+      if (!snapshot.isEvaluated()
+          || snapshot.getMatch().getId() == null
+          || snapshot.getMatch().getKickoffAt() == null) {
+        continue;
+      }
+      latestByModel
+          .computeIfAbsent(snapshot.getModelVersion(), ignored -> new HashMap<>())
+          .merge(
+              snapshot.getMatch().getId(),
+              snapshot,
+              (current, candidate) ->
+                  candidate.getComputedAt().isAfter(current.getComputedAt())
+                      ? candidate
+                      : current);
+    }
+
+    return latestByModel.entrySet().stream()
+        .map(
+            entry -> {
+              List<MatchPredictionSnapshot> ordered =
+                  entry.getValue().values().stream()
+                      .sorted(
+                          Comparator.comparing(
+                                  (MatchPredictionSnapshot item) ->
+                                      item.getMatch().getKickoffAt())
+                              .thenComparing(MatchPredictionSnapshot::getComputedAt))
+                      .toList();
+              return monitorModelWindow(
+                  seasonId,
+                  provider,
+                  entry.getKey(),
+                  ordered,
+                  windowSize,
+                  minimumSampleSize,
+                  degradationThreshold);
+            })
+        .toList();
+  }
+
+  private ModelPerformanceMonitoringReport monitorModelWindow(
+      Long seasonId,
+      Provider provider,
+      String modelVersion,
+      List<MatchPredictionSnapshot> ordered,
+      int windowSize,
+      int minimumSampleSize,
+      BigDecimal degradationThreshold) {
+    int currentEnd = ordered.size();
+    int currentStart = Math.max(0, currentEnd - windowSize);
+    int baselineEnd = currentStart;
+    int baselineStart = Math.max(0, baselineEnd - windowSize);
+    List<MatchPredictionSnapshot> current =
+        ordered.subList(currentStart, currentEnd);
+    List<MatchPredictionSnapshot> baseline =
+        ordered.subList(baselineStart, baselineEnd);
+
+    if (current.size() < minimumSampleSize || baseline.size() < minimumSampleSize) {
+      return new ModelPerformanceMonitoringReport(
+          seasonId,
+          provider,
+          modelVersion,
+          windowSize,
+          minimumSampleSize,
+          baseline.size(),
+          current.size(),
+          "INSUFFICIENT_DATA",
+          "Two chronological windows with the configured minimum sample are required",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null);
+    }
+
+    BigDecimal baselineBrier =
+        average(baseline.stream().map(MatchPredictionSnapshot::getBrierScore).toList());
+    BigDecimal currentBrier =
+        average(current.stream().map(MatchPredictionSnapshot::getBrierScore).toList());
+    BigDecimal baselineLogLoss =
+        average(baseline.stream().map(MatchPredictionSnapshot::getLogLoss).toList());
+    BigDecimal currentLogLoss =
+        average(current.stream().map(MatchPredictionSnapshot::getLogLoss).toList());
+    BigDecimal baselineCalibrationError = expectedCalibrationError(baseline);
+    BigDecimal currentCalibrationError = expectedCalibrationError(current);
+    BigDecimal brierChange = relativeChange(baselineBrier, currentBrier);
+    BigDecimal logLossChange = relativeChange(baselineLogLoss, currentLogLoss);
+    boolean degrading =
+        increasedFromZero(baselineBrier, currentBrier)
+            || increasedFromZero(baselineLogLoss, currentLogLoss)
+            || (brierChange != null && brierChange.compareTo(degradationThreshold) > 0)
+            || (logLossChange != null && logLossChange.compareTo(degradationThreshold) > 0);
+    boolean improving =
+        brierChange != null
+            && logLossChange != null
+            && brierChange.compareTo(degradationThreshold.negate()) < 0
+            && logLossChange.compareTo(degradationThreshold.negate()) < 0;
+    String status = degrading ? "DEGRADING" : improving ? "IMPROVING" : "STABLE";
+    String reason =
+        degrading
+            ? "At least one outcome metric degraded beyond the configured relative threshold"
+            : improving
+                ? "Both outcome metrics improved beyond the configured relative threshold"
+                : "Outcome metrics remain within the configured relative threshold";
+
+    return new ModelPerformanceMonitoringReport(
+        seasonId,
+        provider,
+        modelVersion,
+        windowSize,
+        minimumSampleSize,
+        baseline.size(),
+        current.size(),
+        status,
+        reason,
+        baselineBrier,
+        currentBrier,
+        brierChange,
+        baselineLogLoss,
+        currentLogLoss,
+        logLossChange,
+        baselineCalibrationError,
+        currentCalibrationError);
+  }
+
+  private BigDecimal expectedCalibrationError(
+      List<MatchPredictionSnapshot> evaluated) {
+    BigDecimal weightedError = BigDecimal.ZERO;
+    for (int bucketIndex = 0; bucketIndex < CALIBRATION_BUCKET_COUNT; bucketIndex++) {
+      final int selectedBucket = bucketIndex;
+      List<MatchPredictionSnapshot> bucket =
+          evaluated.stream()
+              .filter(
+                  snapshot ->
+                      bucketIndex(
+                              maxProbability(
+                                  snapshot.getHomeWinProbability(),
+                                  snapshot.getDrawProbability(),
+                                  snapshot.getAwayWinProbability()))
+                          == selectedBucket)
+              .toList();
+      if (bucket.isEmpty()) {
+        continue;
+      }
+      BigDecimal confidenceTotal = BigDecimal.ZERO;
+      int correctPredictions = 0;
+      for (MatchPredictionSnapshot snapshot : bucket) {
+        BigDecimal home = snapshot.getHomeWinProbability();
+        BigDecimal draw = snapshot.getDrawProbability();
+        BigDecimal away = snapshot.getAwayWinProbability();
+        confidenceTotal = confidenceTotal.add(maxProbability(home, draw, away));
+        if (predictedOutcome(home, draw, away).equals(snapshot.getActualOutcome())) {
+          correctPredictions++;
+        }
+      }
+      BigDecimal averageConfidence =
+          confidenceTotal.divide(
+              BigDecimal.valueOf(bucket.size()), SCALE, RoundingMode.HALF_UP);
+      BigDecimal observedAccuracy =
+          BigDecimal.valueOf(correctPredictions)
+              .divide(BigDecimal.valueOf(bucket.size()), SCALE, RoundingMode.HALF_UP);
+      BigDecimal bucketWeight =
+          BigDecimal.valueOf(bucket.size())
+              .divide(BigDecimal.valueOf(evaluated.size()), SCALE, RoundingMode.HALF_UP);
+      weightedError =
+          weightedError.add(
+              averageConfidence.subtract(observedAccuracy).abs().multiply(bucketWeight));
+    }
+    return weightedError.setScale(SCALE, RoundingMode.HALF_UP);
+  }
+
+  private BigDecimal relativeChange(BigDecimal baseline, BigDecimal current) {
+    if (baseline.signum() == 0) {
+      return current.signum() == 0
+          ? BigDecimal.ZERO.setScale(SCALE, RoundingMode.HALF_UP)
+          : null;
+    }
+    return current
+        .subtract(baseline)
+        .divide(baseline, SCALE, RoundingMode.HALF_UP);
+  }
+
+  private boolean increasedFromZero(BigDecimal baseline, BigDecimal current) {
+    return baseline.signum() == 0 && current.signum() > 0;
+  }
+
+  public record ModelPerformanceMonitoringReport(
+      Long seasonId,
+      Provider provider,
+      String modelVersion,
+      int configuredWindowSize,
+      int minimumSampleSize,
+      int baselineSampleSize,
+      int currentSampleSize,
+      String status,
+      String reason,
+      BigDecimal baselineBrierScore,
+      BigDecimal currentBrierScore,
+      BigDecimal relativeBrierChange,
+      BigDecimal baselineLogLoss,
+      BigDecimal currentLogLoss,
+      BigDecimal relativeLogLossChange,
+      BigDecimal baselineExpectedCalibrationError,
+      BigDecimal currentExpectedCalibrationError) {}
+
   private BigDecimal average(List<BigDecimal> values) {
     return values.isEmpty()
         ? null
