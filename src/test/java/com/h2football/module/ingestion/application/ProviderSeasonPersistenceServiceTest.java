@@ -231,6 +231,20 @@ class ProviderSeasonPersistenceServiceTest {
 
     ProviderMatchRecord record =
         new ProviderMatchRecord(
+            "duplicate-match",
+            "home-1",
+            "Home Club",
+            "away-2",
+            "Away Club",
+            Instant.parse("2024-08-16T19:00:00Z"),
+            "FINISHED",
+            2,
+            1,
+            "1",
+            null,
+            null);
+    ProviderMatchRecord duplicateWithWhitespace =
+        new ProviderMatchRecord(
             " duplicate-match ",
             "home-1",
             "Home Club",
@@ -247,7 +261,8 @@ class ProviderSeasonPersistenceServiceTest {
     var service =
         new ProviderSeasonPersistenceService(seasons, teams, matches, identities, statistics);
     var result =
-        service.persist(Provider.FOOTBALL_DATA, 20L, List.of(record, record));
+        service.persist(
+            Provider.FOOTBALL_DATA, 20L, List.of(record, duplicateWithWhitespace));
 
     assertThat(result.discovered()).isEqualTo(2);
     assertThat(result.created()).isEqualTo(1);
@@ -255,7 +270,7 @@ class ProviderSeasonPersistenceServiceTest {
     assertThat(result.skipped()).isEqualTo(1);
     verify(matches).save(any(Match.class));
     verify(identities)
-        .register(ResourceType.MATCH, Provider.FOOTBALL_DATA, " duplicate-match ", 300L);
+        .register(ResourceType.MATCH, Provider.FOOTBALL_DATA, "duplicate-match", 300L);
   }
 
   @Test
@@ -274,5 +289,4 @@ class ProviderSeasonPersistenceServiceTest {
     verify(teams, never()).findAll();
     verify(matches, never()).save(any(Match.class));
   }
-
 }
