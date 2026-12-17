@@ -34,8 +34,8 @@ class ScorelineDistributionCalculatorTest {
   void handlesZeroExpectedGoalsWithoutProducingInvalidProbabilities() {
     var result = calculator.calculate(BigDecimal.ZERO, BigDecimal.ZERO);
 
-    assertThat(result.mostLikelyScorelines().getFirst().homeGoals()).isZero();
-    assertThat(result.mostLikelyScorelines().getFirst().awayGoals()).isZero();
+    assertThat(result.mostLikelyScorelines().get(0).homeGoals()).isZero();
+    assertThat(result.mostLikelyScorelines().get(0).awayGoals()).isZero();
     assertThat(result.drawProbability()).isEqualByComparingTo("1.0000000000");
   }
 
