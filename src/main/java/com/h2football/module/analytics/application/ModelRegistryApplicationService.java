@@ -47,6 +47,95 @@ public class ModelRegistryApplicationService {
     return activationHistory.findAllByProviderOrderByActivatedAtDescIdDesc(provider);
   }
 
+  @Transactional(readOnly = true)
+  public ModelPromotionReadiness assessPromotionReadiness(
+      Provider provider, String modelVersion, Long seasonId, int minimumSampleSize) {
+    validateProvider(provider);
+    if (modelVersion == null || modelVersion.isBlank()) {
+      throw new IllegalArgumentException("modelVersion is required");
+    }
+    if (seasonId == null || seasonId <= 0) {
+      throw new IllegalArgumentException("Positive seasonId is required");
+    }
+    if (minimumSampleSize < 1 || minimumSampleSize > 10000) {
+      throw new IllegalArgumentException("minimumSampleSize must be between 1 and 10000");
+    }
+    return assessPromotionReadiness(
+        provider, modelVersion, seasonId, minimumSampleSize,
+        registry.findAllByProviderOrderByStatusAscModelVersionAsc(provider));
+  }
+
+  private ModelPromotionReadiness assessPromotionReadiness(
+      Provider provider,
+      String modelVersion,
+      Long seasonId,
+      int minimumSampleSize,
+      List<ModelRegistryEntry> entries) {
+    String normalizedVersion = modelVersion.trim();
+    String championVersion = entries.stream()
+        .filter(entry -> entry.getStatus() == ModelRegistryStatus.CHAMPION)
+        .map(ModelRegistryEntry::getModelVersion)
+        .findFirst()
+        .orElse(null);
+    ModelRegistryEntry challenger = entries.stream()
+        .filter(entry -> entry.getModelVersion().equals(normalizedVersion))
+        .findFirst()
+        .orElse(null);
+    List<String> blockers = new java.util.ArrayList<>();
+    if (challenger == null) {
+      blockers.add("Model version is not registered");
+      return new ModelPromotionReadiness(
+          provider, normalizedVersion, seasonId, minimumSampleSize, championVersion,
+          0, false, List.copyOf(blockers), null, null);
+    }
+    if (challenger.getStatus() != ModelRegistryStatus.CHALLENGER) {
+      blockers.add("Only a registered Challenger can be promoted");
+    }
+    try {
+      strategyResolver.requireAvailable(normalizedVersion);
+    } catch (ModelStrategyNotFoundException exception) {
+      blockers.add(exception.getMessage());
+    }
+    if (!blockers.isEmpty()) {
+      return new ModelPromotionReadiness(
+          provider, normalizedVersion, seasonId, minimumSampleSize, championVersion,
+          0, false, List.copyOf(blockers), null, null);
+    }
+
+    ModelEvaluationApplicationService.ModelComparisonReport comparison =
+        evaluation.compareSeasonModels(provider == null ? null : seasonId, provider, minimumSampleSize);
+    if (!comparison.selectionEligible()) {
+      blockers.add(comparison.reason() == null
+          ? "The common evaluated sample is not eligible"
+          : comparison.reason());
+    }
+    ModelEvaluationApplicationService.ModelComparison candidate = comparison.models().stream()
+        .filter(item -> item.modelVersion().equals(normalizedVersion))
+        .findFirst()
+        .orElse(null);
+    if (candidate == null) {
+      blockers.add("Challenger has no evaluated comparison data");
+    } else {
+      requireTopRank(blockers, "Brier Score", candidate.brierRank());
+      requireTopRank(blockers, "Log Loss", candidate.logLossRank());
+      requireTopRank(blockers, "Expected Goals MAE", candidate.goalMaeRank());
+      requireTopRank(blockers, "Poisson Goal Log Loss", candidate.poissonLogLossRank());
+      if (candidate.goalMetricSampleSize() < minimumSampleSize) {
+        blockers.add("Expected-goals metrics do not meet the minimum sample size");
+      }
+    }
+    return new ModelPromotionReadiness(
+        provider, normalizedVersion, seasonId, minimumSampleSize, championVersion,
+        comparison.commonMatchSampleSize(), blockers.isEmpty(), List.copyOf(blockers),
+        candidate, comparison);
+  }
+
+  private void requireTopRank(List<String> blockers, String metric, Integer rank) {
+    if (rank == null || rank != 1) {
+      blockers.add(metric + " must have rank 1 on the common evaluated sample");
+    }
+  }
+
   public ModelRegistryEntry registerChallenger(
       Provider provider, String modelVersion, String description) {
     validateProvider(provider);
@@ -77,26 +166,13 @@ public class ModelRegistryApplicationService {
         .filter(entry -> entry.getModelVersion().equals(modelVersion.trim()))
         .findFirst()
         .orElseThrow(() -> new IllegalArgumentException("Registered model version was not found"));
-    strategyResolver.requireAvailable(challenger.getModelVersion());
-    if (challenger.getStatus() != ModelRegistryStatus.CHALLENGER) {
-      throw new IllegalStateException("Only a challenger can be promoted");
-    }
-
-    var comparison = evaluation.compareSeasonModels(seasonId, provider, minimumSampleSize);
-    if (!comparison.selectionEligible()) {
-      throw new IllegalStateException("Model promotion is blocked: " + comparison.reason());
-    }
-    var candidate = comparison.models().stream()
-        .filter(item -> item.modelVersion().equals(challenger.getModelVersion()))
-        .findFirst()
-        .orElseThrow(() -> new IllegalStateException("Challenger has no evaluated comparison data"));
-    if (candidate.brierRank() == null || candidate.brierRank() != 1
-        || candidate.logLossRank() == null || candidate.logLossRank() != 1
-        || candidate.goalMaeRank() == null || candidate.goalMaeRank() != 1
-        || candidate.poissonLogLossRank() == null || candidate.poissonLogLossRank() != 1) {
+    ModelPromotionReadiness readiness =
+        assessPromotionReadiness(provider, modelVersion, seasonId, minimumSampleSize, lockedEntries);
+    if (!readiness.ready()) {
       throw new IllegalStateException(
-          "Model promotion requires rank 1 for Brier, Log Loss, goal MAE and Poisson Log Loss");
+          "Model promotion is blocked: " + String.join("; ", readiness.blockers()));
     }
+    var comparison = readiness.comparisonReport();
 
     Instant now = Instant.now(clock);
     String previousVersion = retireCurrentChampion(lockedEntries, now);
@@ -171,6 +247,18 @@ public class ModelRegistryApplicationService {
   private void validateProvider(Provider provider) {
     if (provider == null) throw new IllegalArgumentException("provider is required");
   }
+
+  public record ModelPromotionReadiness(
+      Provider provider,
+      String modelVersion,
+      Long seasonId,
+      int minimumSampleSize,
+      String currentChampionVersion,
+      int commonMatchSampleSize,
+      boolean ready,
+      List<String> blockers,
+      ModelEvaluationApplicationService.ModelComparison candidateComparison,
+      ModelEvaluationApplicationService.ModelComparisonReport comparisonReport) {}
 
   public record ModelPromotionResult(
       String modelVersion, Provider provider, ModelRegistryStatus status,
