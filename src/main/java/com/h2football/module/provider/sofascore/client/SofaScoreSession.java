@@ -8,6 +8,9 @@ public interface SofaScoreSession {
 
   SofaScoreApiResponse fetch(String endpoint);
 
+  /** Navigates and fetches while holding the shared browser lock for the entire operation. */
+  SofaScoreApiResponse fetch(SofaScorePageSpec pageSpec, String endpoint);
+
   boolean isActive();
 
   record SofaScoreApiResponse(int status, String body) {}
