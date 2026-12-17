@@ -1,7 +1,6 @@
 package com.h2football.module.provider.sofascore.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.h2football.module.provider.sofascore.SofaScoreProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -44,11 +43,11 @@ class SofaScoreProviderResilienceTest {
   void closesCircuitAfterSuccessfulHalfOpenProbe() {
     properties.setCircuitBreakerOpenDurationMillis(0);
     for (int i = 0; i < 2; i++) {
-      assertThatThrownBy(
-              () ->
-                  resilience.execute(
-                      () -> new SofaScoreSession.SofaScoreApiResponse(503, "unavailable")))
-          .isInstanceOf(SofaScoreFetchException.class);
+      assertThat(
+              resilience
+                  .execute(() -> new SofaScoreSession.SofaScoreApiResponse(503, "unavailable"))
+                  .status())
+          .isEqualTo(503);
     }
 
     SofaScoreSession.SofaScoreApiResponse response =
@@ -72,11 +71,11 @@ class SofaScoreProviderResilienceTest {
   void reachableClientResponseCompletesHalfOpenProbe() {
     properties.setCircuitBreakerOpenDurationMillis(0);
     for (int i = 0; i < 2; i++) {
-      assertThatThrownBy(
-              () ->
-                  resilience.execute(
-                      () -> new SofaScoreSession.SofaScoreApiResponse(503, "unavailable")))
-          .isInstanceOf(SofaScoreFetchException.class);
+      assertThat(
+              resilience
+                  .execute(() -> new SofaScoreSession.SofaScoreApiResponse(503, "unavailable"))
+                  .status())
+          .isEqualTo(503);
     }
 
     resilience.execute(() -> new SofaScoreSession.SofaScoreApiResponse(404, "not found"));
