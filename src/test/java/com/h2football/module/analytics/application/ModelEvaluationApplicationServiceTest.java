@@ -169,6 +169,116 @@ class ModelEvaluationApplicationServiceTest {
     assertThat(report.models()).isEmpty();
   }
 
+  @Test
+  void detectsPerformanceDegradationBetweenChronologicalWindows() {
+    MatchPredictionSnapshot baselineOne =
+        monitoringSnapshot(21L, "2026-01-01T12:00:00Z", true);
+    MatchPredictionSnapshot baselineTwo =
+        monitoringSnapshot(22L, "2026-01-02T12:00:00Z", true);
+    MatchPredictionSnapshot currentOne =
+        monitoringSnapshot(23L, "2026-01-03T12:00:00Z", false);
+    MatchPredictionSnapshot currentTwo =
+        monitoringSnapshot(24L, "2026-01-04T12:00:00Z", false);
+    when(
+            snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
+                5L, Provider.SOFASCORE))
+        .thenReturn(List.of(baselineOne, baselineTwo, currentOne, currentTwo));
+
+    var report =
+        service
+            .monitorSeasonPerformance(
+                5L, Provider.SOFASCORE, 2, 2, new BigDecimal("0.20"))
+            .get(0);
+
+    assertThat(report.status()).isEqualTo("DEGRADING");
+    assertThat(report.baselineSampleSize()).isEqualTo(2);
+    assertThat(report.currentSampleSize()).isEqualTo(2);
+    assertThat(report.currentBrierScore())
+        .isGreaterThan(report.baselineBrierScore());
+    assertThat(report.relativeBrierChange()).isGreaterThan(new BigDecimal("0.20"));
+    assertThat(report.currentExpectedCalibrationError())
+        .isGreaterThan(report.baselineExpectedCalibrationError());
+  }
+
+  @Test
+  void reportsInsufficientDataWhenTheBaselineWindowIsTooSmall() {
+    when(
+            snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
+                5L, Provider.SOFASCORE))
+        .thenReturn(
+            List.of(
+                monitoringSnapshot(31L, "2026-01-01T12:00:00Z", true),
+                monitoringSnapshot(32L, "2026-01-02T12:00:00Z", true),
+                monitoringSnapshot(33L, "2026-01-03T12:00:00Z", false)));
+
+    var report =
+        service
+            .monitorSeasonPerformance(
+                5L, Provider.SOFASCORE, 2, 2, new BigDecimal("0.20"))
+            .get(0);
+
+    assertThat(report.status()).isEqualTo("INSUFFICIENT_DATA");
+    assertThat(report.baselineSampleSize()).isEqualTo(1);
+    assertThat(report.currentSampleSize()).isEqualTo(2);
+    assertThat(report.currentBrierScore()).isNull();
+  }
+
+  @Test
+  void validatesMonitoringWindowAndThresholdConfiguration() {
+    assertThatThrownBy(
+            () ->
+                service.monitorSeasonPerformance(
+                    5L, Provider.SOFASCORE, 1, 1, new BigDecimal("0.20")))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () ->
+                service.monitorSeasonPerformance(
+                    5L, Provider.SOFASCORE, 10, 11, new BigDecimal("0.20")))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () ->
+                service.monitorSeasonPerformance(
+                    5L, Provider.SOFASCORE, 10, 5, new BigDecimal("1.01")))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  private MatchPredictionSnapshot monitoringSnapshot(
+      Long matchId, String kickoffAt, boolean correctlyPredicted) {
+    Match monitoringMatch = mock(Match.class);
+    Instant kickoff = Instant.parse(kickoffAt);
+    when(monitoringMatch.getId()).thenReturn(matchId);
+    when(monitoringMatch.getKickoffAt()).thenReturn(kickoff);
+    String homeProbability = "0.80";
+    String drawProbability = "0.10";
+    String awayProbability = "0.10";
+    int homeScore = correctlyPredicted ? 2 : 0;
+    int awayScore = correctlyPredicted ? 0 : 1;
+    MatchPredictionSnapshot result =
+        new MatchPredictionSnapshot(
+            monitoringMatch,
+            Provider.SOFASCORE,
+            "monitor-model-v1",
+            kickoff.minusSeconds(3600),
+            new BigDecimal(homeProbability),
+            new BigDecimal(drawProbability),
+            new BigDecimal(awayProbability));
+    ModelEvaluationCalculator.EvaluationMetrics metrics =
+        new ModelEvaluationCalculator()
+            .calculate(
+                new BigDecimal(homeProbability),
+                new BigDecimal(drawProbability),
+                new BigDecimal(awayProbability),
+                homeScore,
+                awayScore);
+    result.evaluate(
+        homeScore,
+        awayScore,
+        metrics.brierScore(),
+        metrics.logLoss(),
+        kickoff.plusSeconds(3600));
+    return result;
+  }
+
   private MatchPredictionSnapshot evaluatedSnapshot(
       String version, String homeProbability, String drawProbability, String awayProbability,
       String homeXg, String awayXg, int homeScore, int awayScore) {
