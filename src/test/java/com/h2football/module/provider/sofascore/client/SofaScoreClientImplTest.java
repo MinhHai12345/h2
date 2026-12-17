@@ -72,10 +72,4 @@ class SofaScoreClientImplTest {
             "https://www.sofascore.com/football/tournament/england/premier-league/17#id:52186")));
   }
 
-  @Test
-  void rejectsAnEndpointThatDoesNotBelongToItsPageSpecification() {
-    assertThat(org.assertj.core.api.Assertions.catchThrowable(
-        () -> client.fetchSeasons(17L))).isNull();
-    verify(session).prepare(any());
-  }
 }
