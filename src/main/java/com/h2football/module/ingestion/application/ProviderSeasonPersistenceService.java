@@ -54,6 +54,11 @@ public class ProviderSeasonPersistenceService {
             .findLockedById(seasonId)
             .orElseThrow(
                 () -> new IllegalArgumentException("Unknown canonical season " + seasonId));
+    List<ProviderMatchRecord> safeRecords = records == null ? List.of() : records;
+    if (safeRecords.isEmpty()) {
+      return new ProviderSeasonSyncResult(provider, seasonId, 0, 0, 0, 0, 0);
+    }
+
     List<Team> knownTeams = new ArrayList<>(teams.findAll());
     List<Match> canonicalMatches =
         new ArrayList<>(matches.findAllBySeasonIdOrderByKickoffAtAsc(seasonId));
@@ -61,7 +66,6 @@ public class ProviderSeasonPersistenceService {
     int updated = 0;
     int linked = 0;
     int skipped = 0;
-    List<ProviderMatchRecord> safeRecords = records == null ? List.of() : records;
     Set<String> processedExternalMatchIds = new HashSet<>();
 
     for (ProviderMatchRecord record : safeRecords) {
@@ -249,10 +253,7 @@ public class ProviderSeasonPersistenceService {
   }
 
   private Team resolveTeam(
-      Provider provider,
-      String externalId,
-      String sourceName,
-      List<Team> knownTeams) {
+      Provider provider, String externalId, String sourceName, List<Team> knownTeams) {
     String normalizedExternalId =
         externalId == null || externalId.isBlank()
             ? ProviderDataStandardizer.teamMatchKey(sourceName)
@@ -279,10 +280,7 @@ public class ProviderSeasonPersistenceService {
       throw new IllegalStateException(
           "Ambiguous team identity for provider " + provider + ": " + sourceName);
     }
-    Team canonical =
-        candidates.isEmpty()
-            ? teams.save(new Team(canonicalName))
-            : candidates.get(0);
+    Team canonical = candidates.isEmpty() ? teams.save(new Team(canonicalName)) : candidates.get(0);
     if (candidates.isEmpty()) knownTeams.add(canonical);
     identities.register(ResourceType.TEAM, provider, normalizedExternalId, canonical.getId());
     return canonical;
