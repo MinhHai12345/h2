@@ -1,6 +1,7 @@
 package com.h2football.module.provider.sofascore.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.h2football.module.provider.sofascore.SofaScoreProperties;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
