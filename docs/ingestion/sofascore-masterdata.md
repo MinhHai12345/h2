@@ -103,9 +103,30 @@ Event-level detail endpoints are also available independently:
 - `POST /api/v1/ingestion/sofascore/matches/incidents/sync?eventId=...`
 - `POST /api/v1/ingestion/sofascore/matches/player-statistics/sync?eventId=...`
 
-## API-first operation
+## Browser-first API execution
 
-The REST endpoints are the recommended execution path while ingestion is being validated. Quartz scheduling remains opt-in and should only be enabled after the manual synchronization flow has been verified against the selected competitions.
+Every SofaScore API request follows a strict browser-first sequence on the single managed Playwright Page:
+
+1. Resolve a `SofaScorePageSpec` for the resource being ingested.
+2. Navigate to that resource's canonical SofaScore page and wait for the browser `load` event.
+3. Confirm that the document reaches `readyState=complete`.
+4. Validate that the requested API endpoint is explicitly allowed by the page specification.
+5. Execute the authenticated API request with `fetch()` from the same page context (`credentials: include`).
+6. Validate the HTTP status and deserialize the response before returning it to the ingestion application service.
+
+Page navigation and API fetch share the browser-session lock. This prevents concurrent Quartz/manual ingestion jobs from navigating the shared Page between another job's page preparation and API request. The application still reuses one browser context and one managed Page; individual ingestion operations do not create or close browser resources.
+
+### Page-to-endpoint mapping
+
+| Resource | Page loaded before API fetch |
+| --- | --- |
+| Regional league catalogue | `/football` |
+| Tournament seasons | `/football` (the current provider contract supplies only tournament ID, not canonical slug metadata) |
+| Standings, rounds and season events | Canonical tournament page with season fragment |
+| Match statistics, lineups and incidents | `/football/match/{eventId}` |
+| Team roster | `/football/team/{teamId}` |
+
+The REST ingestion endpoints remain the recommended manual execution path while validating selected competitions. Quartz scheduling remains opt-in until the manual synchronization flow is verified.
 
 ## Idempotency
 
