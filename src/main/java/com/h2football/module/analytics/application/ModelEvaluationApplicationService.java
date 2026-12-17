@@ -469,10 +469,14 @@ public class ModelEvaluationApplicationService {
     BigDecimal brierChange = relativeChange(baselineBrier, currentBrier);
     BigDecimal logLossChange = relativeChange(baselineLogLoss, currentLogLoss);
     boolean degrading =
-        brierChange.compareTo(degradationThreshold) > 0
-            || logLossChange.compareTo(degradationThreshold) > 0;
+        increasedFromZero(baselineBrier, currentBrier)
+            || increasedFromZero(baselineLogLoss, currentLogLoss)
+            || (brierChange != null && brierChange.compareTo(degradationThreshold) > 0)
+            || (logLossChange != null && logLossChange.compareTo(degradationThreshold) > 0);
     boolean improving =
-        brierChange.compareTo(degradationThreshold.negate()) < 0
+        brierChange != null
+            && logLossChange != null
+            && brierChange.compareTo(degradationThreshold.negate()) < 0
             && logLossChange.compareTo(degradationThreshold.negate()) < 0;
     String status = degrading ? "DEGRADING" : improving ? "IMPROVING" : "STABLE";
     String reason =
@@ -552,11 +556,15 @@ public class ModelEvaluationApplicationService {
     if (baseline.signum() == 0) {
       return current.signum() == 0
           ? BigDecimal.ZERO.setScale(SCALE, RoundingMode.HALF_UP)
-          : BigDecimal.ONE.setScale(SCALE, RoundingMode.HALF_UP);
+          : null;
     }
     return current
         .subtract(baseline)
         .divide(baseline, SCALE, RoundingMode.HALF_UP);
+  }
+
+  private boolean increasedFromZero(BigDecimal baseline, BigDecimal current) {
+    return baseline.signum() == 0 && current.signum() > 0;
   }
 
   public record ModelPerformanceMonitoringReport(
