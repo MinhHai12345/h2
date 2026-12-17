@@ -15,7 +15,6 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Reprocesses only explicitly selected missing data streams for finished matches.
@@ -45,16 +44,20 @@ public class SeasonDataGapRemediationService {
     this.playerStatistics = playerStatistics;
   }
 
-  @Transactional
   public RemediationBatchResult remediate(
       Long seasonId, List<Long> matchIds, List<DataStream> streams) {
     validate(seasonId, matchIds, streams);
     List<Long> distinctMatchIds = List.copyOf(new LinkedHashSet<>(matchIds));
+    List<DataStream> selectedStreams = List.copyOf(streams);
+    List<MatchIdentity> targets = new ArrayList<>();
     List<RemediationResult> results = new ArrayList<>();
 
+    // Validate the complete request before making any provider calls.
     for (Long matchId : distinctMatchIds) {
-      Match match = matches.findById(matchId)
-          .orElseThrow(() -> new IllegalArgumentException("Unknown match " + matchId));
+      Match match =
+          matches
+              .findById(matchId)
+              .orElseThrow(() -> new IllegalArgumentException("Unknown match " + matchId));
       if (!match.getSeason().getId().equals(seasonId)) {
         throw new IllegalArgumentException(
             "Match " + matchId + " does not belong to season " + seasonId);
@@ -63,12 +66,18 @@ public class SeasonDataGapRemediationService {
         throw new IllegalArgumentException("Only finished matches can be remediated: " + matchId);
       }
       String externalId =
-          identities.findExternalId(ResourceType.MATCH, Provider.SOFASCORE, matchId)
-              .orElseThrow(() ->
-                  new IllegalStateException("SofaScore event mapping is missing for match " + matchId));
+          identities
+              .findExternalId(ResourceType.MATCH, Provider.SOFASCORE, matchId)
+              .orElseThrow(
+                  () ->
+                      new IllegalStateException(
+                          "SofaScore event mapping is missing for match " + matchId));
+      targets.add(new MatchIdentity(matchId, externalId));
+    }
 
-      for (DataStream stream : streams) {
-        results.add(remediateStream(matchId, externalId, stream));
+    for (MatchIdentity target : targets) {
+      for (DataStream stream : selectedStreams) {
+        results.add(remediateStream(target.matchId(), target.externalId(), stream));
       }
     }
 
@@ -128,7 +137,7 @@ public class SeasonDataGapRemediationService {
     }
   }
 
-  public enum DataStream {
+  private record MatchIdentity(Long matchId, String externalId) {}\n\n  public enum DataStream {
     EXPECTED_GOALS,
     CONFIRMED_LINEUP,
     PLAYER_STATISTICS
