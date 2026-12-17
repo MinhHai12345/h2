@@ -137,3 +137,20 @@ Canonical records are reused by their natural key when possible. A unique `exter
 - Team fallback is used only when standings yield no valid teams; partial standings remain the primary source.
 - Season start/end dates are not fabricated from SofaScore season labels. The canonical season must already exist.
 - Event traversal is bounded to 500 pages per window.
+
+
+## Request resilience and session lifecycle
+
+The shared browser session is manager-owned and is reused across ingestion jobs. A configurable idle timeout closes inactive managed sessions, and the next access initializes a fresh browser page. Shutdown closes the idle-cleanup executor, browser context and Playwright runtime.
+
+SofaScore API retrieval now retries transient browser-fetch failures and HTTP `429` / `5xx` responses. Retry attempts use bounded exponential backoff; non-transient `4xx` responses are returned to the caller immediately, and JSON deserialization errors are not retried. Defaults are three attempts, 500 ms initial backoff and 5,000 ms maximum backoff.
+
+Configuration keys:
+
+| Property | Environment variable | Default |
+| --- | --- | ---: |
+| `app.providers.sofascore.request-max-attempts` | `SOFASCORE_REQUEST_MAX_ATTEMPTS` | 3 |
+| `app.providers.sofascore.request-retry-backoff-millis` | `SOFASCORE_REQUEST_RETRY_BACKOFF_MILLIS` | 500 |
+| `app.providers.sofascore.request-retry-max-backoff-millis` | `SOFASCORE_REQUEST_RETRY_MAX_BACKOFF_MILLIS` | 5000 |
+
+Set maximum attempts to `1` to disable retries. Backoff values can be set to `0` in controlled test environments.
