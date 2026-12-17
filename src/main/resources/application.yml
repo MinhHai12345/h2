@@ -6,13 +6,13 @@ spring:
   config:
     import: optional:file:.env[.properties]
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:h2_football}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
-    username: ${DB_USERNAME:h2football}
-    password: ${DB_PASSWORD:change-me}
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
-      maximum-pool-size: ${DB_POOL_MAX_SIZE:15}
-      minimum-idle: ${DB_POOL_MIN_IDLE:3}
+      maximum-pool-size: 15
+      minimum-idle: 3
       connection-timeout: 30000
   jpa:
     open-in-view: false
@@ -43,18 +43,18 @@ spring:
             instanceName: H2QuartzScheduler
             instanceId: AUTO
           threadPool:
-            threadCount: ${WORKFLOW_MAX_PARALLELISM:4}
+            threadCount: 4
           jobStore:
             driverDelegateClass: org.quartz.impl.jdbcjobstore.StdJDBCDelegate
             tablePrefix: QRTZ_
-            isClustered: ${QUARTZ_CLUSTERED:false}
-            clusterCheckinInterval: ${QUARTZ_CLUSTER_CHECKIN_INTERVAL:15000}
-            misfireThreshold: ${QUARTZ_MISFIRE_THRESHOLD:60000}
+            isClustered: false
+            clusterCheckinInterval: 15000
+            misfireThreshold: 60000
   jackson:
     time-zone: UTC
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT}
   shutdown: graceful
 
 management:
@@ -68,7 +68,7 @@ management:
         enabled: true
 
 app:
-  time-zone: ${APP_TIME_ZONE:UTC}
+  time-zone: ${APP_TIME_ZONE}
   social:
     telegram:
       bot-token: ${TELEGRAM_BOT_TOKEN:}
