@@ -28,3 +28,33 @@ Reports are grouped by model version. Results from different model versions must
 - POST /api/v1/seasons/{seasonId}/model-evaluation/rebuild?provider=SOFASCORE (requires X-Ingestion-Admin-Key)
 
 The rebuild operation evaluates every eligible pending or score-corrected snapshot in the requested season and provider.
+
+
+## Rolling performance monitoring
+
+The monitoring endpoint compares two consecutive chronological windows for each model version. Within each model version, only the latest evaluated snapshot per match is used; snapshots are ordered by match kickoff time.
+
+- **Baseline window:** the window immediately before the latest window.
+- **Current window:** the most recent completed window.
+- **Expected Calibration Error (ECE):** weighted absolute difference between average confidence and observed accuracy across the same ten confidence buckets.
+- **Relative metric change:** (current metric − baseline metric) / baseline metric. Positive values indicate degradation for Brier Score and Log Loss.
+- **Status:** `DEGRADING` when either outcome metric exceeds the configured relative degradation threshold; `IMPROVING` when both improve beyond it; otherwise `STABLE`. If either window is below the minimum sample size, status is `INSUFFICIENT_DATA`.
+
+The endpoint never combines different model versions. It reports each version independently and does not automatically promote, retire or modify a model.
+
+## Monitoring API
+
+`GET /api/v1/seasons/{seasonId}/model-evaluation/monitoring`
+
+Query parameters:
+
+- `provider`: defaults to `SOFASCORE`.
+- `windowSize`: number of matches per window; defaults to 20 and is limited to 2–500.
+- `minimumSampleSize`: minimum observations required in each window; defaults to 10 and must be between 2 and `windowSize`.
+- `degradationThreshold`: relative change threshold; defaults to 0.20 (20%) and must be between 0 and 1.
+
+Example:
+
+`GET /api/v1/seasons/5/model-evaluation/monitoring?provider=SOFASCORE&windowSize=20&minimumSampleSize=10&degradationThreshold=0.20`
+
+The response includes baseline/current sample counts, Brier Score, Log Loss, relative changes and ECE for each model version. An insufficient-data response contains null metric values instead of drawing a conclusion from an undersized sample.
