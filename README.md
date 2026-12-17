@@ -104,7 +104,7 @@ Player Impact requires confirmed lineups for the target match. It uses only play
 
 Match Analytics v2 integrates confirmed-lineup attacking and defensive components into the Poisson + EMA expected-goals baseline. The adjustment is coverage-weighted and bounded to ±5%; missing or unconfirmed lineups preserve the baseline. Prediction snapshots are stored under the explicit model version `poisson-ema-player-impact-v2`, separate from earlier model versions.
 
-Model Evaluation automatically captures immutable pre-match probability snapshots and evaluates them against completed results. Reports are separated by model version and include multiclass Brier Score, Log Loss and ten-bin confidence calibration. See [Model Evaluation](docs/architecture/model-evaluation.md) and [Match Analytics](docs/architecture/match-analytics-engine.md).
+Model Evaluation automatically captures immutable pre-match probability snapshots and evaluates them against completed results. Reports are separated by model version and include multiclass Brier Score, Log Loss and ten-bin confidence calibration. See [Model Evaluation](docs/architecture/model-evaluation.md), [Model Lifecycle Governance](docs/architecture/model-lifecycle.md) and [Match Analytics](docs/architecture/match-analytics-engine.md).
 
 ## Scoreline Distribution
 
