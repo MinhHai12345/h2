@@ -172,9 +172,6 @@ public class SofaScoreClientImpl implements SofaScoreClient {
 
   private <T> T fetch(
       SofaScorePageSpec pageSpec, String endpoint, Class<T> responseType, Supplier<T> fallback) {
-    if (pageSpec.endpoints().stream().noneMatch(spec -> spec.matches(properties.getWebUrl().replaceAll("/+$", "") + endpoint))) {
-      throw new IllegalArgumentException("Endpoint is not allowed by the selected SofaScore page specification: " + endpoint);
-    }
     SofaScoreSession session = apiClient.getSession();
     return fallback == null
         ? apiClient.fetch(session, pageSpec, endpoint, responseType)
