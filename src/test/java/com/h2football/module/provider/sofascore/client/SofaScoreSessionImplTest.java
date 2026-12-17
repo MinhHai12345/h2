@@ -48,6 +48,24 @@ class SofaScoreSessionImplTest {
   }
 
   @Test
+  void pageNavigationAndFetchAreOneSerializedOperation() {
+    when(page.isClosed()).thenReturn(false);
+    when(page.evaluate("() => document.readyState")).thenReturn("complete");
+    when(page.evaluate(anyString(), any()))
+        .thenReturn(Map.of("status", 200, "body", "{}"));
+    var spec =
+        SofaScorePageSpecs.eventDetails("https://www.sofascore.com", 123L, "statistics");
+
+    var response = session.fetch(spec, "/api/v1/event/123/statistics");
+
+    assertThat(response.status()).isEqualTo(200);
+    InOrder order = inOrder(page);
+    order.verify(page).navigate(eq(spec.loadPageUrl()), any(Page.NavigateOptions.class));
+    order.verify(page).evaluate("() => document.readyState");
+    order.verify(page).evaluate(anyString(), any());
+  }
+
+  @Test
   void fetchUsesTheExistingPageAndReturnsHttpResponse() {
     when(page.isClosed()).thenReturn(false);
     when(page.evaluate(anyString(), any()))

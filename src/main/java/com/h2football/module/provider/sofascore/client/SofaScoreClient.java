@@ -13,6 +13,9 @@ public interface SofaScoreClient {
 
   List<SofaScoreDtos.Season> fetchSeasons(long tournamentId);
 
+  List<SofaScoreDtos.Season> fetchSeasons(
+      long tournamentId, String categorySlug, String tournamentSlug);
+
   List<SofaScoreDtos.StandingGroup> fetchStandings(
       long tournamentId, long seasonId, String categorySlug, String tournamentSlug);
 

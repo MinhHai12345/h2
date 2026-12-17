@@ -26,6 +26,23 @@ class SofaScorePageSpecsTest {
   }
 
   @Test
+  void bindsSeasonMetadataToCanonicalTournamentPage() {
+    var spec =
+        SofaScorePageSpecs.seasons(
+            "https://www.sofascore.com/", 17, "england", "premier-league");
+
+    assertThat(spec.loadPageUrl())
+        .isEqualTo("https://www.sofascore.com/football/tournament/england/premier-league/17");
+    assertThat(spec.requiredEndpoint().matches(
+        "https://www.sofascore.com/api/v1/unique-tournament/17/seasons")).isTrue();
+    assertThatThrownBy(
+            () -> SofaScorePageSpecs.seasons(
+                "https://www.sofascore.com", 17, null, "premier-league"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("categorySlug");
+  }
+
+  @Test
   void bindsEventPageToRequestedWindowAndPage() {
     var spec =
         SofaScorePageSpecs.events(

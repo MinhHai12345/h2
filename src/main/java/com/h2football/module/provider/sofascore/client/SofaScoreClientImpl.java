@@ -50,12 +50,31 @@ public class SofaScoreClientImpl implements SofaScoreClient {
   @Override
   public List<SofaScoreDtos.Season> fetchSeasons(long tournamentId) {
     requirePositive(tournamentId, "tournamentId");
-    SofaScoreDtos.SeasonsResponse response = fetch(
-        SofaScorePageSpecs.seasons(properties.getWebUrl(), tournamentId),
-        "/api/v1/unique-tournament/" + tournamentId + "/seasons",
-        SofaScoreDtos.SeasonsResponse.class);
+    SofaScoreDtos.SeasonsResponse response =
+        fetch(
+            SofaScorePageSpecs.seasons(properties.getWebUrl(), tournamentId),
+            "/api/v1/unique-tournament/" + tournamentId + "/seasons",
+            SofaScoreDtos.SeasonsResponse.class);
+    return seasons(response);
+  }
+
+  @Override
+  public List<SofaScoreDtos.Season> fetchSeasons(
+      long tournamentId, String categorySlug, String tournamentSlug) {
+    requirePositive(tournamentId, "tournamentId");
+    SofaScoreDtos.SeasonsResponse response =
+        fetch(
+            SofaScorePageSpecs.seasons(
+                properties.getWebUrl(), tournamentId, categorySlug, tournamentSlug),
+            "/api/v1/unique-tournament/" + tournamentId + "/seasons",
+            SofaScoreDtos.SeasonsResponse.class);
+    return seasons(response);
+  }
+
+  private List<SofaScoreDtos.Season> seasons(SofaScoreDtos.SeasonsResponse response) {
     return response == null || response.seasons() == null
-        ? List.of() : response.seasons().stream().filter(java.util.Objects::nonNull).toList();
+        ? List.of()
+        : response.seasons().stream().filter(java.util.Objects::nonNull).toList();
   }
 
   @Override
@@ -153,14 +172,10 @@ public class SofaScoreClientImpl implements SofaScoreClient {
 
   private <T> T fetch(
       SofaScorePageSpec pageSpec, String endpoint, Class<T> responseType, Supplier<T> fallback) {
-    if (pageSpec.endpoints().stream().noneMatch(spec -> spec.matches(properties.getWebUrl().replaceAll("/+$", "") + endpoint))) {
-      throw new IllegalArgumentException("Endpoint is not allowed by the selected SofaScore page specification: " + endpoint);
-    }
     SofaScoreSession session = apiClient.getSession();
-    session.prepare(pageSpec);
     return fallback == null
-        ? apiClient.fetch(session, endpoint, responseType)
-        : apiClient.fetch(session, endpoint, responseType, fallback);
+        ? apiClient.fetch(session, pageSpec, endpoint, responseType)
+        : apiClient.fetch(session, pageSpec, endpoint, responseType, fallback);
   }
 
   private static void requirePositive(long value, String field) {
