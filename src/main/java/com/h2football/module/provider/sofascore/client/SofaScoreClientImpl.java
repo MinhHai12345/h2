@@ -72,6 +72,8 @@ public class SofaScoreClientImpl implements SofaScoreClient {
   public List<SofaScoreDtos.Event> fetchEvents(
       long tournamentId, long seasonId, String categorySlug, String tournamentSlug,
       SofaScoreEventWindow window, int page) {
+    if (window == null) throw new IllegalArgumentException("window must not be null");
+    if (page < 0) throw new IllegalArgumentException("page must not be negative");
     String endpoint = "/api/v1/unique-tournament/" + tournamentId + "/season/" + seasonId
         + "/events/" + window.pathSegment() + "/" + page;
     SofaScoreDtos.EventsResponse response = fetch(
@@ -96,6 +98,10 @@ public class SofaScoreClientImpl implements SofaScoreClient {
   public SofaScoreDtos.EventsResponse fetchEventsByRound(
       long tournamentId, long seasonId, String categorySlug, String tournamentSlug,
       SofaScoreDtos.TournamentRound round, int page) {
+    if (round == null || round.round() == null || round.round() <= 0) {
+      throw new IllegalArgumentException("round must contain a positive round number");
+    }
+    if (page < 0) throw new IllegalArgumentException("page must not be negative");
     String endpoint = "/api/v1/unique-tournament/" + tournamentId + "/season/" + seasonId
         + "/events/round/" + round.round() + SofaScorePageSpecs.roundQuery(round, page);
     return fetch(
