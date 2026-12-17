@@ -44,7 +44,7 @@ class SofaScoreApiClientTest {
         SofaScorePageSpecs.eventDetails("https://www.sofascore.com", 123L, "statistics");
     when(session.fetch(spec, "/api/v1/event/123/statistics"))
         .thenReturn(
-            new SofaScoreSession.SofaScoreApiResponse(200, "{\\"value\\":\\"ok\\"}"));
+            new SofaScoreSession.SofaScoreApiResponse(200, "{\"value\":\"ok\"}"));
 
     Payload payload =
         client.fetch(session, spec, "/api/v1/event/123/statistics", Payload.class);
