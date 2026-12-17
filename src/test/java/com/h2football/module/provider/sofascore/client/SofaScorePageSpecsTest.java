@@ -26,6 +26,23 @@ class SofaScorePageSpecsTest {
   }
 
   @Test
+  void bindsSeasonMetadataToCanonicalTournamentPage() {
+    var spec =
+        SofaScorePageSpecs.seasons(
+            "https://www.sofascore.com/", 17, "england", "premier-league");
+
+    assertThat(spec.loadPageUrl())
+        .isEqualTo("https://www.sofascore.com/football/tournament/england/premier-league/17");
+    assertThat(spec.requiredEndpoint().matches(
+        "https://www.sofascore.com/api/v1/unique-tournament/17/seasons")).isTrue();
+    assertThatThrownBy(
+            () -> SofaScorePageSpecs.seasons(
+                "https://www.sofascore.com", 17, null, "premier-league"))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("categorySlug");
+  }
+
+  @Test
   void bindsEventPageToRequestedWindowAndPage() {
     var spec =
         SofaScorePageSpecs.events(
@@ -82,6 +99,22 @@ class SofaScorePageSpecsTest {
   void buildsPlainRoundWithoutCupMetadata() {
     var round = new SofaScoreDtos.TournamentRound(13, "Round 13", null, null);
     assertThat(SofaScorePageSpecs.roundQuery(round, 0)).isEqualTo("?page=0");
+  }
+
+  @Test
+  void bindsEventAndTeamPagesToTheirOwnApiResources() {
+    var event = SofaScorePageSpecs.eventDetails(
+        "https://www.sofascore.com", 123L, "statistics");
+    assertThat(event.loadPageUrl())
+        .isEqualTo("https://www.sofascore.com/football/match/123");
+    assertThat(event.requiredEndpoint().matches(
+        "https://www.sofascore.com/api/v1/event/123/statistics")).isTrue();
+
+    var team = SofaScorePageSpecs.teamPlayers("https://www.sofascore.com", 17L);
+    assertThat(team.loadPageUrl())
+        .isEqualTo("https://www.sofascore.com/football/team/17");
+    assertThat(team.requiredEndpoint().matches(
+        "https://www.sofascore.com/api/v1/team/17/players")).isTrue();
   }
 
   @Test
