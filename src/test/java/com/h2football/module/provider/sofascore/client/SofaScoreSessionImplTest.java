@@ -52,7 +52,7 @@ class SofaScoreSessionImplTest {
     when(page.isClosed()).thenReturn(false);
     when(page.evaluate("() => document.readyState")).thenReturn("complete");
     when(page.evaluate(anyString(), any()))
-        .thenReturn(Map.of("status", 200, "body", "{\\"events\\":[]}"));
+        .thenReturn(Map.of("status", 200, "body", "{}"));
     var spec =
         SofaScorePageSpecs.eventDetails("https://www.sofascore.com", 123L, "statistics");
 
