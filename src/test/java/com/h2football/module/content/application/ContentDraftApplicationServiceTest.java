@@ -285,12 +285,12 @@ class ContentDraftApplicationServiceTest {
 
     assertThat(result.getTitle()).isEqualTo("Góc nhìn dữ liệu: Home FC vs Away FC");
     assertThat(result.getBody()).startsWith("Biên tập bởi mô hình ngôn ngữ.")
-        .contains("1.65 - 1.10", "72.0", "76.20");
+        .contains("1.65 - 1.10", "48.0%", "76.20");
     assertThat(new ContentDraftQualityService().evaluate(result).passed()).isTrue();
     assertThat(captured.get().evidence())
         .anySatisfy(item -> {
           assertThat(item.key()).isEqualTo("home_win_probability");
-          assertThat(item.value()).isEqualTo("72.0");
+          assertThat(item.value()).isEqualTo("48.0");
         });
   }
 

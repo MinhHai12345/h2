@@ -47,20 +47,19 @@ public class ContentPerformanceIntelligenceService {
     this.minimumSampleSize = minimumSampleSize;
   }
 
-  @Transactional(readOnly = true)
   public IntelligenceReport report(Instant from, Instant to) {
     Instant now = Instant.now(clock);
     Instant end = to == null ? now : to;
     Instant start = from == null ? end.minus(DEFAULT_WINDOW) : from;
-    if (start.isAfter(end) || end.isAfter(now)) {
-      throw new IllegalArgumentException("Performance reporting range is invalid");
+    if (start == null || end == null || !start.isBefore(end) || end.isAfter(now)) {
+      throw new IllegalArgumentException("Performance reporting range must be valid and cannot be in the future");
     }
     if (Duration.between(start, end).compareTo(MAX_WINDOW) > 0) {
       throw new IllegalArgumentException("Performance reporting range must not exceed 93 days");
     }
 
     List<PublicationPerformanceSnapshot> observations =
-        snapshots.findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(
+        snapshots.findAllByObservedAtLessThanAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanOrderByObservedAtDesc(
             end, start, end);
     Map<Long, PublicationPerformanceSnapshot> latest = new LinkedHashMap<>();
     for (PublicationPerformanceSnapshot snapshot : observations) {
@@ -73,7 +72,7 @@ public class ContentPerformanceIntelligenceService {
       if (publication.getStatus() != PublicationStatus.PUBLISHED
           || publication.getPublishedAt() == null
           || publication.getPublishedAt().isBefore(start)
-          || publication.getPublishedAt().isAfter(end)) {
+          || !publication.getPublishedAt().isBefore(end)) {
         continue;
       }
       Set<String> pillars = classify(publication);

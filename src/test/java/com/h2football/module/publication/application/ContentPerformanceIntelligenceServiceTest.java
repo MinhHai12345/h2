@@ -3,13 +3,13 @@ package com.h2football.module.publication.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.h2football.module.content.domain.model.ContentDraft;
 import com.h2football.module.content.domain.model.ContentDraftEvidence;
 import com.h2football.module.publication.domain.model.Publication;
 import com.h2football.module.publication.domain.model.PublicationPerformanceSnapshot;
-import com.h2football.module.publication.domain.model.PublicationPerformanceSource;
 import com.h2football.module.publication.domain.model.PublicationStatus;
 import com.h2football.module.publication.domain.repository.PublicationPerformanceSnapshotRepository;
 import java.time.Clock;
@@ -39,7 +39,9 @@ class ContentPerformanceIntelligenceServiceTest {
   void groupsLatestPublishedObservationsByEvidencePillarAndQualifiesSamples() {
     PublicationPerformanceSnapshot first = snapshot(1L, "home_xg", 100, 8);
     PublicationPerformanceSnapshot second = snapshot(2L, "away_xg", 200, 12);
-    when(snapshots.findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(NOW, NOW.minusSeconds(86400), NOW))
+    when(snapshots
+        .findAllByObservedAtLessThanAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanOrderByObservedAtDesc(
+            NOW, NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(first, second));
 
     var report = service.report(NOW.minusSeconds(86400), NOW);
@@ -52,12 +54,17 @@ class ContentPerformanceIntelligenceServiceTest {
     assertThat(pillar.interactionRatePercent()).isEqualTo(6.7);
     assertThat(pillar.minimumSampleSize()).isEqualTo(2);
     assertThat(pillar.sampleSizeQualified()).isTrue();
+    verify(snapshots)
+        .findAllByObservedAtLessThanAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanOrderByObservedAtDesc(
+            NOW, NOW.minusSeconds(86400), NOW);
   }
 
   @Test
   void keepsUnknownEvidenceVisibleButDoesNotQualifySmallCohort() {
     PublicationPerformanceSnapshot observation = snapshot(3L, "custom_claim", 50, 2);
-    when(snapshots.findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(NOW, NOW.minusSeconds(86400), NOW))
+    when(snapshots
+        .findAllByObservedAtLessThanAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanOrderByObservedAtDesc(
+            NOW, NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(observation));
 
     var report = service.report(NOW.minusSeconds(86400), NOW);
@@ -69,7 +76,11 @@ class ContentPerformanceIntelligenceServiceTest {
   }
 
   @Test
-  void rejectsFutureAndOverlongRanges() {
+  void rejectsEmptyFutureAndOverlongRanges() {
+    assertThatThrownBy(() -> service.report(NOW, NOW))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> service.report(NOW, NOW.minusSeconds(1)))
+        .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> service.report(NOW.minusSeconds(94L * 86400), NOW))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> service.report(NOW.minusSeconds(60), NOW.plusSeconds(1)))

@@ -71,6 +71,19 @@ class ContentGenerationServiceTest {
     verify(breaker).recordFailure();
   }
 
+  @Test
+  void recordsSkippedRequestsWithKnownZeroTokenUsage() {
+    when(breaker.allowRequest()).thenReturn(false);
+    service(ignored -> {
+      throw new AssertionError("Provider must not be called when the circuit is open");
+    }).generate(draft, request, "Baseline title", "Baseline body");
+
+    verify(runs).save(argThat(run -> "SKIPPED".equals(run.getStatus())
+        && run.getPromptTokens() == 0 && run.getCompletionTokens() == 0
+        && BigDecimal.ZERO.compareTo(run.getEstimatedCostUsd()) == 0
+        && "CIRCUIT_OPEN".equals(run.getFailureCode())));
+  }
+
   private ContentGenerationService service(ContentGenerationProvider provider) {
     return new ContentGenerationService(List.of(provider), runs, budget, breaker, validator,
         quality, evaluation, 1800, BigDecimal.ZERO, BigDecimal.ZERO);

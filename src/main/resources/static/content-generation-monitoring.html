@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>H2 · Content Generation Monitoring</title>
+  <style>
+    :root {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f4f6fa;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    .shell { width: min(1440px, calc(100% - 40px)); margin: 0 auto; padding: 34px 0 56px; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+    .eyebrow { color: #64748b; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 7px 0 6px; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.04em; }
+    .subtitle { margin: 0; color: #64748b; font-size: 14px; }
+    .toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; padding: 14px; background: #fff; border: 1px solid #e5eaf1; border-radius: 14px; box-shadow: 0 3px 14px #17203308; }
+    label { display: grid; gap: 5px; color: #64748b; font-size: 11px; font-weight: 700; }
+    input { min-height: 38px; padding: 7px 10px; border: 1px solid #dbe2eb; border-radius: 8px; color: #172033; background: white; font: inherit; }
+    button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: #243b64; color: white; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .status { min-height: 22px; margin: 12px 2px 18px; color: #64748b; font-size: 13px; }
+    .status.error { color: #b42318; }
+    .insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 0 0 18px; }
+    .insight { padding: 13px 15px; border: 1px solid #e5eaf1; border-left: 4px solid #94a3b8; border-radius: 10px; background: #fff; }
+    .insight.WARNING { border-left-color: #d69e36; }
+    .insight.CRITICAL { border-left-color: #cf4b4b; }
+    .insight-title { font-size: 12px; font-weight: 750; }
+    .insight p { margin: 6px 0 0; color: #64748b; font-size: 12px; line-height: 1.5; }
+    .insight small { display: block; margin-top: 7px; color: #475569; font-size: 11px; line-height: 1.45; }
+    .section { margin-top: 25px; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    h2 { margin: 0; font-size: 16px; letter-spacing: -.02em; }
+    .hint { color: #8490a3; font-size: 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .kpi, .panel { min-width: 0; padding: 17px; border: 1px solid #e5eaf1; border-radius: 13px; background: #fff; box-shadow: 0 3px 14px #17203308; }
+    .kpi-label { color: #64748b; font-size: 12px; font-weight: 600; }
+    .kpi-value { margin-top: 9px; font-size: clamp(22px, 2.2vw, 29px); font-weight: 750; letter-spacing: -.04em; overflow-wrap: anywhere; }
+    .kpi-note { margin-top: 5px; color: #8490a3; font-size: 11px; }
+    .grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .panel { padding: 0; overflow: hidden; }
+    .panel-title { padding: 16px 17px; border-bottom: 1px solid #edf0f5; font-size: 13px; font-weight: 700; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 12px; }
+    th, td { padding: 11px 13px; border-bottom: 1px solid #edf0f5; text-align: right; }
+    th { color: #64748b; background: #fafbfd; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    th:first-child, td:first-child { text-align: left; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .empty { padding: 24px; color: #8490a3; text-align: center; }
+    .trend-list { display: grid; gap: 12px; padding: 16px 18px; }
+    .trend-row { display: grid; grid-template-columns: 94px minmax(0, 1fr) 44px; align-items: center; gap: 12px; font-size: 12px; }
+    .trend-date { color: #64748b; }
+    .bar-track { display: flex; height: 10px; overflow: hidden; border-radius: 99px; background: #edf1f6; }
+    .bar-success { background: #27966f; }
+    .bar-rejected { background: #e0a33a; }
+    .bar-failed { background: #d65b5b; }
+    .bar-skipped { background: #94a3b8; }
+    .trend-total { color: #64748b; text-align: right; font-variant-numeric: tabular-nums; }
+    .footnote { margin-top: 22px; color: #8490a3; font-size: 11px; line-height: 1.6; }
+    @media (max-width: 1050px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 24px, 600px); padding-top: 22px; }
+      header { display: grid; }
+      .toolbar { width: 100%; }
+      .toolbar label { flex: 1; min-width: 125px; }
+      .grid-two { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .kpi { padding: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">H2 Football Data Insight</div>
+        <h1>Content Generation Monitoring</h1>
+        <p class="subtitle">Theo dõi chất lượng sinh nội dung, mức sử dụng mô hình và hiệu quả phân phối.</p>
+      </div>
+      <form class="toolbar" id="filters">
+        <label>Từ ngày<input type="date" id="fromDate" required></label>
+        <label>Đến ngày<input type="date" id="toDate" required></label>
+        <button id="refresh" type="submit">Cập nhật dữ liệu</button>
+      </form>
+    </header>
+
+    <div id="status" class="status" role="status" aria-live="polite">Đang tải dữ liệu...</div>
+
+    <section class="section" aria-label="Khuyến nghị vận hành">
+      <div class="section-head"><h2>Operational insights</h2><span class="hint">Cảnh báo và hành động đề xuất theo dữ liệu báo cáo</span></div>
+      <div id="insights" class="insights"><div class="empty">Đang phân tích...</div></div>
+    </section>
+
+
+    <section class="section">
+      <div class="section-head"><h2>Quản lý cảnh báo</h2><span class="hint">Đánh giá, xác nhận và xử lý cảnh báo vận hành</span></div>
+      <div class="panel">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;padding:14px">
+          <label>Người xử lý<input id="alertOperator" maxlength="120" placeholder="Tên người xử lý"></label>
+          <button id="evaluateAlerts" type="button">Đánh giá cảnh báo</button>
+          <span id="alertStatus" class="hint" role="status"></span>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Mức độ</th><th>Mã cảnh báo</th><th>Nội dung</th><th>Trạng thái</th><th>Số lần</th><th>Lần phát hiện gần nhất</th><th>Thao tác</th></tr></thead>
+          <tbody id="alertRows"><tr><td colspan="7" class="empty">Đang tải cảnh báo...</td></tr></tbody>
+        </table></div>
+      </div>
+    </section>
+
+    <section class="kpis" aria-label="Tổng quan">
+      <article class="kpi"><div class="kpi-label">Tổng lượt sinh</div><div class="kpi-value" id="totalRuns">—</div><div class="kpi-note">Tất cả trạng thái</div></article>
+      <article class="kpi"><div class="kpi-label">Tỷ lệ thành công</div><div class="kpi-value" id="successRate">—</div><div class="kpi-note" id="successCount">—</div></article>
+      <article class="kpi"><div class="kpi-label">Token đã sử dụng</div><div class="kpi-value" id="tokens">—</div><div class="kpi-note">Prompt + completion</div></article>
+      <article class="kpi"><div class="kpi-label">Độ trễ trung bình</div><div class="kpi-value" id="latency">—</div><div class="kpi-note">Milliseconds</div></article>
+      <article class="kpi"><div class="kpi-label">Điểm biên tập</div><div class="kpi-value" id="quality">—</div><div class="kpi-note">Trung bình trên các lượt có điểm</div></article>
+      <article class="kpi"><div class="kpi-label">Chi phí ước tính</div><div class="kpi-value" id="cost">—</div><div class="kpi-note" id="costCoverage">—</div></article>
+      <article class="kpi"><div class="kpi-label">Bài đã phân phối</div><div class="kpi-value" id="publications">—</div><div class="kpi-note">Có lượt sinh thành công</div></article>
+      <article class="kpi"><div class="kpi-label">Lượt xem</div><div class="kpi-value" id="views">—</div><div class="kpi-note">Theo snapshot gần nhất</div></article>
+      <article class="kpi"><div class="kpi-label">Tương tác</div><div class="kpi-value" id="interactions">—</div><div class="kpi-note" id="engagement">—</div></article>
+    </section>
+
+
+    
+    <section class="section">
+      <div class="section-head"><h2>Platform Performance Intelligence</h2><span class="hint">Phân tích pillar và khuyến nghị có ngưỡng mẫu</span></div>
+      <div class="grid-two">
+        <div class="panel"><div class="panel-title">Hiệu suất theo nhóm nội dung</div><div class="table-wrap"><table>
+          <thead><tr><th>Nhóm nội dung</th><th>Bài</th><th>Lượt xem</th><th>Tương tác</th><th>Mẫu</th></tr></thead>
+          <tbody id="pillarRows"><tr><td colspan="5" class="empty">Chưa có dữ liệu</td></tr></tbody>
+        </table></div></div>
+        <div class="panel"><div class="panel-title">Khuyến nghị biên tập</div><div id="strategyGuidance" class="empty">Đang phân tích...</div><div class="table-wrap"><table>
+          <thead><tr><th>Ưu tiên</th><th>Định dạng</th><th>Bằng chứng</th></tr></thead>
+          <tbody id="recommendationRows"><tr><td colspan="3" class="empty">Chưa có dữ liệu</td></tr></tbody>
+        </table></div></div>
+      </div>
+    </section>
+
+<section class="section">
+      <div class="section-head"><h2>LLM Cost Intelligence</h2><span class="hint">Chi phí quan sát và độ đầy đủ telemetry</span></div>
+      <div class="kpis">
+        <article class="kpi"><div class="kpi-label">Chi phí quan sát</div><div class="kpi-value" id="observedCost">—</div><div class="kpi-note">Có thể là dữ liệu một phần</div></article>
+        <article class="kpi"><div class="kpi-label">Độ phủ chi phí</div><div class="kpi-value" id="costIntelligenceCoverage">—</div><div class="kpi-note">Lượt có ghi nhận chi phí</div></article>
+        <article class="kpi"><div class="kpi-label">Chi phí / 1.000 token</div><div class="kpi-value" id="costPerThousand">—</div><div class="kpi-note">Chỉ tính khi đủ dữ liệu</div></article>
+        <article class="kpi"><div class="kpi-label">Dự phóng 30 ngày</div><div class="kpi-value" id="monthlyProjection">—</div><div class="kpi-note" id="monthlyBudget">Chưa cấu hình ngân sách</div></article>
+      </div>
+      <div id="costInsights" class="insights" style="margin-top:12px"></div>
+      <div class="panel"><div class="panel-title">Chi phí theo provider / model</div><div class="table-wrap"><table>
+        <thead><tr><th>Provider / Model</th><th>Lượt sinh</th><th>Độ phủ</th><th>Token</th><th>Chi phí đầy đủ</th></tr></thead>
+        <tbody id="costProviderRows"><tr><td colspan="5" class="empty">Chưa có dữ liệu</td></tr></tbody>
+      </table></div></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Hiệu suất theo nhà cung cấp / mô hình</h2><span class="hint">Chi phí chỉ hiển thị khi đủ dữ liệu</span></div>
+      <div class="panel"><div class="table-wrap"><table>
+        <thead><tr><th>Provider / Model</th><th>Tổng lượt</th><th>Thành công</th><th>Tỷ lệ</th><th>Token</th><th>Độ trễ</th><th>Điểm</th><th>Chi phí USD</th><th>Độ phủ chi phí</th></tr></thead>
+        <tbody id="providerRows"><tr><td colspan="9" class="empty">Chưa có dữ liệu</td></tr></tbody>
+      </table></div></div>
+    </section>
+
+    <section class="section grid-two">
+      <div>
+        <div class="section-head"><h2>Xu hướng theo ngày</h2><span class="hint">Phân tách theo trạng thái</span></div>
+        <div class="panel"><div id="dailyRows" class="trend-list"><div class="empty">Chưa có dữ liệu</div></div></div>
+      </div>
+      <div>
+        <div class="section-head"><h2>Hiệu quả theo kênh</h2><span class="hint">Snapshot mới nhất trước thời điểm kết thúc</span></div>
+        <div class="panel"><div class="table-wrap"><table>
+          <thead><tr><th>Kênh</th><th>Bài</th><th>Lượt xem</th><th>Tương tác</th><th>Engagement</th></tr></thead>
+          <tbody id="channelRows"><tr><td colspan="5" class="empty">Chưa có dữ liệu</td></tr></tbody>
+        </table></div></div>
+      </div>
+    </section>
+
+    <p class="footnote">Khoảng thời gian được tính theo UTC, gồm ngày bắt đầu và toàn bộ ngày kết thúc. Tỷ lệ tương tác = (reaction + forward + comment) / views. Dữ liệu hiệu suất phụ thuộc vào các snapshot đã được thu thập; không có snapshot không đồng nghĩa với 0 lượt xem.</p>
+  </main>
+
+  <script>
+    const number = value => new Intl.NumberFormat('vi-VN').format(value ?? 0);
+    const decimal = (value, digits = 1) => value == null ? '—' : new Intl.NumberFormat('vi-VN', { maximumFractionDigits: digits }).format(value);
+    const usd = value => value == null ? 'Chưa đủ dữ liệu' : '$' + Number(value).toFixed(6);
+    const setText = (id, value) => { document.getElementById(id).textContent = value; };
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const dateInputValue = date => date.toISOString().slice(0, 10);
+
+    function initializeDates() {
+      const today = new Date();
+      const start = new Date(today);
+      start.setUTCDate(start.getUTCDate() - 29);
+      document.getElementById('fromDate').value = dateInputValue(start);
+      document.getElementById('toDate').value = dateInputValue(today);
+    }
+
+    function renderInsights(rows) {
+      const target = document.getElementById('insights');
+      if (!rows.length) { target.innerHTML = '<div class="empty">Không có khuyến nghị.</div>'; return; }
+      const labels = { INFO: 'Thông tin', WARNING: 'Cần chú ý', CRITICAL: 'Ưu tiên xử lý' };
+      target.innerHTML = rows.map(item => '<article class="insight ' + escapeHtml(item.severity) + '">' +
+        '<div class="insight-title">' + escapeHtml(labels[item.severity] || item.severity) +
+        ' · ' + escapeHtml(item.message) + '</div><small>Đề xuất: ' +
+        escapeHtml(item.recommendation) + '</small></article>').join('');
+    }
+
+
+
+    function renderPlatformPerformance(data, strategy) {
+      const pillars = document.getElementById('pillarRows');
+      pillars.innerHTML = (data.pillars || []).map(item => '<tr><td>' + escapeHtml(item.pillarType) +
+        '</td><td>' + number(item.publicationCount) + '</td><td>' + number(item.views) +
+        '</td><td>' + decimal(item.interactionRatePercent, 2) + '%</td><td>' +
+        (item.sampleSizeQualified ? 'Đủ mẫu' : 'Chưa đủ (' + number(item.minimumSampleSize) + ')') +
+        '</td></tr>').join('') || '<tr><td colspan="5" class="empty">Chưa có snapshot phù hợp</td></tr>';
+      setText('strategyGuidance', strategy.editorialGuidance || 'Chưa có khuyến nghị.');
+      const rows = document.getElementById('recommendationRows');
+      rows.innerHTML = (strategy.recommendations || []).map(item => '<tr><td>' +
+        escapeHtml(item.pillarType) + '<br><small>' + escapeHtml(item.recommendedAction) +
+        '</small></td><td>' + escapeHtml(item.suggestedFormat) + '</td><td>' +
+        escapeHtml(item.evidenceLevel) + ' · ' + number(item.publicationCount) + ' bài</td></tr>').join('') ||
+        '<tr><td colspan="3" class="empty">Chưa đủ dữ liệu để đề xuất ưu tiên.</td></tr>';
+    }
+
+    function renderCost(data) {
+      setText('observedCost', usd(data.observedCostUsd));
+      setText('costIntelligenceCoverage', number(data.costCoveredRuns) + '/' + number(data.totalRuns) + ' · cost ' + decimal(data.costCoveragePercent, 1) + '% · token P/C ' + decimal(data.promptTokenCoveragePercent, 1) + '/' + decimal(data.completionTokenCoveragePercent, 1) + '%');
+      setText('costPerThousand', data.costPerThousandTokensUsd == null ? '—' : usd(data.costPerThousandTokensUsd));
+      setText('monthlyProjection', data.projectedMonthlyCostUsd == null ? '—' : usd(data.projectedMonthlyCostUsd));
+      setText('monthlyBudget', data.monthlyBudgetUsd == null ? 'Chưa cấu hình ngân sách' : 'Ngân sách: ' + usd(data.monthlyBudgetUsd));
+      const insights = document.getElementById('costInsights');
+      insights.innerHTML = (data.insights || []).map(item =>
+        '<article class="insight ' + escapeHtml(item.severity) + '"><div class="insight-title">' +
+        escapeHtml(item.message) + '</div><small>' + escapeHtml(item.recommendation) +
+        '</small></article>').join('') || '<div class="empty">Không có cảnh báo chi phí.</div>';
+      const rows = document.getElementById('costProviderRows');
+      rows.innerHTML = (data.providers || []).map(item => '<tr><td>' +
+        escapeHtml(item.provider) + ' / ' + escapeHtml(item.model) + '</td><td>' +
+        number(item.totalRuns) + '</td><td>' + number(item.costCoveredRuns) + '/' +
+        number(item.totalRuns) + ' (' + decimal(item.costCoveragePercent, 1) + '%)</td><td>' +
+        number(item.totalTokens) + '</td><td>' + escapeHtml(usd(item.completeCostUsd)) +
+        '</td></tr>').join('') || '<tr><td colspan="5" class="empty">Chưa có dữ liệu</td></tr>';
+    }
+
+    async function loadAlerts() {
+      const response = await fetch('/api/fb/content/generation/alerts', { headers: { 'Accept': 'application/json' } });
+      if (!response.ok) throw new Error('Không thể tải danh sách cảnh báo.');
+      const rows = await response.json();
+      const target = document.getElementById('alertRows');
+      target.innerHTML = rows.map(item => '<tr><td>' + escapeHtml(item.severity) +
+        '</td><td>' + escapeHtml(item.alertCode) + '</td><td>' + escapeHtml(item.message) +
+        '<br><small>' + escapeHtml(item.recommendation) + '</small></td><td>' +
+        escapeHtml(item.status) + '</td><td>' + number(item.occurrenceCount) +
+        '</td><td>' + escapeHtml(item.lastDetectedAt) + '</td><td>' +
+        (item.status === 'RESOLVED' ? '—' :
+          '<button type="button" data-alert-action="acknowledge" data-alert-id="' + item.id + '">Xác nhận</button> ' +
+          '<button type="button" data-alert-action="resolve" data-alert-id="' + item.id + '">Đã xử lý</button>') +
+        '</td></tr>').join('') || '<tr><td colspan="7" class="empty">Chưa có cảnh báo.</td></tr>';
+    }
+
+    async function evaluateAlerts() {
+      const from = document.getElementById('fromDate').value;
+      const to = document.getElementById('toDate').value;
+      const start = new Date(from + 'T00:00:00.000Z');
+      const end = new Date(to + 'T00:00:00.000Z');
+      end.setUTCDate(end.getUTCDate() + 1);
+      const reportEnd = to === dateInputValue(new Date()) ? new Date() : end;
+      const params = new URLSearchParams({ from: start.toISOString(), to: reportEnd.toISOString() });
+      const status = document.getElementById('alertStatus');
+      status.textContent = 'Đang đánh giá...';
+      const response = await fetch('/api/fb/content/generation/alerts/evaluate?' + params.toString(), { method: 'POST' });
+      if (!response.ok) throw new Error('Đánh giá cảnh báo thất bại.');
+      const result = await response.json();
+      await loadAlerts();
+      status.textContent = 'Đã đánh giá; ' + number(result.detectedCount) + ' cảnh báo đang được ghi nhận.';
+    }
+
+    async function updateAlert(id, action) {
+      const operator = document.getElementById('alertOperator').value.trim();
+      if (!operator) { document.getElementById('alertStatus').textContent = 'Nhập người xử lý trước khi cập nhật.'; return; }
+      const response = await fetch('/api/fb/content/generation/alerts/' + encodeURIComponent(id) + '/' + action, {
+        method: 'POST', headers: { 'X-Operator': operator }
+      });
+      if (!response.ok) throw new Error('Không thể cập nhật cảnh báo.');
+      await loadAlerts();
+      document.getElementById('alertStatus').textContent = 'Đã cập nhật trạng thái cảnh báo.';
+    }
+
+    function renderSummary(data) {
+      const s = data.summary;
+      const p = data.publishedPerformance;
+      setText('totalRuns', number(s.totalRuns));
+      setText('successRate', decimal(s.successRatePercent, 2) + '%');
+      setText('successCount', number(s.succeeded) + ' thành công · ' + number(s.rejected) + ' bị từ chối · ' + number(s.failed) + ' lỗi · ' + number(s.skipped) + ' bỏ qua');
+      setText('tokens', number(s.promptTokens + s.completionTokens));
+      setText('latency', s.averageLatencyMillis == null ? '—' : decimal(s.averageLatencyMillis) + ' ms');
+      setText('quality', decimal(s.averageQualityScore));
+      setText('cost', usd(s.estimatedCostUsd));
+      setText('costCoverage', number(s.costCoverageRuns) + '/' + number(s.totalRuns) + ' lượt · ' + decimal(s.costCoveragePercent, 2) + '% dữ liệu chi phí');
+      setText('publications', number(p.publicationCount));
+      setText('views', number(p.views));
+      setText('interactions', number(p.interactions));
+      setText('engagement', decimal(p.engagementRatePercent, 2) + '% engagement');
+    }
+
+    function renderProviders(rows) {
+      const target = document.getElementById('providerRows');
+      if (!rows.length) { target.innerHTML = '<tr><td colspan="9" class="empty">Không có lượt sinh trong khoảng thời gian này.</td></tr>'; return; }
+      target.innerHTML = rows.map(row => '<tr>' +
+        '<td>' + escapeHtml(row.provider) + ' / ' + escapeHtml(row.model) + '</td>' +
+        '<td>' + number(row.totalRuns) + '</td><td>' + number(row.succeeded) + '</td>' +
+        '<td>' + decimal(row.successRatePercent, 2) + '%</td>' +
+        '<td>' + number(row.promptTokens + row.completionTokens) + '</td>' +
+        '<td>' + (row.averageLatencyMillis == null ? '—' : decimal(row.averageLatencyMillis) + ' ms') + '</td>' +
+        '<td>' + decimal(row.averageQualityScore) + '</td><td>' + escapeHtml(usd(row.estimatedCostUsd)) + '</td>' +
+        '<td>' + number(row.costCoverageRuns) + '/' + number(row.totalRuns) + ' (' + decimal(row.costCoveragePercent, 1) + '%)</td></tr>').join('');
+    }
+
+    function renderDaily(rows) {
+      const target = document.getElementById('dailyRows');
+      if (!rows.length) { target.innerHTML = '<div class="empty">Không có dữ liệu theo ngày.</div>'; return; }
+      const max = Math.max(1, ...rows.map(row => row.totalRuns));
+      target.innerHTML = rows.map(row => {
+        const width = value => row.totalRuns ? value / max * 100 : 0;
+        return '<div class="trend-row"><span class="trend-date">' + escapeHtml(row.date) + '</span>' +
+          '<div class="bar-track" title="Thành công: ' + row.succeeded + ', từ chối: ' + row.rejected + ', lỗi: ' + row.failed + ', bỏ qua: ' + row.skipped + '">' +
+          '<span class="bar-success" style="width:' + width(row.succeeded) + '%"></span>' +
+          '<span class="bar-rejected" style="width:' + width(row.rejected) + '%"></span>' +
+          '<span class="bar-failed" style="width:' + width(row.failed) + '%"></span>' +
+          '<span class="bar-skipped" style="width:' + width(row.skipped) + '%"></span></div>' +
+          '<strong class="trend-total">' + number(row.totalRuns) + '</strong></div>';
+      }).join('');
+    }
+
+    function renderChannels(rows) {
+      const target = document.getElementById('channelRows');
+      if (!rows.length) { target.innerHTML = '<tr><td colspan="5" class="empty">Chưa có snapshot hiệu suất cho các bài phù hợp.</td></tr>'; return; }
+      target.innerHTML = rows.map(row => '<tr><td>' + escapeHtml(row.channelId) + '</td>' +
+        '<td>' + number(row.publicationCount) + '</td><td>' + number(row.views) + '</td>' +
+        '<td>' + number(row.interactions) + '</td><td>' + decimal(row.engagementRatePercent, 2) + '%</td></tr>').join('');
+    }
+
+    async function loadReport(event) {
+      if (event) event.preventDefault();
+      const from = document.getElementById('fromDate').value;
+      const to = document.getElementById('toDate').value;
+      const status = document.getElementById('status');
+      const button = document.getElementById('refresh');
+      if (!from || !to || from > to) {
+        status.textContent = 'Vui lòng chọn khoảng ngày hợp lệ.';
+        status.className = 'status error';
+        return;
+      }
+      const start = new Date(from + 'T00:00:00.000Z');
+      const end = new Date(to + 'T00:00:00.000Z');
+      end.setUTCDate(end.getUTCDate() + 1);
+      const todayUtc = dateInputValue(new Date());
+      const selectedEndIsToday = to === todayUtc;
+      const reportEnd = selectedEndIsToday ? new Date() : end;
+      const params = new URLSearchParams({ from: start.toISOString(), to: reportEnd.toISOString() });
+      button.disabled = true;
+      status.textContent = 'Đang tải dữ liệu...';
+      status.className = 'status';
+      try {
+        const response = await fetch('/api/fb/content/generation/monitoring?' + params.toString(), {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => null);
+          throw new Error(error?.message || 'Không thể tải báo cáo (HTTP ' + response.status + ').');
+        }
+        const report = await response.json();
+        const costResponse = await fetch('/api/fb/content/generation/cost-intelligence?' + params.toString(), { headers: { 'Accept': 'application/json' } });
+        if (!costResponse.ok) throw new Error('Không thể tải phân tích chi phí.');
+        renderCost(await costResponse.json());
+        const performanceUrl = '/api/fb/publications/performance/intelligence?' + params.toString();
+        const strategyUrl = '/api/fb/publications/performance/editorial-strategy?' + params.toString();
+        const [performanceResponse, strategyResponse] = await Promise.all([fetch(performanceUrl), fetch(strategyUrl)]);
+        if (!performanceResponse.ok || !strategyResponse.ok) throw new Error('Không thể tải phân tích hiệu suất nội dung.');
+        renderPlatformPerformance(await performanceResponse.json(), await strategyResponse.json());
+        await loadAlerts();
+        renderInsights(report.insights || []);
+        renderSummary(report);
+        renderProviders(report.providerModels || []);
+        renderDaily(report.daily || []);
+        renderChannels(report.publishedPerformance?.channels || []);
+        status.textContent = 'Cập nhật thành công · ' + new Date().toLocaleString('vi-VN') +
+          ' · UTC range: ' + report.from + ' → ' + report.to;
+      } catch (error) {
+        status.textContent = error.message || 'Đã xảy ra lỗi khi tải dữ liệu.';
+        status.className = 'status error';
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    initializeDates();
+    document.getElementById('filters').addEventListener('submit', loadReport);
+    document.getElementById('evaluateAlerts').addEventListener('click', () => evaluateAlerts().catch(error => {
+      document.getElementById('alertStatus').textContent = error.message;
+    }));
+    document.getElementById('alertRows').addEventListener('click', event => {
+      const button = event.target.closest('button[data-alert-action]');
+      if (button) updateAlert(button.dataset.alertId, button.dataset.alertAction).catch(error => {
+        document.getElementById('alertStatus').textContent = error.message;
+      });
+    });
+    loadReport();
+  </script>
+</body>
+</html>

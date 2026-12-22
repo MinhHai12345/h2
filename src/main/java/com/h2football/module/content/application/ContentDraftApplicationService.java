@@ -182,8 +182,10 @@ public class ContentDraftApplicationService {
             snapshot.getModelVersion(),
             TEMPLATE_VERSION,
             revision);
-    activeProfile.ifPresent(profile -> draft.attachStrategyProfile(
-        profile.profileVersion(), resolveStrategyGuidance(profile)));
+    if (activeProfile.isPresent()) {
+      var profile = activeProfile.get();
+      draft.attachStrategyProfile(profile.profileVersion(), resolveStrategyGuidance(profile));
+    }
     if (status == ContentDraftStatus.GENERATED) {
       addEvidence(draft, snapshot);
       draft = drafts.save(draft);
