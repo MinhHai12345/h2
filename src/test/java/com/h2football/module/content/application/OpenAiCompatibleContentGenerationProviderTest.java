@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -43,7 +44,7 @@ class OpenAiCompatibleContentGenerationProviderTest {
     when(request.uri("chat/completions")).thenReturn(requestBody);
     when(requestBody.header(anyString(), any(String[].class))).thenReturn(requestBody);
     when(requestBody.contentType(MediaType.APPLICATION_JSON)).thenReturn(requestBody);
-    when(requestBody.bodyValue(any())).thenReturn(headers);
+    doReturn(headers).when(requestBody).bodyValue(any());
     when(headers.retrieve()).thenReturn(response);
     provider = new OpenAiCompatibleContentGenerationProvider(
         builder, mapper, "https://llm.example/v1", "test-secret",
