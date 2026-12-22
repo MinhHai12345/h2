@@ -56,7 +56,7 @@ class ModelMonitoringAutomaticRollbackTest {
     var monitoring = mock(ModelDegradationMonitoringApplicationService.class);
     var runs = mock(ModelMonitoringRunRepository.class);
     var alerts = mock(ModelMonitoringAlertRepository.class);
-    var registry = mock(ModelRegistryApplicationService.class);
+    var rollback = mock(ModelAutomaticRollbackApplicationService.class);
     var history = mock(ModelActivationHistoryRepository.class);
     var report = new ModelDegradationMonitoringApplicationService.ModelMonitoringReport(
         9L, Provider.SOFASCORE, "v2",
