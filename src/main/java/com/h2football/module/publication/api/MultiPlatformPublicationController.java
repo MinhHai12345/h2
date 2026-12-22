@@ -3,6 +3,10 @@ package com.h2football.module.publication.api;
 import com.h2football.module.publication.application.MultiPlatformPublicationService;
 import com.h2football.module.publication.application.PublicationChannelAdapterRegistry;
 import com.h2football.module.publication.application.PublicationPlatform;
+import com.h2football.module.publication.application.PublicationIdempotencyService;
+import com.h2football.module.publication.application.IdempotencyConflictException;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.h2football.module.publication.domain.model.Publication;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -26,12 +30,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class MultiPlatformPublicationController {
   private final MultiPlatformPublicationService publications;
   private final PublicationChannelAdapterRegistry adapters;
+  private final PublicationIdempotencyService idempotency;
 
+  @Autowired
   public MultiPlatformPublicationController(
       MultiPlatformPublicationService publications,
-      PublicationChannelAdapterRegistry adapters) {
+      PublicationChannelAdapterRegistry adapters,
+      PublicationIdempotencyService idempotency) {
     this.publications = publications;
     this.adapters = adapters;
+    this.idempotency = idempotency;
   }
 
   @GetMapping("/capabilities")
@@ -44,9 +52,17 @@ public class MultiPlatformPublicationController {
   public PublicationResponse publish(
       @PathVariable PublicationPlatform platform,
       @PathVariable @Positive Long draftId,
+      @RequestHeader("Idempotency-Key") String idempotencyKey,
       @Valid @RequestBody PublishRequest request) {
-    return PublicationResponse.from(
-        publications.publish(draftId, platform, request.destination()));
+    PublicationIdempotencyService.Reservation reservation =
+        idempotency.reserve(idempotencyKey, draftId, platform.name(), request.destination().trim());
+    if (!reservation.owner()) {
+      if (reservation.publicationId() == null) throw new IdempotencyConflictException();
+      return PublicationResponse.from(publications.get(reservation.publicationId()));
+    }
+    Publication publication = publications.publish(draftId, platform, request.destination());
+    idempotency.complete(idempotencyKey, publication.getId());
+    return PublicationResponse.from(publication);
   }
 
   public record PublishRequest(@NotBlank @Size(max = 160) String destination) {}

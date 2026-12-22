@@ -12,6 +12,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 public class MultiPlatformPublicationService {
@@ -24,7 +25,10 @@ public class MultiPlatformPublicationService {
   private final ChannelContentFormatter formatter;
   private final PublicationRetryPolicy retryPolicy;
   private final Clock clock;
+  private final PublicationDeadLetterService deadLetters;
+  private final PublicationAuditService audit;
 
+  @Autowired
   public MultiPlatformPublicationService(
       ContentDraftRepository drafts,
       ContentDraftReadinessService readiness,
@@ -32,7 +36,9 @@ public class MultiPlatformPublicationService {
       PublicationChannelAdapterRegistry adapters,
       ChannelContentFormatter formatter,
       PublicationRetryPolicy retryPolicy,
-      Clock clock) {
+      Clock clock,
+      PublicationDeadLetterService deadLetters,
+      PublicationAuditService audit) {
     this.drafts = drafts;
     this.readiness = readiness;
     this.state = state;
@@ -40,6 +46,8 @@ public class MultiPlatformPublicationService {
     this.formatter = formatter;
     this.retryPolicy = retryPolicy;
     this.clock = clock;
+    this.deadLetters = deadLetters;
+    this.audit = audit;
   }
 
   public Publication publish(Long draftId, PublicationPlatform platform, String destination) {
@@ -90,6 +98,9 @@ public class MultiPlatformPublicationService {
       return state.get(begin.publicationId());
     }
 
+    Publication current = state.get(begin.publicationId());
+    if (audit != null) audit.record(current, "ATTEMPT_STARTED", "PENDING", "SENDING", "SYSTEM", "Provider dispatch started");
+
     PublicationDeliveryResult delivery;
     try {
       delivery = adapter.publish(normalizedDestination, formatted);
@@ -119,12 +130,17 @@ public class MultiPlatformPublicationService {
 
     state.completeExternalAttempt(
         begin.publicationId(), begin.attemptNumber(), platform, delivery);
+    Publication completed = state.get(begin.publicationId());
+    if (audit != null) audit.record(completed, "ATTEMPT_COMPLETED", "SENDING", completed.getStatus().name(), "SYSTEM", delivery.errorCode());
 
     if (delivery.outcome() == PublicationDeliveryResult.Outcome.DEFINITIVE_FAILURE) {
       PublicationRetryPolicy.Decision decision =
           retryPolicy.evaluate(begin.attemptNumber(), delivery, Instant.now(clock));
       if (decision.retryAllowed()) {
         state.scheduleRetry(begin.publicationId(), begin.attemptNumber(), decision.retryAt());
+        if (audit != null) audit.record(state.get(begin.publicationId()), "RETRY_SCHEDULED", "FAILED", "RETRY_WAIT", "SYSTEM", decision.reason());
+      } else if (retryPolicy.isRetryLimitReached(begin.attemptNumber(), delivery) && deadLetters != null) {
+        deadLetters.moveToDeadLetter(begin.publicationId(), "Automatic retry limit reached: " + delivery.errorCode());
       }
     }
     return state.get(begin.publicationId());

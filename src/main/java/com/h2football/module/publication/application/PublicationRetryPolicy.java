@@ -69,5 +69,13 @@ public class PublicationRetryPolicy {
             : "Provider retry-after hint is respected within the configured maximum delay");
   }
 
+  public boolean isRetryLimitReached(int completedAttempts, PublicationDeliveryResult result) {
+    return result != null
+        && result.outcome() == PublicationDeliveryResult.Outcome.DEFINITIVE_FAILURE
+        && result.httpStatus() != null
+        && (result.httpStatus() == 408 || result.httpStatus() == 429)
+        && completedAttempts >= maximumAttempts;
+  }
+
   public record Decision(boolean retryAllowed, Instant retryAt, String reason) {}
 }
