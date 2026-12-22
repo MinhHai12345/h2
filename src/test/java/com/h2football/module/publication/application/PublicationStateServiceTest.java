@@ -33,6 +33,7 @@ class PublicationStateServiceTest {
 
   @Mock private PublicationRepository publications;
   @Mock private PublicationAttemptRepository attempts;
+  @Mock private PublicationAuditService audit;
 
   private PublicationStateService service;
   private ContentDraft draft;
@@ -91,6 +92,23 @@ class PublicationStateServiceTest {
     ArgumentCaptor<PublicationAttempt> captor = ArgumentCaptor.forClass(PublicationAttempt.class);
     verify(attempts).saveAndFlush(captor.capture());
     assertThat(captor.getValue().getStatus()).isEqualTo(PublicationAttemptStatus.STARTED);
+  }
+
+  @Test
+  void recordsAuditEventWhenAnAttemptStarts() {
+    when(publications.findForUpdate(44L, "@h2_channel"))
+        .thenReturn(Optional.of(publication));
+
+    service.beginAttempt(draft, "@h2_channel", PublicationPlatform.FACEBOOK);
+
+    verify(audit)
+        .record(
+            publication,
+            "ATTEMPT_STARTED",
+            "PENDING",
+            "SENDING",
+            "SYSTEM",
+            "Provider dispatch started");
   }
 
   @Test
