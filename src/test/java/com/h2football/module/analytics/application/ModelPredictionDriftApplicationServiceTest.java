@@ -1,6 +1,7 @@
 package com.h2football.module.analytics.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -45,8 +46,9 @@ class ModelPredictionDriftApplicationServiceTest {
     champion.promote(Instant.parse("2026-01-01T00:00:00Z"));
     when(registry.findFirstByProviderAndStatus(Provider.SOFASCORE, ModelRegistryStatus.CHAMPION))
         .thenReturn(Optional.of(champion));
-    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(4L, Provider.SOFASCORE))
-        .thenReturn(snapshotsWithProbabilities(List.of("0.60", "0.60"), List.of("0.85", "0.85")));
+    doReturn(snapshotsWithProbabilities(List.of("0.60", "0.60"), List.of("0.85", "0.85")))
+        .when(snapshots)
+        .findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(4L, Provider.SOFASCORE);
     var report = service.detect(4L, Provider.SOFASCORE, 2, new BigDecimal("0.15"));
     assertThat(report.modelVersion()).isEqualTo("v3");
     assertThat(report.status()).isEqualTo(ModelPredictionDriftApplicationService.DriftStatus.DRIFT_DETECTED);
@@ -59,8 +61,9 @@ class ModelPredictionDriftApplicationServiceTest {
     champion.promote(Instant.parse("2026-01-01T00:00:00Z"));
     when(registry.findFirstByProviderAndStatus(Provider.SOFASCORE, ModelRegistryStatus.CHAMPION))
         .thenReturn(Optional.of(champion));
-    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(4L, Provider.SOFASCORE))
-        .thenReturn(snapshotsWithProbabilities(List.of("0.60", "0.60"), List.of("0.62", "0.62")));
+    doReturn(snapshotsWithProbabilities(List.of("0.60", "0.60"), List.of("0.62", "0.62")))
+        .when(snapshots)
+        .findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(4L, Provider.SOFASCORE);
     assertThat(service.detect(4L, Provider.SOFASCORE, 2, new BigDecimal("0.15")).status())
         .isEqualTo(ModelPredictionDriftApplicationService.DriftStatus.STABLE);
   }
