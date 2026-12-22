@@ -70,3 +70,27 @@ All `/api/fb/publications/**` endpoints require the `X-Publication-Admin-Key` he
 - Meta Page Feed: https://developers.facebook.com/docs/graph-api/reference/page/feed/
 - YouTube Data API `videos.insert`: https://developers.google.com/youtube/v3/docs/videos/insert
 - TikTok Content Posting API: https://developers.tiktok.com/docs/en/content-posting-api-overview/
+
+
+## Delivery operations and recovery
+
+The operations API is protected by the same publication administration key:
+
+- `GET /api/fb/publications/operations/dead-letter` lists exhausted deliveries.
+- `POST /api/fb/publications/operations/{publicationId}/dead-letter/requeue` requeues a dead-letter item. The request requires an operator and a reason.
+- `GET /api/fb/publications/operations/{publicationId}/audit` returns the append-only lifecycle audit history.
+- `GET /api/fb/publications/operations/metrics` returns queue counts, 24-hour delivery indicators and operational alerts.
+- Micrometer exposes `h2.publication.deliveries` gauges tagged by lifecycle status through the Actuator metrics endpoint.
+
+Publishing requests must include an `Idempotency-Key` header (maximum 128 characters). The request fingerprint binds the key to draft, provider and destination. Reusing a key for a different request returns HTTP 409. An in-progress duplicate is rejected rather than dispatched again. Unfinished reservations carry a configurable lease (`APP_SOCIAL_PUBLICATION_IDEMPOTENCY_LEASE_SECONDS`, default 120 seconds); after a process crash, the same request can reclaim an expired lease. Completed keys replay the original publication.
+
+Manual dead-letter recovery starts a fresh retry budget while preserving the globally increasing attempt number, so attempt history remains unique and auditable.
+
+## Delivery operations schema
+
+Apply these manual migrations in order after `V20261222_04`:
+
+1. `V20261222_05__publication_delivery_operations.sql`
+2. `V20261222_06__publication_recovery_controls.sql`
+
+Flyway remains disabled in the current application configuration. Back up the database, inspect the existing columns and constraints, and apply each migration exactly once. Migration 06 adds reservation leases and retry-cycle boundaries; do not edit or re-run an already applied migration. Verify the resulting schema before enabling publication dispatch.
