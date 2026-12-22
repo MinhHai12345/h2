@@ -1,5 +1,9 @@
 # Content Generation Monitoring Dashboard
 
+## Dashboard
+
+Open `/content-generation-monitoring.html` after starting the Spring Boot application. The responsive page includes date filters, generation KPIs, provider/model comparison, daily status trends and channel performance. It uses the same-origin monitoring API and has no external JavaScript or chart-library dependency.
+
 ## API
 
 `GET /api/fb/content/generation/monitoring`
