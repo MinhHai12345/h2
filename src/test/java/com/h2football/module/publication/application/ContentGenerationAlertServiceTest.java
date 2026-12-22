@@ -1,18 +1,18 @@
 package com.h2football.module.publication.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.h2football.module.publication.domain.model.ContentGenerationAlert;
+import com.h2football.module.publication.domain.model.ContentGenerationAlertStatus;
 import com.h2football.module.publication.domain.repository.ContentGenerationAlertRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class ContentGenerationAlertServiceTest {
@@ -26,22 +26,23 @@ class ContentGenerationAlertServiceTest {
       new ContentGenerationAlertService(repository, monitoring, clock);
 
   @Test
-  void persistsOperationalInsightsAsDeduplicatedAlerts() {
+  void persistsOperationalInsightsThroughAtomicDeduplication() {
     var insight = new ContentGenerationMonitoringService.OperationalInsight(
         "LOW_SUCCESS_RATE", "WARNING", "Generation success rate is low",
         "Review provider errors and generation quality.");
     when(monitoring.report(null, null)).thenReturn(report(List.of(
         insight, new ContentGenerationMonitoringService.OperationalInsight(
             "GENERATION_HEALTHY", "INFO", "Healthy", "Keep monitoring."))));
-    when(repository.findByAlertCode("LOW_SUCCESS_RATE")).thenReturn(Optional.empty());
-    when(repository.save(any(ContentGenerationAlert.class)))
-        .thenAnswer(invocation -> invocation.getArgument(0));
-    when(repository.findAllByOrderByLastDetectedAtDesc()).thenReturn(List.of());
+    when(repository.findAllByOrderByLastDetectedAtDesc(
+        org.mockito.ArgumentMatchers.any(org.springframework.data.domain.Pageable.class)))
+        .thenReturn(List.of());
 
     var result = service.evaluate(null, null);
 
     assertThat(result.detectedCount()).isEqualTo(1);
-    verify(repository).save(any(ContentGenerationAlert.class));
+    verify(repository).recordDetection("LOW_SUCCESS_RATE", "WARNING",
+        "Generation success rate is low", "Review provider errors and generation quality.",
+        clock.instant());
   }
 
   @Test
@@ -51,12 +52,25 @@ class ContentGenerationAlertServiceTest {
             "GENERATION_HEALTHY", "INFO", "Healthy", "Keep monitoring."),
         new ContentGenerationMonitoringService.OperationalInsight(
             "NO_GENERATION_DATA", "INFO", "No data", "Collect data."))));
-    when(repository.findAllByOrderByLastDetectedAtDesc()).thenReturn(List.of());
+    when(repository.findAllByOrderByLastDetectedAtDesc(
+        org.mockito.ArgumentMatchers.any(org.springframework.data.domain.Pageable.class)))
+        .thenReturn(List.of());
 
     var result = service.evaluate(null, null);
 
     assertThat(result.detectedCount()).isZero();
-    verify(repository, org.mockito.Mockito.never()).save(any());
+    verify(repository, never()).recordDetection(
+        org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
+        org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
+        org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void validatesPaginationBounds() {
+    assertThatThrownBy(() -> service.list(null, -1, 10))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> service.list(ContentGenerationAlertStatus.OPEN, 0, 101))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   private ContentGenerationMonitoringService.MonitoringReport report(
