@@ -80,7 +80,7 @@ class PublicationStateServiceTest {
         .thenReturn(Optional.of(publication));
 
     PublicationStateService.BeginAttemptResult result =
-        service.beginAttempt(draft, "@h2_channel");
+        service.beginAttempt(draft, "@h2_channel", PublicationPlatform.FACEBOOK);
 
     assertThat(result.shouldSend()).isTrue();
     assertThat(result.publicationId()).isEqualTo(88L);

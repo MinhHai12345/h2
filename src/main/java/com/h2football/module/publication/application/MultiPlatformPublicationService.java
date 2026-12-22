@@ -78,19 +78,17 @@ public class MultiPlatformPublicationService {
           platform + " publication adapter is not configured or its API capability is gated");
     }
 
+    // Validate/format before creating an attempt; local failures must not strand SENDING.
+    PublicationContent source = new PublicationContent(draft.getTitle(), draft.getBody(), null);
+    PublicationContent formatted =
+        new PublicationContent(
+            source.title(), source.body(), null, formatter.format(platform, source));
+
     PublicationStateService.BeginAttemptResult begin =
         state.beginAttempt(draft, identity, platform);
     if (!begin.shouldSend()) {
       return state.get(begin.publicationId());
     }
-
-    PublicationContent source = new PublicationContent(draft.getTitle(), draft.getBody(), null);
-    PublicationContent formatted =
-        new PublicationContent(
-            source.title(),
-            source.body(),
-            null,
-            formatter.format(platform, source));
 
     PublicationDeliveryResult delivery;
     try {
@@ -146,7 +144,9 @@ public class MultiPlatformPublicationService {
         String identity = publication.getChannelId();
         String prefix = platform.name() + ":";
         String destination =
-            identity.startsWith(prefix) ? identity.substring(prefix.length()) : identity;
+            platform == PublicationPlatform.TELEGRAM
+                ? identity
+                : identity.startsWith(prefix) ? identity.substring(prefix.length()) : identity;
         publish(publication.getDraft().getId(), platform, destination);
         processed++;
       } catch (RuntimeException exception) {

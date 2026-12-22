@@ -62,6 +62,9 @@ public class PublicationStateService {
 
   @Transactional
   public Publication scheduleRetry(Long publicationId, int attemptNumber, Instant retryAt) {
+    if (retryAt == null || !retryAt.isAfter(Instant.now(clock))) {
+      throw new IllegalArgumentException("retryAt must be in the future");
+    }
     Publication publication = lockPublication(publicationId);
     if (publication.getAttemptCount() != attemptNumber
         || publication.getStatus() != PublicationStatus.FAILED) {
@@ -80,6 +83,15 @@ public class PublicationStateService {
 
   @Transactional
   public BeginAttemptResult beginAttempt(ContentDraft draft, String channelId) {
+    return beginAttempt(draft, channelId, PublicationPlatform.TELEGRAM);
+  }
+
+  @Transactional
+  public BeginAttemptResult beginAttempt(
+      ContentDraft draft, String channelId, PublicationPlatform platform) {
+    if (draft == null || channelId == null || channelId.isBlank() || platform == null) {
+      throw new IllegalArgumentException("Draft, channel and provider platform are required");
+    }
     Publication publication =
         publications
             .findForUpdate(draft.getId(), channelId)
@@ -104,7 +116,7 @@ public class PublicationStateService {
           "Publication delivery must be reconciled before another send");
     }
 
-    int attemptNumber = publication.beginAttempt();
+    int attemptNumber = publication.beginAttempt(platform.name());
     publications.saveAndFlush(publication);
     attempts.saveAndFlush(
         new PublicationAttempt(publication, attemptNumber, Instant.now(clock)));
@@ -127,7 +139,11 @@ public class PublicationStateService {
     PublicationAttempt attempt = findAttempt(publicationId, attemptNumber);
     if (status == PublicationStatus.DELIVERY_UNKNOWN) {
       attempt.markDeliveryUnknown(
-          completedAt, result.httpStatus(), result.errorCode(), result.responseSummary());
+          completedAt,
+          result.httpStatus(),
+          platform.name(),
+          result.errorCode(),
+          result.responseSummary());
     } else {
       attempt.complete(
           toAttemptStatus(status),
@@ -152,8 +168,8 @@ public class PublicationStateService {
     PublicationStatus status =
         switch (result.outcome()) {
           case DELIVERED -> PublicationStatus.PUBLISHED;
-          case DEFINITIVE_FAILURE -> PublicationStatus.FAILED;
-          case DELIVERY_UNKNOWN, UNSUPPORTED -> PublicationStatus.DELIVERY_UNKNOWN;
+          case DEFINITIVE_FAILURE, UNSUPPORTED -> PublicationStatus.FAILED;
+          case DELIVERY_UNKNOWN -> PublicationStatus.DELIVERY_UNKNOWN;
         };
     publication.completeExternal(
         status, platform.name(), result.externalPostId(), result.errorCode(), completedAt);
@@ -228,10 +244,11 @@ public class PublicationStateService {
     PublicationAttempt attempt = findAttempt(publicationId, publication.getAttemptCount());
     if (attempt.getStatus() == PublicationAttemptStatus.STARTED
         || attempt.getStatus() == PublicationAttemptStatus.DELIVERY_UNKNOWN) {
-      attempt.complete(
+      attempt.completeExternal(
           PublicationAttemptStatus.FAILED,
           Instant.now(clock),
           null,
+          publication.getProviderPlatform(),
           null,
           "MANUALLY_CONFIRMED_NOT_DELIVERED",
           "Manually reconciled: " + reason);
