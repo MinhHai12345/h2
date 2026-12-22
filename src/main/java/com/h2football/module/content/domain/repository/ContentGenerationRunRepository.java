@@ -23,6 +23,8 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
              count(r) as runCount,
              sum(coalesce(r.promptTokens, 0)) as promptTokens,
              sum(coalesce(r.completionTokens, 0)) as completionTokens,
+             count(r.promptTokens) as promptTokenSampleCount,
+             count(r.completionTokens) as completionTokenSampleCount,
              avg(r.latencyMillis) as averageLatencyMillis,
              avg(r.qualityScore) as averageQualityScore,
              count(r.qualityScore) as qualitySampleCount,
@@ -55,6 +57,8 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
     long getRunCount();
     Long getPromptTokens();
     Long getCompletionTokens();
+    long getPromptTokenSampleCount();
+    long getCompletionTokenSampleCount();
     Double getAverageLatencyMillis();
     Double getAverageQualityScore();
     long getQualitySampleCount();
@@ -67,5 +71,4 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
     String getStatus();
     long getRunCount();
   }
-
 }
