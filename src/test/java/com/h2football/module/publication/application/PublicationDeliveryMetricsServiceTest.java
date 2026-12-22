@@ -24,8 +24,8 @@ class PublicationDeliveryMetricsServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new PublicationDeliveryMetricsService(
-        publications, Clock.fixed(NOW, ZoneOffset.UTC), 95.0);
+    service =
+        new PublicationDeliveryMetricsService(publications, Clock.fixed(NOW, ZoneOffset.UTC), 95.0);
   }
 
   @Test
