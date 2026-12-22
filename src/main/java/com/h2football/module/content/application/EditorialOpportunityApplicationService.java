@@ -75,10 +75,15 @@ public class EditorialOpportunityApplicationService {
     }
 
     List<Long> matchIds = candidates.stream().map(item -> item.getMatch().getId()).distinct().toList();
-    Map<Long, ContentDraft> latestDrafts = loadLatestDrafts(matchIds, provider, candidates);
+    Map<DraftKey, ContentDraft> latestDrafts = loadLatestDrafts(matchIds, provider, candidates);
     List<EditorialOpportunity> opportunities =
         candidates.stream()
-            .map(item -> toOpportunity(item, latestDrafts.get(item.getMatch().getId()), now))
+            .map(
+                item ->
+                    toOpportunity(
+                        item,
+                        latestDrafts.get(new DraftKey(item.getMatch().getId(), item.getModelVersion())),
+                        now))
             .sorted(
                 Comparator.comparing(EditorialOpportunity::editorialPriorityScore)
                     .reversed()
@@ -88,18 +93,19 @@ public class EditorialOpportunityApplicationService {
     return opportunities;
   }
 
-  private Map<Long, ContentDraft> loadLatestDrafts(
+  private Map<DraftKey, ContentDraft> loadLatestDrafts(
       List<Long> matchIds, Provider provider, List<MatchAnalytics> candidates) {
-    Map<Long, ContentDraft> latestByMatch = new LinkedHashMap<>();
+    Map<DraftKey, ContentDraft> latestByMatchAndModel = new LinkedHashMap<>();
     for (ContentDraft draft :
         drafts.findAllByMatchIdInAndProviderAndModelVersionInAndTemplateVersionOrderByRevisionDesc(
             matchIds,
             provider,
             candidates.stream().map(MatchAnalytics::getModelVersion).distinct().toList(),
             ContentDraftApplicationService.TEMPLATE_VERSION)) {
-      latestByMatch.putIfAbsent(draft.getMatch().getId(), draft);
+      DraftKey key = new DraftKey(draft.getMatch().getId(), draft.getModelVersion());
+      latestByMatchAndModel.putIfAbsent(key, draft);
     }
-    return latestByMatch;
+    return latestByMatchAndModel;
   }
 
   private EditorialOpportunity toOpportunity(MatchAnalytics item, ContentDraft latestDraft, Instant now) {
@@ -130,6 +136,8 @@ public class EditorialOpportunityApplicationService {
         priorityScore,
         priorityReasons);
   }
+
+  private record DraftKey(Long matchId, String modelVersion) {}
 
   private BigDecimal priorityScore(BigDecimal mai, long minutesUntilKickoff) {
     BigDecimal attractiveness =
