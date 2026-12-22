@@ -24,4 +24,24 @@ jobs:
           cache: maven
 
       - name: Run unit tests and check formatting
-        run: mvn --batch-mode --no-transfer-progress test spotless:check
+        shell: bash
+        run: |
+          set +e
+          for attempt in 1 2 3 4; do
+            log_file="$(mktemp)"
+            mvn --batch-mode --no-transfer-progress test spotless:check >"$log_file" 2>&1
+            exit_code=$?
+            cat "$log_file"
+            if [ "$exit_code" -eq 0 ]; then
+              rm -f "$log_file"
+              exit 0
+            fi
+            if grep -Eq 'status code: 429|Too Many Requests' "$log_file" && [ "$attempt" -lt 4 ]; then
+              echo "Maven Central rate limit detected; retrying in $((attempt * 15)) seconds (attempt $((attempt + 1))/4)."
+              rm -f "$log_file"
+              sleep $((attempt * 15))
+              continue
+            fi
+            rm -f "$log_file"
+            exit "$exit_code"
+          done
