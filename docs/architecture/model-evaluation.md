@@ -129,3 +129,9 @@ The active calibration is applied to HOME/DRAW/AWAY probabilities after the unde
 - `GET /api/v1/model-calibration/artifacts?provider=SOFASCORE&modelVersion=v1`
 
 Approval and rollback bodies use `actor` and `reason`. The requester cannot approve their own artifact. Calibration activation and rollback do not promote, retire or roll back a model registry entry.
+
+### Calibration quality monitoring
+
+`GET /api/v1/model-calibration/seasons/{seasonId}/monitoring?provider=SOFASCORE&minimumSampleSize=20`
+
+The monitoring report groups evaluated prediction snapshots by the exact calibration version that produced them. It reports sample size, Brier Score, Log Loss and ECE. Metrics are withheld until the configured minimum sample size is reached. This is version-attributed monitoring; it does not automatically activate, retire or roll back a calibration artifact.
