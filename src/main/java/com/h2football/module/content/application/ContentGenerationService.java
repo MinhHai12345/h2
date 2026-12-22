@@ -111,7 +111,10 @@ public class ContentGenerationService {
   }
 
   private BigDecimal cost(ContentGenerationProvider.GeneratedContent generated) {
-    if (generated.promptTokens() == null || generated.completionTokens() == null) return null;
+    if (generated.promptTokens() == null || generated.completionTokens() == null
+        || (inputCostPerThousand.signum() == 0 && outputCostPerThousand.signum() == 0)) {
+      return null;
+    }
     return inputCostPerThousand.multiply(BigDecimal.valueOf(generated.promptTokens()))
         .add(outputCostPerThousand.multiply(BigDecimal.valueOf(generated.completionTokens())))
         .divide(BigDecimal.valueOf(1000), 6, java.math.RoundingMode.HALF_UP);

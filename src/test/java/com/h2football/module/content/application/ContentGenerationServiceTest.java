@@ -57,7 +57,7 @@ class ContentGenerationServiceTest {
     verify(runs).save(argThat(run -> "SUCCEEDED".equals(run.getStatus())
         && run.getPromptTokens() == 100 && run.getCompletionTokens() == 50
         && run.getQualityScore() == 92
-        && run.getEstimatedCostUsd().compareTo(new BigDecimal("0.000000")) == 0));
+        && run.getEstimatedCostUsd() == null));
   }
 
   @Test

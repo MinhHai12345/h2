@@ -10,7 +10,7 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
   @Query("""
       select coalesce(sum(coalesce(r.promptTokens, 0) + coalesce(r.completionTokens, 0)), 0)
       from ContentGenerationRun r
-      where r.createdAt >= :since and r.status = 'SUCCEEDED'
+      where r.createdAt >= :since and r.status <> 'SKIPPED'
       """)
   Long sumSuccessfulTokensSince(@Param("since") Instant since);
 }
