@@ -48,6 +48,9 @@ public class Publication extends AuditableEntity {
   @Column(name = "attempt_count", nullable = false)
   private int attemptCount;
 
+  @Column(name = "retry_cycle_start_attempt", nullable = false)
+  private int retryCycleStartAttempt;
+
   @Column(name = "telegram_message_id")
   private Long telegramMessageId;
 
@@ -188,6 +191,7 @@ public class Publication extends AuditableEntity {
       throw new IllegalStateException("Only a dead-letter publication can be requeued");
     }
     status = PublicationStatus.PENDING;
+    retryCycleStartAttempt = attemptCount;
     nextRetryAt = null;
     deadLetterReason = null;
     deadLetteredAt = null;
@@ -300,6 +304,7 @@ public class Publication extends AuditableEntity {
   public Instant getScheduledAt() { return scheduledAt; }
   public Instant getNextRetryAt() { return nextRetryAt; }
   public int getAttemptCount() { return attemptCount; }
+  public int getRetryCycleAttemptCount() { return attemptCount - retryCycleStartAttempt; }
   public Long getTelegramMessageId() { return telegramMessageId; }
   public String getProviderPostId() { return providerPostId; }
   public String getProviderPlatform() { return providerPlatform; }
