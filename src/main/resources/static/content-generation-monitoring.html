@@ -126,7 +126,22 @@
     </section>
 
 
+    
     <section class="section">
+      <div class="section-head"><h2>Platform Performance Intelligence</h2><span class="hint">Phân tích pillar và khuyến nghị có ngưỡng mẫu</span></div>
+      <div class="grid-two">
+        <div class="panel"><div class="panel-title">Hiệu suất theo nhóm nội dung</div><div class="table-wrap"><table>
+          <thead><tr><th>Nhóm nội dung</th><th>Bài</th><th>Lượt xem</th><th>Tương tác</th><th>Mẫu</th></tr></thead>
+          <tbody id="pillarRows"><tr><td colspan="5" class="empty">Chưa có dữ liệu</td></tr></tbody>
+        </table></div></div>
+        <div class="panel"><div class="panel-title">Khuyến nghị biên tập</div><div id="strategyGuidance" class="empty">Đang phân tích...</div><div class="table-wrap"><table>
+          <thead><tr><th>Ưu tiên</th><th>Định dạng</th><th>Bằng chứng</th></tr></thead>
+          <tbody id="recommendationRows"><tr><td colspan="3" class="empty">Chưa có dữ liệu</td></tr></tbody>
+        </table></div></div>
+      </div>
+    </section>
+
+<section class="section">
       <div class="section-head"><h2>LLM Cost Intelligence</h2><span class="hint">Chi phí quan sát và độ đầy đủ telemetry</span></div>
       <div class="kpis">
         <article class="kpi"><div class="kpi-label">Chi phí quan sát</div><div class="kpi-value" id="observedCost">—</div><div class="kpi-note">Có thể là dữ liệu một phần</div></article>
@@ -192,6 +207,23 @@
         escapeHtml(item.recommendation) + '</small></article>').join('');
     }
 
+
+
+    function renderPlatformPerformance(data, strategy) {
+      const pillars = document.getElementById('pillarRows');
+      pillars.innerHTML = (data.pillars || []).map(item => '<tr><td>' + escapeHtml(item.pillarType) +
+        '</td><td>' + number(item.publicationCount) + '</td><td>' + number(item.views) +
+        '</td><td>' + decimal(item.interactionRatePercent, 2) + '%</td><td>' +
+        (item.sampleSizeQualified ? 'Đủ mẫu' : 'Chưa đủ (' + number(item.minimumSampleSize) + ')') +
+        '</td></tr>').join('') || '<tr><td colspan="5" class="empty">Chưa có snapshot phù hợp</td></tr>';
+      setText('strategyGuidance', strategy.editorialGuidance || 'Chưa có khuyến nghị.');
+      const rows = document.getElementById('recommendationRows');
+      rows.innerHTML = (strategy.recommendations || []).map(item => '<tr><td>' +
+        escapeHtml(item.pillarType) + '<br><small>' + escapeHtml(item.recommendedAction) +
+        '</small></td><td>' + escapeHtml(item.suggestedFormat) + '</td><td>' +
+        escapeHtml(item.evidenceLevel) + ' · ' + number(item.publicationCount) + ' bài</td></tr>').join('') ||
+        '<tr><td colspan="3" class="empty">Chưa đủ dữ liệu để đề xuất ưu tiên.</td></tr>';
+    }
 
     function renderCost(data) {
       setText('observedCost', usd(data.observedCostUsd));
@@ -344,6 +376,11 @@
         const costResponse = await fetch('/api/fb/content/generation/cost-intelligence?' + params.toString(), { headers: { 'Accept': 'application/json' } });
         if (!costResponse.ok) throw new Error('Không thể tải phân tích chi phí.');
         renderCost(await costResponse.json());
+        const performanceUrl = '/api/fb/publications/performance/intelligence?' + params.toString();
+        const strategyUrl = '/api/fb/publications/performance/editorial-strategy?' + params.toString();
+        const [performanceResponse, strategyResponse] = await Promise.all([fetch(performanceUrl), fetch(strategyUrl)]);
+        if (!performanceResponse.ok || !strategyResponse.ok) throw new Error('Không thể tải phân tích hiệu suất nội dung.');
+        renderPlatformPerformance(await performanceResponse.json(), await strategyResponse.json());
         await loadAlerts();
         renderInsights(report.insights || []);
         renderSummary(report);
