@@ -58,6 +58,11 @@ class ModelEvaluationApplicationServiceTest {
     assertThat(report.calibration()).hasSize(1);
     assertThat(report.calibration().get(0).bucketIndex()).isEqualTo(7);
     assertThat(report.calibration().get(0).observedAccuracy()).isEqualByComparingTo("1.00000000");
+    assertThat(report.calibration().get(0).accuracyConfidenceIntervalLower())
+        .isLessThan(report.calibration().get(0).observedAccuracy());
+    assertThat(report.calibration().get(0).accuracyConfidenceIntervalUpper())
+        .isEqualByComparingTo("1.00000000");
+    assertThat(report.calibration().get(0).sampleCount()).isEqualTo(1);
     assertThat(snapshot.getActualOutcome()).isEqualTo("HOME");
   }
 
