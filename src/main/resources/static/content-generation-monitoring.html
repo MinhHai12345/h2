@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>H2 · Content Generation Monitoring</title>
+  <style>
+    :root {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f4f6fa;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    .shell { width: min(1440px, calc(100% - 40px)); margin: 0 auto; padding: 34px 0 56px; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+    .eyebrow { color: #64748b; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 7px 0 6px; font-size: clamp(25px, 3vw, 34px); letter-spacing: -.04em; }
+    .subtitle { margin: 0; color: #64748b; font-size: 14px; }
+    .toolbar { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; padding: 14px; background: #fff; border: 1px solid #e5eaf1; border-radius: 14px; box-shadow: 0 3px 14px #17203308; }
+    label { display: grid; gap: 5px; color: #64748b; font-size: 11px; font-weight: 700; }
+    input { min-height: 38px; padding: 7px 10px; border: 1px solid #dbe2eb; border-radius: 8px; color: #172033; background: white; font: inherit; }
+    button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: #243b64; color: white; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .status { min-height: 22px; margin: 12px 2px 18px; color: #64748b; font-size: 13px; }
+    .status.error { color: #b42318; }
+    .section { margin-top: 25px; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    h2 { margin: 0; font-size: 16px; letter-spacing: -.02em; }
+    .hint { color: #8490a3; font-size: 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .kpi, .panel { min-width: 0; padding: 17px; border: 1px solid #e5eaf1; border-radius: 13px; background: #fff; box-shadow: 0 3px 14px #17203308; }
+    .kpi-label { color: #64748b; font-size: 12px; font-weight: 600; }
+    .kpi-value { margin-top: 9px; font-size: clamp(22px, 2.2vw, 29px); font-weight: 750; letter-spacing: -.04em; overflow-wrap: anywhere; }
+    .kpi-note { margin-top: 5px; color: #8490a3; font-size: 11px; }
+    .grid-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .panel { padding: 0; overflow: hidden; }
+    .panel-title { padding: 16px 17px; border-bottom: 1px solid #edf0f5; font-size: 13px; font-weight: 700; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 12px; }
+    th, td { padding: 11px 13px; border-bottom: 1px solid #edf0f5; text-align: right; }
+    th { color: #64748b; background: #fafbfd; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    th:first-child, td:first-child { text-align: left; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .empty { padding: 24px; color: #8490a3; text-align: center; }
+    .trend-list { display: grid; gap: 12px; padding: 16px 18px; }
+    .trend-row { display: grid; grid-template-columns: 94px minmax(0, 1fr) 44px; align-items: center; gap: 12px; font-size: 12px; }
+    .trend-date { color: #64748b; }
+    .bar-track { display: flex; height: 10px; overflow: hidden; border-radius: 99px; background: #edf1f6; }
+    .bar-success { background: #27966f; }
+    .bar-rejected { background: #e0a33a; }
+    .bar-failed { background: #d65b5b; }
+    .bar-skipped { background: #94a3b8; }
+    .trend-total { color: #64748b; text-align: right; font-variant-numeric: tabular-nums; }
+    .footnote { margin-top: 22px; color: #8490a3; font-size: 11px; line-height: 1.6; }
+    @media (max-width: 1050px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 24px, 600px); padding-top: 22px; }
+      header { display: grid; }
+      .toolbar { width: 100%; }
+      .toolbar label { flex: 1; min-width: 125px; }
+      .grid-two { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .kpi { padding: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <div class="eyebrow">H2 Football Data Insight</div>
+        <h1>Content Generation Monitoring</h1>
+        <p class="subtitle">Theo dõi chất lượng sinh nội dung, mức sử dụng mô hình và hiệu quả phân phối.</p>
+      </div>
+      <form class="toolbar" id="filters">
+        <label>Từ ngày<input type="date" id="fromDate" required></label>
+        <label>Đến ngày<input type="date" id="toDate" required></label>
+        <button id="refresh" type="submit">Cập nhật dữ liệu</button>
+      </form>
+    </header>
+
+    <div id="status" class="status" role="status" aria-live="polite">Đang tải dữ liệu...</div>
+
+    <section class="kpis" aria-label="Tổng quan">
+      <article class="kpi"><div class="kpi-label">Tổng lượt sinh</div><div class="kpi-value" id="totalRuns">—</div><div class="kpi-note">Tất cả trạng thái</div></article>
+      <article class="kpi"><div class="kpi-label">Tỷ lệ thành công</div><div class="kpi-value" id="successRate">—</div><div class="kpi-note" id="successCount">—</div></article>
+      <article class="kpi"><div class="kpi-label">Token đã sử dụng</div><div class="kpi-value" id="tokens">—</div><div class="kpi-note">Prompt + completion</div></article>
+      <article class="kpi"><div class="kpi-label">Độ trễ trung bình</div><div class="kpi-value" id="latency">—</div><div class="kpi-note">Milliseconds</div></article>
+      <article class="kpi"><div class="kpi-label">Điểm biên tập</div><div class="kpi-value" id="quality">—</div><div class="kpi-note">Trung bình trên các lượt có điểm</div></article>
+      <article class="kpi"><div class="kpi-label">Chi phí ước tính</div><div class="kpi-value" id="cost">—</div><div class="kpi-note" id="costCoverage">—</div></article>
+      <article class="kpi"><div class="kpi-label">Bài đã phân phối</div><div class="kpi-value" id="publications">—</div><div class="kpi-note">Có lượt sinh thành công</div></article>
+      <article class="kpi"><div class="kpi-label">Lượt xem</div><div class="kpi-value" id="views">—</div><div class="kpi-note">Theo snapshot gần nhất</div></article>
+      <article class="kpi"><div class="kpi-label">Tương tác</div><div class="kpi-value" id="interactions">—</div><div class="kpi-note" id="engagement">—</div></article>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><h2>Hiệu suất theo nhà cung cấp / mô hình</h2><span class="hint">Chi phí chỉ hiển thị khi đủ dữ liệu</span></div>
+      <div class="panel"><div class="table-wrap"><table>
+        <thead><tr><th>Provider / Model</th><th>Tổng lượt</th><th>Thành công</th><th>Tỷ lệ</th><th>Token</th><th>Độ trễ</th><th>Điểm</th><th>Chi phí USD</th><th>Độ phủ chi phí</th></tr></thead>
+        <tbody id="providerRows"><tr><td colspan="9" class="empty">Chưa có dữ liệu</td></tr></tbody>
+      </table></div></div>
+    </section>
+
+    <section class="section grid-two">
+      <div>
+        <div class="section-head"><h2>Xu hướng theo ngày</h2><span class="hint">Phân tách theo trạng thái</span></div>
+        <div class="panel"><div id="dailyRows" class="trend-list"><div class="empty">Chưa có dữ liệu</div></div></div>
+      </div>
+      <div>
+        <div class="section-head"><h2>Hiệu quả theo kênh</h2><span class="hint">Snapshot mới nhất trước thời điểm kết thúc</span></div>
+        <div class="panel"><div class="table-wrap"><table>
+          <thead><tr><th>Kênh</th><th>Bài</th><th>Lượt xem</th><th>Tương tác</th><th>Engagement</th></tr></thead>
+          <tbody id="channelRows"><tr><td colspan="5" class="empty">Chưa có dữ liệu</td></tr></tbody>
+        </table></div></div>
+      </div>
+    </section>
+
+    <p class="footnote">Khoảng thời gian được tính theo UTC, gồm ngày bắt đầu và toàn bộ ngày kết thúc. Tỷ lệ tương tác = (reaction + forward + comment) / views. Dữ liệu hiệu suất phụ thuộc vào các snapshot đã được thu thập; không có snapshot không đồng nghĩa với 0 lượt xem.</p>
+  </main>
+
+  <script>
+    const number = value => new Intl.NumberFormat('vi-VN').format(value ?? 0);
+    const decimal = (value, digits = 1) => value == null ? '—' : new Intl.NumberFormat('vi-VN', { maximumFractionDigits: digits }).format(value);
+    const usd = value => value == null ? 'Chưa đủ dữ liệu' : '$' + Number(value).toFixed(6);
+    const setText = (id, value) => { document.getElementById(id).textContent = value; };
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const dateInputValue = date => date.toISOString().slice(0, 10);
+
+    function initializeDates() {
+      const today = new Date();
+      const start = new Date(today);
+      start.setUTCDate(start.getUTCDate() - 29);
+      document.getElementById('fromDate').value = dateInputValue(start);
+      document.getElementById('toDate').value = dateInputValue(today);
+    }
+
+    function renderSummary(data) {
+      const s = data.summary;
+      const p = data.publishedPerformance;
+      setText('totalRuns', number(s.totalRuns));
+      setText('successRate', decimal(s.successRatePercent, 2) + '%');
+      setText('successCount', number(s.succeeded) + ' thành công · ' + number(s.rejected) + ' bị từ chối · ' + number(s.failed) + ' lỗi · ' + number(s.skipped) + ' bỏ qua');
+      setText('tokens', number(s.promptTokens + s.completionTokens));
+      setText('latency', s.averageLatencyMillis == null ? '—' : decimal(s.averageLatencyMillis) + ' ms');
+      setText('quality', decimal(s.averageQualityScore));
+      setText('cost', usd(s.estimatedCostUsd));
+      setText('costCoverage', number(s.costCoverageRuns) + '/' + number(s.totalRuns) + ' lượt · ' + decimal(s.costCoveragePercent, 2) + '% dữ liệu chi phí');
+      setText('publications', number(p.publicationCount));
+      setText('views', number(p.views));
+      setText('interactions', number(p.interactions));
+      setText('engagement', decimal(p.engagementRatePercent, 2) + '% engagement');
+    }
+
+    function renderProviders(rows) {
+      const target = document.getElementById('providerRows');
+      if (!rows.length) { target.innerHTML = '<tr><td colspan="9" class="empty">Không có lượt sinh trong khoảng thời gian này.</td></tr>'; return; }
+      target.innerHTML = rows.map(row => '<tr>' +
+        '<td>' + escapeHtml(row.provider) + ' / ' + escapeHtml(row.model) + '</td>' +
+        '<td>' + number(row.totalRuns) + '</td><td>' + number(row.succeeded) + '</td>' +
+        '<td>' + decimal(row.successRatePercent, 2) + '%</td>' +
+        '<td>' + number(row.promptTokens + row.completionTokens) + '</td>' +
+        '<td>' + (row.averageLatencyMillis == null ? '—' : decimal(row.averageLatencyMillis) + ' ms') + '</td>' +
+        '<td>' + decimal(row.averageQualityScore) + '</td><td>' + escapeHtml(usd(row.estimatedCostUsd)) + '</td>' +
+        '<td>' + number(row.costCoverageRuns) + '/' + number(row.totalRuns) + ' (' + decimal(row.costCoveragePercent, 1) + '%)</td></tr>').join('');
+    }
+
+    function renderDaily(rows) {
+      const target = document.getElementById('dailyRows');
+      if (!rows.length) { target.innerHTML = '<div class="empty">Không có dữ liệu theo ngày.</div>'; return; }
+      const max = Math.max(1, ...rows.map(row => row.totalRuns));
+      target.innerHTML = rows.map(row => {
+        const width = value => row.totalRuns ? value / max * 100 : 0;
+        return '<div class="trend-row"><span class="trend-date">' + escapeHtml(row.date) + '</span>' +
+          '<div class="bar-track" title="Thành công: ' + row.succeeded + ', từ chối: ' + row.rejected + ', lỗi: ' + row.failed + ', bỏ qua: ' + row.skipped + '">' +
+          '<span class="bar-success" style="width:' + width(row.succeeded) + '%"></span>' +
+          '<span class="bar-rejected" style="width:' + width(row.rejected) + '%"></span>' +
+          '<span class="bar-failed" style="width:' + width(row.failed) + '%"></span>' +
+          '<span class="bar-skipped" style="width:' + width(row.skipped) + '%"></span></div>' +
+          '<strong class="trend-total">' + number(row.totalRuns) + '</strong></div>';
+      }).join('');
+    }
+
+    function renderChannels(rows) {
+      const target = document.getElementById('channelRows');
+      if (!rows.length) { target.innerHTML = '<tr><td colspan="5" class="empty">Chưa có snapshot hiệu suất cho các bài phù hợp.</td></tr>'; return; }
+      target.innerHTML = rows.map(row => '<tr><td>' + escapeHtml(row.channelId) + '</td>' +
+        '<td>' + number(row.publicationCount) + '</td><td>' + number(row.views) + '</td>' +
+        '<td>' + number(row.interactions) + '</td><td>' + decimal(row.engagementRatePercent, 2) + '%</td></tr>').join('');
+    }
+
+    async function loadReport(event) {
+      if (event) event.preventDefault();
+      const from = document.getElementById('fromDate').value;
+      const to = document.getElementById('toDate').value;
+      const status = document.getElementById('status');
+      const button = document.getElementById('refresh');
+      if (!from || !to || from > to) {
+        status.textContent = 'Vui lòng chọn khoảng ngày hợp lệ.';
+        status.className = 'status error';
+        return;
+      }
+      const start = new Date(from + 'T00:00:00.000Z');
+      const end = new Date(to + 'T00:00:00.000Z');
+      end.setUTCDate(end.getUTCDate() + 1);
+      const params = new URLSearchParams({ from: start.toISOString(), to: end.toISOString() });
+      button.disabled = true;
+      status.textContent = 'Đang tải dữ liệu...';
+      status.className = 'status';
+      try {
+        const response = await fetch('/api/fb/content/generation/monitoring?' + params.toString(), {
+          headers: { 'Accept': 'application/json' }
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => null);
+          throw new Error(error?.message || 'Không thể tải báo cáo (HTTP ' + response.status + ').');
+        }
+        const report = await response.json();
+        renderSummary(report);
+        renderProviders(report.providerModels || []);
+        renderDaily(report.daily || []);
+        renderChannels(report.publishedPerformance?.channels || []);
+        status.textContent = 'Cập nhật thành công · ' + new Date().toLocaleString('vi-VN') +
+          ' · UTC range: ' + report.from + ' → ' + report.to;
+      } catch (error) {
+        status.textContent = error.message || 'Đã xảy ra lỗi khi tải dữ liệu.';
+        status.className = 'status error';
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    initializeDates();
+    document.getElementById('filters').addEventListener('submit', loadReport);
+    loadReport();
+  </script>
+</body>
+</html>
