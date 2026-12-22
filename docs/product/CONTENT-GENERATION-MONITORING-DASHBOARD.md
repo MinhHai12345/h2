@@ -20,7 +20,8 @@ The response contains:
 
 - Success rate = succeeded generation runs / all generation runs. Rejected, failed and skipped attempts remain in the denominator.
 - Average latency and editorial score are weighted by the number of runs that contributed the corresponding value.
-- Estimated cost is `null` if no run in the period has configured price information. It is not treated as zero.
+- Estimated cost is reported only when every run in the aggregate has a recorded cost estimate; if coverage is partial, the total is `null` rather than a misleading subtotal.
+- `costCoverageRuns` and `costCoveragePercent` expose how many runs have cost estimates. A recorded zero-cost run counts as covered.
 - Engagement rate = (reactions + forwards + comments) / views * 100.
 - Publication metrics use the latest observation at or before `to` for each publication, avoiding double-counting repeated snapshots.
 - Published-performance data is only as complete as the configured/manual snapshot ingestion. Missing observations are not interpreted as zero performance.
@@ -30,5 +31,5 @@ The response contains:
 
 - All timestamps are interpreted as instants; range is half-open `[from, to)`.
 - Maximum 93-day window protects query and response size.
-- Generation aggregates are grouped in SQL. Published performance uses a correlated latest-snapshot lookup and an indexed publication join.
+- Generation aggregates are grouped in SQL. Published performance uses a correlated latest-snapshot lookup with correlated latest-snapshot lookups.
 - No schema migration is required; this feature reads the generation-run and publication-performance tables already introduced by previous modules.
