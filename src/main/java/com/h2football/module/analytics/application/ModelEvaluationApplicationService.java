@@ -207,10 +207,34 @@ public class ModelEvaluationApplicationService {
                   BigDecimal.valueOf(bucket.size()), SCALE, RoundingMode.HALF_UP),
               BigDecimal.valueOf(correctPredictions)
                   .divide(BigDecimal.valueOf(bucket.size()), SCALE, RoundingMode.HALF_UP),
-              bucket.size()));
+              bucket.size(),
+              wilsonInterval(correctPredictions, bucket.size()).lowerBound(),
+              wilsonInterval(correctPredictions, bucket.size()).upperBound()));
     }
     return List.copyOf(result);
   }
+
+  private ConfidenceInterval wilsonInterval(int successes, int sampleSize) {
+    if (sampleSize < 1 || successes < 0 || successes > sampleSize) {
+      throw new IllegalArgumentException("Valid successes and positive sample size are required");
+    }
+    double z = 1.959963984540054;
+    double n = sampleSize;
+    double proportion = (double) successes / n;
+    double zSquared = z * z;
+    double denominator = 1.0 + zSquared / n;
+    double center = (proportion + zSquared / (2.0 * n)) / denominator;
+    double margin =
+        z * Math.sqrt((proportion * (1.0 - proportion) / n)
+            + (zSquared / (4.0 * n * n))) / denominator;
+    return new ConfidenceInterval(
+        BigDecimal.valueOf(Math.max(0.0, center - margin))
+            .setScale(SCALE, RoundingMode.HALF_UP),
+        BigDecimal.valueOf(Math.min(1.0, center + margin))
+            .setScale(SCALE, RoundingMode.HALF_UP));
+  }
+
+  private record ConfidenceInterval(BigDecimal lowerBound, BigDecimal upperBound) {}
 
   private int bucketIndex(BigDecimal confidence) {
     return Math.min(confidence.multiply(BigDecimal.TEN).intValue(), CALIBRATION_BUCKET_COUNT - 1);
@@ -619,5 +643,7 @@ public class ModelEvaluationApplicationService {
       int bucketIndex,
       BigDecimal averageConfidence,
       BigDecimal observedAccuracy,
-      int sampleCount) {}
+      int sampleCount,
+      BigDecimal accuracyConfidenceIntervalLower,
+      BigDecimal accuracyConfidenceIntervalUpper) {}
 }
