@@ -61,7 +61,9 @@ public class PublicationStateService {
       }
       if (publication.getStatus() == PublicationStatus.CANCELLED) {
         publication.reschedule(scheduledAt);
-        return publications.save(publication);
+        Publication saved = publications.save(publication);
+        recordAudit(saved, "PUBLICATION_RESCHEDULED", "CANCELLED", "SYSTEM", "Schedule restored");
+        return saved;
       }
       throw new IllegalStateException("A publication already exists for this draft and channel");
     }
