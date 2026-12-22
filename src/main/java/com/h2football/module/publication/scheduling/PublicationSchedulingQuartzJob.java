@@ -13,16 +13,14 @@ import org.springframework.scheduling.quartz.QuartzJobBean;
 /** Dispatches due scheduled publications and bounded safe retries. */
 @DisallowConcurrentExecution
 public class PublicationSchedulingQuartzJob extends QuartzJobBean {
-  private static final Logger log =
-      LoggerFactory.getLogger(PublicationSchedulingQuartzJob.class);
+  private static final Logger log = LoggerFactory.getLogger(PublicationSchedulingQuartzJob.class);
 
   private final PublicationApplicationService publications;
   private final MultiPlatformPublicationService multiPlatform;
 
   @Autowired
   public PublicationSchedulingQuartzJob(
-      PublicationApplicationService publications,
-      MultiPlatformPublicationService multiPlatform) {
+      PublicationApplicationService publications, MultiPlatformPublicationService multiPlatform) {
     this.publications = publications;
     this.multiPlatform = multiPlatform;
   }

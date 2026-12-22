@@ -169,8 +169,7 @@ public class Publication extends AuditableEntity {
     status = resultStatus;
     providerPlatform = platform;
     providerPostId = externalPostId;
-    telegramMessageId =
-        "TELEGRAM".equals(platform) ? parseTelegramId(externalPostId) : null;
+    telegramMessageId = "TELEGRAM".equals(platform) ? parseTelegramId(externalPostId) : null;
     publishedAt = resultStatus == PublicationStatus.PUBLISHED ? completedAt : null;
     lastErrorCode = errorCode;
     nextRetryAt = null;
@@ -198,13 +197,17 @@ public class Publication extends AuditableEntity {
     lastErrorCode = null;
   }
 
-  public Instant getDeadLetteredAt() { return deadLetteredAt; }
-  public String getDeadLetterReason() { return deadLetterReason; }
+  public Instant getDeadLetteredAt() {
+    return deadLetteredAt;
+  }
+
+  public String getDeadLetterReason() {
+    return deadLetterReason;
+  }
 
   public void reschedule(Instant next) {
     if (status != PublicationStatus.CANCELLED || attemptCount != 0) {
-      throw new IllegalStateException(
-          "Only a cancelled, unstarted publication can be rescheduled");
+      throw new IllegalStateException("Only a cancelled, unstarted publication can be rescheduled");
     }
     if (next == null) {
       throw new IllegalArgumentException("scheduledAt is required");
@@ -216,15 +219,13 @@ public class Publication extends AuditableEntity {
 
   public void cancelSchedule() {
     if (status != PublicationStatus.SCHEDULED || attemptCount != 0) {
-      throw new IllegalStateException(
-          "Only an unstarted scheduled publication can be cancelled");
+      throw new IllegalStateException("Only an unstarted scheduled publication can be cancelled");
     }
     status = PublicationStatus.CANCELLED;
     lastErrorCode = "SCHEDULE_CANCELLED";
   }
 
-  public void reconcilePublished(
-      Long messageId, String operator, String note, Instant at) {
+  public void reconcilePublished(Long messageId, String operator, String note, Instant at) {
     if (messageId == null || messageId <= 0) {
       throw new IllegalArgumentException("A valid Telegram message id is required");
     }
@@ -240,12 +241,12 @@ public class Publication extends AuditableEntity {
         || externalPostId == null
         || externalPostId.isBlank()
         || externalPostId.length() > 255) {
-      throw new IllegalArgumentException("Valid provider platform and external post id are required");
+      throw new IllegalArgumentException(
+          "Valid provider platform and external post id are required");
     }
     providerPlatform = platform;
     providerPostId = externalPostId;
-    telegramMessageId =
-        "TELEGRAM".equals(platform) ? parseTelegramId(externalPostId) : null;
+    telegramMessageId = "TELEGRAM".equals(platform) ? parseTelegramId(externalPostId) : null;
     status = PublicationStatus.PUBLISHED;
     publishedAt = at;
     applyReconciliation(operator, note, at);
@@ -297,20 +298,67 @@ public class Publication extends AuditableEntity {
     }
   }
 
-  public Long getId() { return id; }
-  public ContentDraft getDraft() { return draft; }
-  public String getChannelId() { return channelId; }
-  public PublicationStatus getStatus() { return status; }
-  public Instant getScheduledAt() { return scheduledAt; }
-  public Instant getNextRetryAt() { return nextRetryAt; }
-  public int getAttemptCount() { return attemptCount; }
-  public int getRetryCycleAttemptCount() { return attemptCount - retryCycleStartAttempt; }
-  public Long getTelegramMessageId() { return telegramMessageId; }
-  public String getProviderPostId() { return providerPostId; }
-  public String getProviderPlatform() { return providerPlatform; }
-  public Instant getPublishedAt() { return publishedAt; }
-  public String getLastErrorCode() { return lastErrorCode; }
-  public String getReconciledBy() { return reconciledBy; }
-  public Instant getReconciledAt() { return reconciledAt; }
-  public String getReconciliationNote() { return reconciliationNote; }
+  public Long getId() {
+    return id;
+  }
+
+  public ContentDraft getDraft() {
+    return draft;
+  }
+
+  public String getChannelId() {
+    return channelId;
+  }
+
+  public PublicationStatus getStatus() {
+    return status;
+  }
+
+  public Instant getScheduledAt() {
+    return scheduledAt;
+  }
+
+  public Instant getNextRetryAt() {
+    return nextRetryAt;
+  }
+
+  public int getAttemptCount() {
+    return attemptCount;
+  }
+
+  public int getRetryCycleAttemptCount() {
+    return attemptCount - retryCycleStartAttempt;
+  }
+
+  public Long getTelegramMessageId() {
+    return telegramMessageId;
+  }
+
+  public String getProviderPostId() {
+    return providerPostId;
+  }
+
+  public String getProviderPlatform() {
+    return providerPlatform;
+  }
+
+  public Instant getPublishedAt() {
+    return publishedAt;
+  }
+
+  public String getLastErrorCode() {
+    return lastErrorCode;
+  }
+
+  public String getReconciledBy() {
+    return reconciledBy;
+  }
+
+  public Instant getReconciledAt() {
+    return reconciledAt;
+  }
+
+  public String getReconciliationNote() {
+    return reconciliationNote;
+  }
 }

@@ -20,11 +20,24 @@ public class PublicationAuditService {
   }
 
   @Transactional
-  public void record(Publication publication, String eventType, String previousStatus,
-      String newStatus, String actor, String reason) {
-    events.save(new PublicationAuditEvent(publication, eventType, previousStatus, newStatus,
-        publication.getProviderPlatform(), publication.getAttemptCount(), actor,
-        sanitize(reason), Instant.now(clock)));
+  public void record(
+      Publication publication,
+      String eventType,
+      String previousStatus,
+      String newStatus,
+      String actor,
+      String reason) {
+    events.save(
+        new PublicationAuditEvent(
+            publication,
+            eventType,
+            previousStatus,
+            newStatus,
+            publication.getProviderPlatform(),
+            publication.getAttemptCount(),
+            actor,
+            sanitize(reason),
+            Instant.now(clock)));
   }
 
   @Transactional(readOnly = true)
