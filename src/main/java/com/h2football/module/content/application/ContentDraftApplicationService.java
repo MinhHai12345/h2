@@ -298,7 +298,8 @@ public class ContentDraftApplicationService {
       ContentGenerationProvider.GeneratedContent generated =
           provider.generate(new ContentGenerationProvider.GenerationRequest(
               "vi", "MATCH_PREVIEW", matchContext, baselineTitle, baselineBody, evidence));
-      if (!containsOnlyBaselineNumbers(generated.body(), baselineBody)) {
+      if (!containsOnlyBaselineNumbers(generated.title(), baselineTitle)
+          || !containsOnlyBaselineNumbers(generated.body(), baselineBody)) {
         log.warn(
             "LLM content introduced unsupported numeric tokens for matchId={}; deterministic content retained",
             snapshot.getMatch().getId());
