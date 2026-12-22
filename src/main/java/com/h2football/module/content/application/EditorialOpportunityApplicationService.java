@@ -28,6 +28,7 @@ public class EditorialOpportunityApplicationService {
   private static final Duration MAX_WINDOW = Duration.ofDays(31);
   private static final int DEFAULT_LIMIT = 20;
   private static final int MAX_LIMIT = 100;
+  private static final int MAX_CANDIDATES = 1000;
   private static final BigDecimal HIGH_ATTRACTIVENESS = BigDecimal.valueOf(75);
   private static final BigDecimal MEDIUM_ATTRACTIVENESS = BigDecimal.valueOf(50);
   private static final BigDecimal MAX_SCORE = BigDecimal.valueOf(100);
@@ -69,7 +70,7 @@ public class EditorialOpportunityApplicationService {
     List<MatchAnalytics> candidates =
         analytics
             .findAllByProviderAndStatusAndMatchKickoffAtBetweenOrderByMatchAttractivenessIndexDescMatchKickoffAtAsc(
-                provider, MatchAnalyticsStatus.READY, start, end, PageRequest.of(0, limit));
+                provider, MatchAnalyticsStatus.READY, start, end, PageRequest.of(0, MAX_CANDIDATES));
     if (candidates.isEmpty()) {
       return List.of();
     }
@@ -89,6 +90,7 @@ public class EditorialOpportunityApplicationService {
                     .reversed()
                     .thenComparing(EditorialOpportunity::kickoffAt)
                     .thenComparing(EditorialOpportunity::matchId))
+            .limit(limit)
             .toList();
     return opportunities;
   }
@@ -161,9 +163,11 @@ public class EditorialOpportunityApplicationService {
   private List<String> priorityReasons(
       BigDecimal mai, long minutesUntilKickoff, ContentDraft draft) {
     List<String> reasons = new ArrayList<>();
-    if (mai != null && mai.compareTo(HIGH_ATTRACTIVENESS) >= 0) {
+    if (mai == null) {
+      reasons.add("MATCH_ATTRACTIVENESS_UNAVAILABLE");
+    } else if (mai.compareTo(HIGH_ATTRACTIVENESS) >= 0) {
       reasons.add("HIGH_MATCH_ATTRACTIVENESS");
-    } else if (mai != null && mai.compareTo(MEDIUM_ATTRACTIVENESS) >= 0) {
+    } else if (mai.compareTo(MEDIUM_ATTRACTIVENESS) >= 0) {
       reasons.add("MEDIUM_MATCH_ATTRACTIVENESS");
     }
     if (minutesUntilKickoff <= 24 * 60) {
