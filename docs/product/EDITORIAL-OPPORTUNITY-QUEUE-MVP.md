@@ -19,11 +19,24 @@ The requested window must start at or after the current application time, end af
 
 - Only analytics with status `READY` are eligible.
 - Only matches with kickoff inside the requested future window are eligible.
-- The database orders opportunities by Match Attractiveness Index descending, then kickoff ascending.
+- The database first retrieves a bounded candidate set ordered by Match Attractiveness Index descending, then kickoff ascending.
+- Draft state is loaded for the entire candidate set in one repository query, scoped to match, provider, model version and template version. The latest revision is selected per match/model pair to avoid per-match query growth and cross-model draft selection.
+- The final queue is ordered by an explainable editorial production-priority score, descending, then kickoff ascending.
 - Results are bounded by the requested limit.
 - The API exposes the model version and analytics calculation timestamp so the editor can trace the source calculation.
 
 The MAI band is descriptive: HIGH (75–100), MEDIUM (50–74.999…), STANDARD (below 50), or UNAVAILABLE. It is not a probability or a guarantee of audience performance.
+
+### Editorial production-priority score
+
+The response also exposes `editorialPriorityScore` (0–100, one decimal) and `priorityReasons`. This is an operational heuristic for sequencing the editorial team's work, not a prediction of views, engagement or revenue.
+
+`score = 0.65 × normalized MAI + 0.35 × kickoff urgency`
+
+- MAI is bounded to 0–100; a missing MAI contributes zero.
+- Kickoff urgency is 100 within 6 hours, 90 within 24 hours, 75 within 48 hours, 60 within 72 hours, 40 within 7 days, and 20 beyond 7 days.
+- Reason codes explain high/medium MAI, kickoff proximity and draft state.
+- A future iteration may calibrate the weights against observed publication outcomes. Until then, do not interpret the score as an audience-demand or monetization forecast.
 
 ## Production next action
 
