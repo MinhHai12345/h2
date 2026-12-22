@@ -7,6 +7,7 @@ public enum PublicationStatus {
   RETRY_WAIT,
   PUBLISHED,
   FAILED,
+  DEAD_LETTER,
   CANCELLED,
   DELIVERY_UNKNOWN
 }

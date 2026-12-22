@@ -72,6 +72,12 @@ public class Publication extends AuditableEntity {
   @Column(name = "reconciliation_note", length = 1000)
   private String reconciliationNote;
 
+  @Column(name = "dead_lettered_at")
+  private Instant deadLetteredAt;
+
+  @Column(name = "dead_letter_reason", length = 500)
+  private String deadLetterReason;
+
   protected Publication() {}
 
   public Publication(ContentDraft draft, String channelId) {
@@ -166,6 +172,30 @@ public class Publication extends AuditableEntity {
     lastErrorCode = errorCode;
     nextRetryAt = null;
   }
+
+  public void moveToDeadLetter(String reason, Instant at) {
+    if (status != PublicationStatus.FAILED || reason == null || reason.isBlank() || at == null) {
+      throw new IllegalStateException("Only a definitive failed publication can enter dead-letter");
+    }
+    status = PublicationStatus.DEAD_LETTER;
+    deadLetterReason = reason.trim().substring(0, Math.min(500, reason.trim().length()));
+    deadLetteredAt = at;
+    nextRetryAt = null;
+  }
+
+  public void requeueFromDeadLetter(Instant at) {
+    if (status != PublicationStatus.DEAD_LETTER || at == null) {
+      throw new IllegalStateException("Only a dead-letter publication can be requeued");
+    }
+    status = PublicationStatus.PENDING;
+    nextRetryAt = null;
+    deadLetterReason = null;
+    deadLetteredAt = null;
+    lastErrorCode = null;
+  }
+
+  public Instant getDeadLetteredAt() { return deadLetteredAt; }
+  public String getDeadLetterReason() { return deadLetterReason; }
 
   public void reschedule(Instant next) {
     if (status != PublicationStatus.CANCELLED || attemptCount != 0) {
