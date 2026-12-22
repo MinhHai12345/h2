@@ -275,7 +275,8 @@ public class ContentGenerationMonitoringService {
   public record MonitoringReport(Instant from, Instant to, Summary summary,
       List<ProviderModelBreakdown> providerModels, List<DailyTrend> daily,
       PublishedPerformance publishedPerformance, List<OperationalInsight> insights) {}
-  public record OperationalInsight(String code, String severity, String message, String recommendation) {}\n  public record Summary(long totalRuns, long succeeded, long rejected, long failed, long skipped,
+  public record OperationalInsight(String code, String severity, String message, String recommendation) {}
+  public record Summary(long totalRuns, long succeeded, long rejected, long failed, long skipped,
       double successRatePercent, long promptTokens, long completionTokens,
       Double averageLatencyMillis, Double averageQualityScore, BigDecimal estimatedCostUsd,
       long costCoverageRuns, double costCoveragePercent) {}
