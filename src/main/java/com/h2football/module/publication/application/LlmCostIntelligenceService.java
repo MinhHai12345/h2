@@ -67,7 +67,10 @@ public class LlmCostIntelligenceService {
     long tokens = Math.addExact(promptTokens, completionTokens);
     boolean complete = totalRuns > 0 && coveredRuns == totalRuns;
     BigDecimal completeCost = complete ? scale(observedCost) : null;
-    BigDecimal costPerThousandTokens = complete && tokens > 0
+    boolean tokenUsageComplete = totalRuns > 0
+        && promptTokenCoverageRuns == totalRuns
+        && completionTokenCoverageRuns == totalRuns;
+    BigDecimal costPerThousandTokens = complete && tokenUsageComplete && tokens > 0
         ? observedCost.multiply(THOUSAND).divide(BigDecimal.valueOf(tokens), 6, RoundingMode.HALF_UP)
         : null;
     Duration window = Duration.between(start, end);
