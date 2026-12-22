@@ -53,8 +53,9 @@ public class ContentGenerationMonitoringService {
     List<ChannelPerformance> channels =
         channelPerformance(publicationSnapshots.aggregateGeneratedContentPerformance(start, end));
     PublishedPerformance published = summarizePublished(channels);
+    List<OperationalInsight> insights = buildInsights(summary, published);
 
-    return new MonitoringReport(start, end, summary, providerModels, daily, published);
+    return new MonitoringReport(start, end, summary, providerModels, daily, published, insights);
   }
 
   private Summary summarize(List<GenerationBreakdown> rows) {
@@ -143,6 +144,56 @@ public class ContentGenerationMonitoringService {
         interactions, percentage(interactions, views), List.copyOf(channels));
   }
 
+  private List<OperationalInsight> buildInsights(Summary summary, PublishedPerformance published) {
+    List<OperationalInsight> insights = new ArrayList<>();
+    if (summary.totalRuns() == 0) {
+      insights.add(new OperationalInsight("NO_GENERATION_DATA", "INFO",
+          "Chưa có lượt sinh nội dung trong khoảng thời gian này.",
+          "Kiểm tra lịch chạy, hàng đợi nội dung và bộ lọc thời gian."));
+      return List.copyOf(insights);
+    }
+    if (summary.successRatePercent() < 70.0) {
+      insights.add(new OperationalInsight("LOW_SUCCESS_RATE", "CRITICAL",
+          "Tỷ lệ sinh nội dung thành công dưới 70%.",
+          "Kiểm tra lỗi provider, timeout, giới hạn token và trạng thái circuit breaker."));
+    } else if (summary.successRatePercent() < 90.0) {
+      insights.add(new OperationalInsight("SUCCESS_RATE_DEGRADED", "WARNING",
+          "Tỷ lệ sinh nội dung thành công dưới ngưỡng vận hành 90%.",
+          "Theo dõi nhóm lỗi theo provider/model và rà soát các lần sinh bị từ chối."));
+    }
+    if (summary.failed() > 0) {
+      insights.add(new OperationalInsight("GENERATION_FAILURES", "WARNING",
+          summary.failed() + " lượt sinh nội dung thất bại trong kỳ báo cáo.",
+          "Đối chiếu log theo provider/model và phân loại lỗi có thể thử lại."));
+    }
+    if (summary.costCoveragePercent() < 100.0) {
+      insights.add(new OperationalInsight("INCOMPLETE_COST_TELEMETRY", "WARNING",
+          "Dữ liệu chi phí chưa bao phủ toàn bộ lượt sinh.",
+          "Cấu hình đơn giá đúng model và bảo đảm provider trả usage token."));
+    }
+    if (summary.averageQualityScore() != null && summary.averageQualityScore() < 70.0) {
+      insights.add(new OperationalInsight("LOW_EDITORIAL_QUALITY", "WARNING",
+          "Điểm chất lượng biên tập trung bình dưới 70.",
+          "Rà soát evidence, cấu trúc bài, độ rõ ràng và quy trình duyệt biên tập."));
+    }
+    if (summary.averageLatencyMillis() != null && summary.averageLatencyMillis() > 10000.0) {
+      insights.add(new OperationalInsight("HIGH_GENERATION_LATENCY", "WARNING",
+          "Độ trễ sinh nội dung trung bình vượt 10 giây.",
+          "Kiểm tra độ trễ provider, timeout, kích thước prompt và tải đồng thời."));
+    }
+    if (published.publicationCount() > 0 && published.views() == 0) {
+      insights.add(new OperationalInsight("MISSING_VIEW_TELEMETRY", "INFO",
+          "Đã có bài phân phối nhưng chưa ghi nhận lượt xem.",
+          "Kiểm tra kết nối thu thập snapshot và quyền truy cập số liệu của kênh."));
+    }
+    if (insights.isEmpty()) {
+      insights.add(new OperationalInsight("GENERATION_HEALTHY", "INFO",
+          "Các chỉ số vận hành chính đang nằm trong ngưỡng theo dõi.",
+          "Tiếp tục theo dõi chất lượng nội dung và hiệu quả từng kênh."));
+    }
+    return List.copyOf(insights);
+  }
+
   private static long value(Long value) { return value == null ? 0 : value; }
 
   private static Double percentage(long numerator, long denominator) {
@@ -223,8 +274,8 @@ public class ContentGenerationMonitoringService {
 
   public record MonitoringReport(Instant from, Instant to, Summary summary,
       List<ProviderModelBreakdown> providerModels, List<DailyTrend> daily,
-      PublishedPerformance publishedPerformance) {}
-  public record Summary(long totalRuns, long succeeded, long rejected, long failed, long skipped,
+      PublishedPerformance publishedPerformance, List<OperationalInsight> insights) {}
+  public record OperationalInsight(String code, String severity, String message, String recommendation) {}\n  public record Summary(long totalRuns, long succeeded, long rejected, long failed, long skipped,
       double successRatePercent, long promptTokens, long completionTokens,
       Double averageLatencyMillis, Double averageQualityScore, BigDecimal estimatedCostUsd,
       long costCoverageRuns, double costCoveragePercent) {}
