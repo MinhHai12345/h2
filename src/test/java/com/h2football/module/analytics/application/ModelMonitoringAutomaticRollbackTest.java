@@ -21,7 +21,7 @@ class ModelMonitoringAutomaticRollbackTest {
     var monitoring = mock(ModelDegradationMonitoringApplicationService.class);
     var runs = mock(ModelMonitoringRunRepository.class);
     var alerts = mock(ModelMonitoringAlertRepository.class);
-    var registry = mock(ModelRegistryApplicationService.class);
+    var rollback = mock(ModelAutomaticRollbackApplicationService.class);
     var history = mock(ModelActivationHistoryRepository.class);
     var properties = new ModelMonitoringAutomationProperties();
     properties.setAutomaticRollbackEnabled(true);
@@ -44,10 +44,10 @@ class ModelMonitoringAutomaticRollbackTest {
             ModelActivationAction.PROMOTE, "reviewer", "approved promotion", 9L, 4, now)));
 
     var service = new ModelMonitoringOperationsApplicationService(
-        monitoring, runs, alerts, Clock.fixed(now, ZoneOffset.UTC), registry, history, properties);
+        monitoring, runs, alerts, Clock.fixed(now, ZoneOffset.UTC), rollback, history, properties);
     service.monitor(9L, Provider.SOFASCORE, 2, new BigDecimal("25"));
 
-    verify(registry).rollback(eq(Provider.SOFASCORE), eq("v1"), eq("v2"),
+    verify(rollback).rollback(eq(Provider.SOFASCORE), eq("v1"), eq("v2"),
         eq("system:model-monitoring"), contains("2 consecutive degradation"));
   }
 
@@ -69,10 +69,10 @@ class ModelMonitoringAutomaticRollbackTest {
     when(alerts.findBySeasonIdAndProviderAndModelVersionAndMetricKey(anyLong(), any(), anyString(), anyString()))
         .thenReturn(Optional.empty());
     var service = new ModelMonitoringOperationsApplicationService(
-        monitoring, runs, alerts, Clock.systemUTC(), registry, history,
+        monitoring, runs, alerts, Clock.systemUTC(), rollback, history,
         new ModelMonitoringAutomationProperties());
     service.monitor(9L, Provider.SOFASCORE, 2, new BigDecimal("25"));
-    verifyNoInteractions(registry, history);
+    verifyNoInteractions(rollback, history);
   }
 
   private ModelMonitoringRun run(Instant checkedAt, String version) {
