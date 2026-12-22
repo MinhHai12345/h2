@@ -89,7 +89,7 @@ class ContentGenerationMonitoringServiceTest {
     assertThat(report.summary().estimatedCostUsd()).isNull();
     assertThat(report.summary().costCoverageRuns()).isEqualTo(2);
     assertThat(report.summary().costCoveragePercent()).isEqualTo(66.67);
-    assertThat(report.providerModels().getFirst().estimatedCostUsd()).isNull();
+    assertThat(report.providerModels().get(0).estimatedCostUsd()).isNull();
     assertThat(report.providerModels().getFirst().costCoveragePercent()).isEqualTo(66.67);
   }
 
