@@ -35,6 +35,16 @@ public class ModelEvaluationController {
     return evaluation.compareSeasonModels(seasonId, provider, minimumSampleSize);
   }
 
+  @GetMapping("/backtesting")
+  public List<ModelEvaluationApplicationService.TemporalBacktestReport> backtest(
+      @PathVariable Long seasonId,
+      @RequestParam(defaultValue = "SOFASCORE") Provider provider,
+      @RequestParam(defaultValue = "0.70") BigDecimal trainingRatio,
+      @RequestParam(defaultValue = "10") int minimumSampleSize) {
+    return evaluation.backtestSeasonModels(
+        seasonId, provider, trainingRatio, minimumSampleSize);
+  }
+
   @GetMapping("/monitoring")
   public List<ModelEvaluationApplicationService.ModelPerformanceMonitoringReport> monitor(
       @PathVariable Long seasonId,
