@@ -380,6 +380,109 @@ public class ModelEvaluationApplicationService {
       Integer brierRank, Integer logLossRank, Integer goalMaeRank, Integer poissonLogLossRank) {}
 
   @Transactional(readOnly = true)
+  public List<TemporalBacktestReport> backtestSeasonModels(
+      Long seasonId, Provider provider, BigDecimal trainingRatio, int minimumSampleSize) {
+    validate(seasonId, provider);
+    if (trainingRatio == null
+        || trainingRatio.compareTo(new BigDecimal("0.50")) < 0
+        || trainingRatio.compareTo(new BigDecimal("0.90")) > 0) {
+      throw new IllegalArgumentException("trainingRatio must be between 0.50 and 0.90");
+    }
+    if (minimumSampleSize < 2 || minimumSampleSize > 10000) {
+      throw new IllegalArgumentException("minimumSampleSize must be between 2 and 10000");
+    }
+
+    Map<String, Map<Long, MatchPredictionSnapshot>> latestByModel = new java.util.TreeMap<>();
+    Map<String, Integer> excludedForTemporalLeakage = new HashMap<>();
+    for (MatchPredictionSnapshot snapshot : loadSnapshots(seasonId, provider)) {
+      Match match = snapshot.getMatch();
+      if (match == null || match.getId() == null || match.getKickoffAt() == null) {
+        continue;
+      }
+      if (!snapshot.getComputedAt().isBefore(match.getKickoffAt())) {
+        excludedForTemporalLeakage.merge(snapshot.getModelVersion(), 1, Integer::sum);
+        continue;
+      }
+      if (!snapshot.isEvaluated()) {
+        continue;
+      }
+      latestByModel
+          .computeIfAbsent(snapshot.getModelVersion(), ignored -> new HashMap<>())
+          .merge(
+              match.getId(),
+              snapshot,
+              (current, candidate) ->
+                  candidate.getComputedAt().isAfter(current.getComputedAt())
+                      ? candidate
+                      : current);
+    }
+
+    return latestByModel.entrySet().stream()
+        .map(
+            entry -> {
+              List<MatchPredictionSnapshot> ordered =
+                  entry.getValue().values().stream()
+                      .sorted(
+                          Comparator.comparing(
+                                  (MatchPredictionSnapshot item) ->
+                                      item.getMatch().getKickoffAt())
+                              .thenComparing(MatchPredictionSnapshot::getComputedAt))
+                      .toList();
+              int trainingCount =
+                  (int) Math.floor(ordered.size() * trainingRatio.doubleValue());
+              List<MatchPredictionSnapshot> training = ordered.subList(0, trainingCount);
+              List<MatchPredictionSnapshot> holdout = ordered.subList(trainingCount, ordered.size());
+              boolean eligible =
+                  training.size() >= minimumSampleSize && holdout.size() >= minimumSampleSize;
+              Instant cutoff =
+                  training.isEmpty()
+                      ? null
+                      : training.get(training.size() - 1).getMatch().getKickoffAt();
+              return new TemporalBacktestReport(
+                  seasonId,
+                  provider,
+                  entry.getKey(),
+                  trainingRatio,
+                  minimumSampleSize,
+                  training.size(),
+                  holdout.size(),
+                  excludedForTemporalLeakage.getOrDefault(entry.getKey(), 0),
+                  cutoff,
+                  eligible,
+                  eligible ? "ELIGIBLE" : "INSUFFICIENT_DATA",
+                  eligible
+                      ? "Metrics are calculated on a strictly later holdout period"
+                      : "Both chronological training and holdout periods must meet the minimum sample size",
+                  eligible ? average(training.stream().map(MatchPredictionSnapshot::getBrierScore).toList()) : null,
+                  eligible ? average(holdout.stream().map(MatchPredictionSnapshot::getBrierScore).toList()) : null,
+                  eligible ? average(training.stream().map(MatchPredictionSnapshot::getLogLoss).toList()) : null,
+                  eligible ? average(holdout.stream().map(MatchPredictionSnapshot::getLogLoss).toList()) : null,
+                  eligible ? expectedCalibrationError(training) : null,
+                  eligible ? expectedCalibrationError(holdout) : null);
+            })
+        .toList();
+  }
+
+  public record TemporalBacktestReport(
+      Long seasonId,
+      Provider provider,
+      String modelVersion,
+      BigDecimal trainingRatio,
+      int minimumSampleSize,
+      int trainingSampleSize,
+      int holdoutSampleSize,
+      int excludedForTemporalLeakage,
+      Instant trainingCutoffAt,
+      boolean selectionEligible,
+      String status,
+      String reason,
+      BigDecimal trainingBrierScore,
+      BigDecimal holdoutBrierScore,
+      BigDecimal trainingLogLoss,
+      BigDecimal holdoutLogLoss,
+      BigDecimal trainingExpectedCalibrationError,
+      BigDecimal holdoutExpectedCalibrationError) {}
+
   public List<ModelPerformanceMonitoringReport> monitorSeasonPerformance(
       Long seasonId,
       Provider provider,
