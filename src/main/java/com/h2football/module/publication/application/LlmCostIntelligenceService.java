@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class LlmCostIntelligenceService {
   private static final BigDecimal THOUSAND = BigDecimal.valueOf(1000);
+  private static final BigDecimal THIRTY_DAYS_IN_SECONDS = BigDecimal.valueOf(30L * 86400L);
   private final ContentGenerationRunRepository runs;
   private final ContentGenerationMonitoringService monitoring;
   private final BigDecimal monthlyBudgetUsd;
@@ -73,10 +74,12 @@ public class LlmCostIntelligenceService {
     BigDecimal costPerThousandTokens = complete && tokens > 0
         ? observedCost.multiply(THOUSAND).divide(BigDecimal.valueOf(tokens), 6, RoundingMode.HALF_UP)
         : null;
-    long days = Math.max(1, (Duration.between(start, end).toSeconds() + 86399) / 86400);
-    BigDecimal monthlyProjection = complete
-        ? observedCost.multiply(BigDecimal.valueOf(30))
-            .divide(BigDecimal.valueOf(days), 6, RoundingMode.HALF_UP)
+    Duration window = Duration.between(start, end);
+    BigDecimal windowSeconds = BigDecimal.valueOf(window.getSeconds())
+        .add(BigDecimal.valueOf(window.getNano(), 9));
+    BigDecimal monthlyProjection = complete && windowSeconds.signum() > 0
+        ? observedCost.multiply(THIRTY_DAYS_IN_SECONDS)
+            .divide(windowSeconds, 6, RoundingMode.HALF_UP)
         : null;
 
     List<CostInsight> insights = new ArrayList<>();
@@ -101,7 +104,7 @@ public class LlmCostIntelligenceService {
         percentage(coveredRuns, totalRuns), promptTokens, completionTokens,
         scale(observedCost), completeCost, complete, costPerThousandTokens,
         monthlyProjection, monthlyBudgetUsd.signum() == 0 ? null : scale(monthlyBudgetUsd),
-        List.of(insights.toArray(CostInsight[]::new)),
+        List.copyOf(insights),
         providers.values().stream().map(MutableProviderCost::toResult).toList());
   }
 
