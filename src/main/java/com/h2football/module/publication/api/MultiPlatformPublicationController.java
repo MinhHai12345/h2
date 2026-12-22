@@ -79,6 +79,12 @@ public class MultiPlatformPublicationController {
     }
   }
 
+  public PublicationResponse publish(
+      PublicationPlatform platform, Long draftId, PublishRequest request) {
+    return PublicationResponse.from(
+        publications.publish(draftId, platform, request.destination()));
+  }
+
   public record PublishRequest(@NotBlank @Size(max = 160) String destination) {}
 
   public record PublicationResponse(
