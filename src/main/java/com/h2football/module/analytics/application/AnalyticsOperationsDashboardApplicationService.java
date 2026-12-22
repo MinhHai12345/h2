@@ -13,6 +13,7 @@ import com.h2football.module.analytics.domain.model.ModelRegistryEntry;
 import com.h2football.module.analytics.domain.model.ModelRegistryStatus;
 import com.h2football.module.analytics.domain.repository.ModelMonitoringAlertRepository;
 import com.h2football.module.analytics.domain.repository.ModelMonitoringRunRepository;
+import com.h2football.module.analytics.scheduling.ModelMonitoringAutomationProperties;
 import com.h2football.module.identity.domain.model.Provider;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -31,13 +32,15 @@ public class AnalyticsOperationsDashboardApplicationService {
   private final ModelArtifactRepository artifacts;
   private final ModelPromotionApprovalRepository approvals;
   private final ModelActivationHistoryRepository activationHistory;
+  private final ModelPredictionDriftApplicationService predictionDrift;
+  private final ModelMonitoringAutomationProperties monitoringProperties;
 
   AnalyticsOperationsDashboardApplicationService(
       ModelRegistryApplicationService registry,
       ModelMonitoringRunRepository monitoringRuns,
       ModelMonitoringAlertRepository monitoringAlerts,
       ModelEvaluationApplicationService evaluation) {
-    this(registry, monitoringRuns, monitoringAlerts, evaluation, null, null, null);
+    this(registry, monitoringRuns, monitoringAlerts, evaluation, null, null, null, null, null);
   }
 
   @Autowired
@@ -48,7 +51,9 @@ public class AnalyticsOperationsDashboardApplicationService {
       ModelEvaluationApplicationService evaluation,
       ModelArtifactRepository artifacts,
       ModelPromotionApprovalRepository approvals,
-      ModelActivationHistoryRepository activationHistory) {
+      ModelActivationHistoryRepository activationHistory,
+      ModelPredictionDriftApplicationService predictionDrift,
+      ModelMonitoringAutomationProperties monitoringProperties) {
     this.registry = registry;
     this.monitoringRuns = monitoringRuns;
     this.monitoringAlerts = monitoringAlerts;
@@ -56,6 +61,8 @@ public class AnalyticsOperationsDashboardApplicationService {
     this.artifacts = artifacts;
     this.approvals = approvals;
     this.activationHistory = activationHistory;
+    this.predictionDrift = predictionDrift;
+    this.monitoringProperties = monitoringProperties;
   }
 
   public AnalyticsOperationsDashboard getDashboard(Long seasonId, Provider provider) {
@@ -122,11 +129,21 @@ public class AnalyticsOperationsDashboardApplicationService {
             approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.COMPLETED),
             activationHistory.findAllByProviderOrderByActivatedAtDescIdDesc(provider).stream()
                 .findFirst().orElse(null));
+    PredictionDriftSummary driftSummary = predictionDrift == null ? null
+        : toDriftSummary(predictionDrift.detect(seasonId, provider,
+            monitoringProperties.getDriftWindowSize(), monitoringProperties.getDriftThreshold()));
     return new AnalyticsOperationsDashboard(
         seasonId, provider, championSummary, monitoringSummary, alertSummary,
         new EvaluationCoverage(predictionSnapshots, evaluatedSnapshots, pendingSnapshots,
             goalMetricSnapshots, percentage(evaluatedSnapshots, predictionSnapshots)),
-        modelPerformance, governance, Instant.now());
+        modelPerformance, governance, driftSummary, Instant.now());
+  }
+
+  private PredictionDriftSummary toDriftSummary(
+      ModelPredictionDriftApplicationService.PredictionDriftReport report) {
+    return new PredictionDriftSummary(report.status(), report.modelVersion(), report.windowSize(),
+        report.predictionCount(), report.outcomeProbabilityShift(), report.expectedGoalsShift(),
+        report.recentAverageBrierScore(), report.message());
   }
 
   private int count(List<ModelMonitoringAlert> alerts, ModelMonitoringAlertStatus status) {
@@ -155,6 +172,7 @@ public class AnalyticsOperationsDashboardApplicationService {
       EvaluationCoverage evaluationCoverage,
       List<ModelPerformanceSummary> modelPerformance,
       GovernanceSummary governance,
+      PredictionDriftSummary predictionDrift,
       Instant generatedAt) {}
 
   public record GovernanceSummary(
@@ -164,6 +182,11 @@ public class AnalyticsOperationsDashboardApplicationService {
       long promotionRequestsRejected,
       long promotionRequestsCompleted,
       ModelActivationHistory latestActivation) {}
+
+  public record PredictionDriftSummary(
+      ModelPredictionDriftApplicationService.DriftStatus status, String modelVersion,
+      int windowSize, int predictionCount, BigDecimal outcomeProbabilityShift,
+      BigDecimal expectedGoalsShift, BigDecimal recentAverageBrierScore, String message) {}
 
   public record ChampionSummary(String modelVersion, String description, Instant promotedAt) {}
 
