@@ -312,9 +312,11 @@ class ModelEvaluationApplicationServiceTest {
 
   @Test
   void temporalBacktestRequiresEnoughSamplesOnBothSidesOfCutoff() {
-    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-        5L, Provider.SOFASCORE))
-        .thenReturn(List.of(temporalSnapshot(1L, 0, false), temporalSnapshot(2L, 1, false)));
+    List<MatchPredictionSnapshot> insufficientSource =
+        List.of(temporalSnapshot(1L, 0, false), temporalSnapshot(2L, 1, false));
+    doReturn(insufficientSource).when(snapshots)
+        .findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
+            5L, Provider.SOFASCORE);
 
     var report = service.backtestSeasonModels(
         5L, Provider.SOFASCORE, new BigDecimal("0.70"), 2).get(0);
