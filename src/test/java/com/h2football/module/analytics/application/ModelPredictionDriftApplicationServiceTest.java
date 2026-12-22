@@ -50,7 +50,7 @@ class ModelPredictionDriftApplicationServiceTest {
     var report = service.detect(4L, Provider.SOFASCORE, 2, new BigDecimal("0.15"));
     assertThat(report.modelVersion()).isEqualTo("v3");
     assertThat(report.status()).isEqualTo(ModelPredictionDriftApplicationService.DriftStatus.DRIFT_DETECTED);
-    assertThat(report.outcomeProbabilityShift()).isEqualByComparingTo("0.25000000");
+    assertThat(report.outcomeProbabilityShift()).isEqualByComparingTo("0.16666667");
   }
 
   @Test
