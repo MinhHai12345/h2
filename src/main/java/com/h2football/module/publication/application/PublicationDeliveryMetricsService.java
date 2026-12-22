@@ -38,14 +38,17 @@ public class PublicationDeliveryMetricsService {
     long unknown = publications.countByStatus(PublicationStatus.DELIVERY_UNKNOWN);
     long retryWait = publications.countByStatus(PublicationStatus.RETRY_WAIT);
     long sending = publications.countByStatus(PublicationStatus.SENDING);
-    long terminal = published + failed + deadLetter;
-    double successRate = terminal == 0 ? 0 : Math.round(published * 1000.0 / terminal) / 10.0;
     Instant now = Instant.now(clock);
     Instant since = now.minus(Duration.ofHours(24));
     long recentPublished =
         publications.countByStatusAndPublishedAtAfter(PublicationStatus.PUBLISHED, since);
     long recentFailed =
         publications.countByStatusAndUpdatedAtAfter(PublicationStatus.FAILED, since);
+    long recentDeadLetter =
+        publications.countByStatusAndUpdatedAtAfter(PublicationStatus.DEAD_LETTER, since);
+    long recentTerminal = recentPublished + recentFailed + recentDeadLetter;
+    double successRate =
+        recentTerminal == 0 ? 0 : Math.round(recentPublished * 1000.0 / recentTerminal) / 10.0;
     List<Alert> alerts = new ArrayList<>();
     if (deadLetter > 0)
       alerts.add(
@@ -59,7 +62,7 @@ public class PublicationDeliveryMetricsService {
               "DELIVERY_UNKNOWN",
               "CRITICAL",
               unknown + " publications require provider reconciliation"));
-    if (terminal >= 10 && successRate < minimumSuccessRate) {
+    if (recentTerminal >= 10 && successRate < minimumSuccessRate) {
       alerts.add(
           new Alert(
               "SUCCESS_RATE_BELOW_THRESHOLD",
@@ -76,6 +79,7 @@ public class PublicationDeliveryMetricsService {
         successRate,
         recentPublished,
         recentFailed,
+        recentDeadLetter,
         minimumSuccessRate,
         now,
         List.copyOf(alerts));
@@ -93,6 +97,7 @@ public class PublicationDeliveryMetricsService {
       double successRatePercent,
       long publishedLast24Hours,
       long failedLast24Hours,
+      long deadLetterLast24Hours,
       double minimumSuccessRatePercent,
       Instant generatedAt,
       List<Alert> alerts) {}
