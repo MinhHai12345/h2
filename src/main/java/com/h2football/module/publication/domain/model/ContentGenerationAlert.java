@@ -85,9 +85,10 @@ public class ContentGenerationAlert extends AuditableEntity {
   public void recordDetection(String newSeverity, String newMessage,
       String newRecommendation, Instant detectedAt) {
     if (detectedAt == null || newSeverity == null || newSeverity.isBlank()
-        || newMessage == null || newMessage.isBlank()
-        || newRecommendation == null || newRecommendation.isBlank()) {
-      throw new IllegalArgumentException("Detection details are required");
+        || newSeverity.trim().length() > 16 || newMessage == null || newMessage.isBlank()
+        || newMessage.trim().length() > 500 || newRecommendation == null
+        || newRecommendation.isBlank() || newRecommendation.trim().length() > 1000) {
+      throw new IllegalArgumentException("Valid detection details are required");
     }
     if (status == ContentGenerationAlertStatus.RESOLVED) {
       status = ContentGenerationAlertStatus.OPEN;
