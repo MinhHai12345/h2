@@ -10,6 +10,7 @@ import com.h2football.module.publication.domain.repository.PublicationRepository
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,12 +20,31 @@ public class PublicationStateService {
   private final PublicationRepository publications;
   private final PublicationAttemptRepository attempts;
   private final Clock clock;
+  private final PublicationAuditService audit;
 
+  @Autowired
   public PublicationStateService(
-      PublicationRepository publications, PublicationAttemptRepository attempts, Clock clock) {
+      PublicationRepository publications,
+      PublicationAttemptRepository attempts,
+      Clock clock,
+      PublicationAuditService audit) {
     this.publications = publications;
     this.attempts = attempts;
     this.clock = clock;
+    this.audit = audit;
+  }
+
+  public PublicationStateService(
+      PublicationRepository publications, PublicationAttemptRepository attempts, Clock clock) {
+    this(publications, attempts, clock, null);
+  }
+
+  private void recordAudit(
+      Publication publication, String event, String previousStatus, String actor, String reason) {
+    if (audit != null) {
+      audit.record(
+          publication, event, previousStatus, publication.getStatus().name(), actor, reason);
+    }
   }
 
   @Transactional
@@ -45,7 +65,9 @@ public class PublicationStateService {
       }
       throw new IllegalStateException("A publication already exists for this draft and channel");
     }
-    return publications.saveAndFlush(new Publication(draft, channelId, scheduledAt));
+    Publication created = publications.saveAndFlush(new Publication(draft, channelId, scheduledAt));
+    recordAudit(created, "PUBLICATION_SCHEDULED", null, "SYSTEM", "Scheduled publication created");
+    return created;
   }
 
   @Transactional(readOnly = true)
@@ -71,14 +93,19 @@ public class PublicationStateService {
       throw new IllegalStateException("Only the latest definitive failure can be scheduled for retry");
     }
     publication.scheduleRetry(retryAt);
-    return publications.save(publication);
+    Publication saved = publications.save(publication);
+    recordAudit(saved, "RETRY_SCHEDULED", "FAILED", "SYSTEM", "Retry scheduled");
+    return saved;
   }
 
   @Transactional
   public Publication cancelSchedule(Long publicationId) {
     Publication publication = lockPublication(publicationId);
+    String previousStatus = publication.getStatus().name();
     publication.cancelSchedule();
-    return publications.save(publication);
+    Publication saved = publications.save(publication);
+    recordAudit(saved, "SCHEDULE_CANCELLED", previousStatus, "SYSTEM", "Scheduled publication cancelled");
+    return saved;
   }
 
   @Transactional
@@ -116,10 +143,12 @@ public class PublicationStateService {
           "Publication delivery must be reconciled before another send");
     }
 
+    String previousStatus = publication.getStatus().name();
     int attemptNumber = publication.beginAttempt(platform.name());
     publications.saveAndFlush(publication);
     attempts.saveAndFlush(
         new PublicationAttempt(publication, attemptNumber, Instant.now(clock)));
+    recordAudit(publication, "ATTEMPT_STARTED", previousStatus, "SYSTEM", "Provider dispatch started");
     return new BeginAttemptResult(publication.getId(), attemptNumber, true);
   }
 
@@ -154,7 +183,9 @@ public class PublicationStateService {
           result.responseSummary());
     }
     attempts.save(attempt);
-    return publications.save(publication);
+    Publication saved = publications.save(publication);
+    recordAudit(saved, "ATTEMPT_COMPLETED", "SENDING", "SYSTEM", result.errorCode());
+    return saved;
   }
 
   @Transactional
@@ -193,13 +224,16 @@ public class PublicationStateService {
           result.responseSummary());
     }
     attempts.save(attempt);
-    return publications.save(publication);
+    Publication saved = publications.save(publication);
+    recordAudit(saved, "ATTEMPT_COMPLETED", "SENDING", "SYSTEM", result.errorCode());
+    return saved;
   }
 
   @Transactional
   public Publication reconcilePublished(
       Long publicationId, Long messageId, String operator, String note) {
     Publication publication = lockPublication(publicationId);
+    String previousStatus = publication.getStatus().name();
     publication.reconcilePublished(messageId, operator, note, Instant.now(clock));
     PublicationAttempt attempt = findAttempt(publicationId, publication.getAttemptCount());
     if (attempt.getStatus() == PublicationAttemptStatus.STARTED
@@ -213,7 +247,9 @@ public class PublicationStateService {
           null,
           "Manually reconciled: " + note);
     }
-    return publications.save(publication);
+    Publication saved = publications.save(publication);
+    recordAudit(saved, "DELIVERY_RECONCILED_PUBLISHED", previousStatus, operator, note);
+    return saved;
   }
 
   @Transactional
@@ -224,6 +260,7 @@ public class PublicationStateService {
       String operator,
       String note) {
     Publication publication = lockPublication(publicationId);
+    String previousStatus = publication.getStatus().name();
     Instant at = Instant.now(clock);
     publication.reconcileExternalPublished(platform.name(), externalPostId, operator, note, at);
     PublicationAttempt attempt = findAttempt(publicationId, publication.getAttemptCount());
@@ -238,12 +275,15 @@ public class PublicationStateService {
           null,
           "Manually reconciled: " + note);
     }
-    return publications.save(publication);
+    Publication saved = publications.save(publication);
+    recordAudit(saved, "DELIVERY_RECONCILED_PUBLISHED", previousStatus, operator, note);
+    return saved;
   }
 
   @Transactional
   public Publication reconcileNotDelivered(Long publicationId, String operator, String reason) {
     Publication publication = lockPublication(publicationId);
+    String previousStatus = publication.getStatus().name();
     publication.reconcileNotDelivered(operator, reason, Instant.now(clock));
     PublicationAttempt attempt = findAttempt(publicationId, publication.getAttemptCount());
     if (attempt.getStatus() == PublicationAttemptStatus.STARTED
@@ -257,7 +297,9 @@ public class PublicationStateService {
           "MANUALLY_CONFIRMED_NOT_DELIVERED",
           "Manually reconciled: " + reason);
     }
-    return publications.save(publication);
+    Publication saved = publications.save(publication);
+    recordAudit(saved, "DELIVERY_RECONCILED_NOT_DELIVERED", previousStatus, operator, reason);
+    return saved;
   }
 
   @Transactional(readOnly = true)
