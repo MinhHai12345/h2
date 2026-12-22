@@ -41,6 +41,7 @@ public class OpenAiCompatibleContentGenerationProvider implements ContentGenerat
   private final String providerName;
   private final long timeoutMillis;
   private final int maxTokens;
+  private final String apiKey;
 
   public OpenAiCompatibleContentGenerationProvider(
       WebClient.Builder webClientBuilder,
@@ -65,8 +66,6 @@ public class OpenAiCompatibleContentGenerationProvider implements ContentGenerat
     this.apiKey = apiKey;
   }
 
-  private final String apiKey;
-
   @Override
   public GeneratedContent generate(GenerationRequest request) {
     if (request == null || request.baselineBody() == null || request.evidence() == null
@@ -84,7 +83,7 @@ public class OpenAiCompatibleContentGenerationProvider implements ContentGenerat
 
     JsonNode response =
         webClient.post()
-            .uri("/chat/completions")
+            .uri("chat/completions")
             .header(HttpHeaders.AUTHORIZATION, "Bearer " + apiKey)
             .contentType(MediaType.APPLICATION_JSON)
             .bodyValue(payload)
