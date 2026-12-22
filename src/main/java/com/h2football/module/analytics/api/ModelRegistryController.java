@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -39,19 +38,6 @@ public class ModelRegistryController {
       @PathVariable Provider provider, @RequestBody RegisterChallengerRequest request) {
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(registry.registerChallenger(provider, request.modelVersion(), request.description()));
-  }
-
-  @PostMapping("/{provider}/challengers/{modelVersion}/promote")
-  public ResponseEntity<ModelRegistryApplicationService.ModelPromotionResult> promote(
-      @PathVariable Provider provider,
-      @PathVariable String modelVersion,
-      @RequestParam Long seasonId,
-      @RequestParam(defaultValue = "30") int minimumSampleSize,
-      @RequestParam(defaultValue = "operator-unspecified") String actor,
-      @RequestParam(defaultValue = "Promotion passed the configured model comparison criteria")
-          String reason) {
-    return ResponseEntity.ok(
-        registry.promote(provider, modelVersion, seasonId, minimumSampleSize, actor, reason));
   }
 
   @PostMapping("/{provider}/rollback")

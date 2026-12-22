@@ -34,6 +34,9 @@ public class AnalyticsAdminApiKeyAuthenticationFilter extends OncePerRequestFilt
     return !(path.matches("/api/v1/model-registry/[^/]+/challengers")
         || path.matches("/api/v1/model-registry/[^/]+/challengers/[^/]+/promote")
         || path.matches("/api/v1/model-registry/[^/]+/rollback")
+        || path.matches("/api/v1/model-governance/promotions")
+        || path.matches("/api/v1/model-governance/artifacts")
+        || path.matches("/api/v1/model-governance/promotions/\\d+/(approve|reject|execute)")
         || path.matches("/api/v1/seasons/\\d+/model-evaluation/rebuild")
         || path.matches(
             "/api/v1/seasons/\\d+/model-monitoring/alerts/\\d+/(acknowledge|resolve)"));
