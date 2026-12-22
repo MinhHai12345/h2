@@ -24,11 +24,11 @@ The report provides:
 - Observed cost, cost coverage, prompt/completion token counts and provider/model cost breakdown.
 - Independent prompt-token and completion-token coverage, each calculated as runs with a non-null corresponding usage value / all runs.
 - Complete cost total only when every generation run in the requested period has a recorded cost estimate.
-- Cost per 1,000 tokens only when cost coverage is complete and the recorded token total is greater than zero.
+- Cost per 1,000 tokens only when cost coverage and both prompt/completion token coverage are complete and the recorded token total is greater than zero.
 - 30-day projection only when cost coverage is complete. Projection = observed complete cost * 30 days / exact requested-window duration.
 - Optional monthly budget from `app.content.llm.monthly-budget-usd`; zero disables budget comparison.
 
-Observed cost may be a partial subtotal and is explicitly labelled as such. It must not be interpreted as total spend when coverage is below 100%. Missing token usage is not interpreted as zero for coverage reporting. A skipped run is explicitly zero-cost because no provider request was made, but its token usage remains uncovered.
+Observed cost may be a partial subtotal and is explicitly labelled as such. It must not be interpreted as total spend when coverage is below 100%. Missing token usage is not interpreted as zero for coverage reporting. A skipped run is explicitly zero-cost and records zero prompt/completion tokens because no provider request was made. Failed requests without provider usage remain token-uncovered.
 
 Generation-run cost estimates are calculated from configured input/output prices:
 - `app.content.llm.input-cost-usd-per-1k`
@@ -78,8 +78,9 @@ Flyway remains disabled in this repository. Apply manual migrations in chronolog
 - `V20261222_01__content_generation_runs.sql`
 - `V20261222_02__content_generation_intelligence.sql`
 - `V20261222_03__single_active_editorial_strategy_profile.sql`
+- `V20261222_03__single_active_editorial_strategy_profile.sql`
 
-Migration 01 creates generation-run history and its draft foreign key. Its composite index begins with `draft_id`, supporting the foreign-key lookup. Migration 02 creates persistent alerts with a unique alert identity and status/severity indexes, plus editorial strategy profiles with a status index. Migration 02 uses `CREATE TABLE IF NOT EXISTS` so a complete prior application can be repeated safely; it does not repair a partially-created or structurally divergent table. Migration 03 adds a generated active-slot column and unique index to enforce at most one active editorial strategy profile under concurrent activation. Before applying migration 03 to an existing database, verify there is no more than one row with `status = 'ACTIVE'`; the migration is a one-time `ALTER TABLE`.
+Migration 01 creates generation-run history and its draft foreign key. Its composite index begins with `draft_id`, supporting the foreign-key lookup. Migration 02 creates persistent alerts with a unique alert identity and status/severity indexes, plus editorial strategy profiles with a status index. Migration 02 uses `CREATE TABLE IF NOT EXISTS` so a complete prior application can be repeated safely; it does not repair a partially-created or structurally divergent table. Migration 03 adds a generated active-slot column and unique index to enforce at most one active editorial strategy profile under concurrent activation. Before applying migration 03 to an existing database, verify there is no more than one row with `status = 'ACTIVE'`; the migration is a one-time `ALTER TABLE`. Migration 03 adds a generated active-slot column and unique index to enforce at most one active editorial strategy profile under concurrent activation. Before applying migration 03 to an existing database, verify there is no more than one row with `status = 'ACTIVE'`; the migration is a one-time `ALTER TABLE`.
 
 The older `V20261207_*` manual migrations are one-time DDL scripts and are not generally rerunnable (they include plain `CREATE TABLE`, `ALTER TABLE`, `DROP INDEX` and `ADD CONSTRAINT`). Before applying any manual migration, back up the database and inspect `INFORMATION_SCHEMA.TABLES`, `COLUMNS`, `STATISTICS` and `KEY_COLUMN_USAGE`. Do not blindly rerun a migration against a partially migrated database. Flyway remains disabled, and Hibernate `ddl-auto` is currently `update`; deployment must explicitly verify the live schema against entity mappings.
 
