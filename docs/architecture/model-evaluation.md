@@ -58,3 +58,32 @@ Example:
 `GET /api/v1/seasons/5/model-evaluation/monitoring?provider=SOFASCORE&windowSize=20&minimumSampleSize=10&degradationThreshold=0.20`
 
 The response includes baseline/current sample counts, Brier Score, Log Loss, relative changes and ECE for each model version. An insufficient-data response contains null metric values instead of drawing a conclusion from an undersized sample.
+
+## Chronological temporal backtesting
+
+Temporal backtesting evaluates each model version on an earlier training period and a strictly later holdout period. It does not fit or modify a model; it measures the quality of the already-recorded pre-match predictions without allowing later matches to influence the earlier period.
+
+- Only evaluated snapshots with a non-null match kickoff are considered.
+- Any snapshot computed at or after kickoff is excluded and counted as a temporal-leakage exclusion.
+- When multiple eligible snapshots exist for the same match and model version, only the latest pre-match snapshot is retained.
+- Matches are ordered by kickoff time. The configured training ratio determines the chronological cutoff; every holdout match is later than the training period.
+- Brier Score, Log Loss and ECE are reported independently for training and holdout periods.
+- A model is marked `ELIGIBLE` only when both periods meet the minimum sample size. Otherwise, metric comparisons are withheld and status is `INSUFFICIENT_DATA`.
+
+The report is diagnostic. It does not automatically select or promote a model; selection governance must consider the holdout metrics, sample sizes, calibration uncertainty and other operational constraints.
+
+## Temporal backtesting API
+
+`GET /api/v1/seasons/{seasonId}/model-evaluation/backtesting`
+
+Query parameters:
+
+- `provider`: defaults to `SOFASCORE`.
+- `trainingRatio`: chronological training fraction; defaults to `0.70` and must be between 0.50 and 0.90.
+- `minimumSampleSize`: minimum observations required in both periods; defaults to 10 and must be between 2 and 10000.
+
+Example:
+
+`GET /api/v1/seasons/5/model-evaluation/backtesting?provider=SOFASCORE&trainingRatio=0.70&minimumSampleSize=10`
+
+The response includes the training cutoff, training/holdout sample sizes, temporal-leakage exclusions, Brier Score, Log Loss and ECE for both periods.
