@@ -32,13 +32,13 @@ public class MultiPlatformPublicationController {
   private final PublicationChannelAdapterRegistry adapters;
   private final PublicationIdempotencyService idempotency;
 
-  @Autowired
   public MultiPlatformPublicationController(
       MultiPlatformPublicationService publications,
       PublicationChannelAdapterRegistry adapters) {
     this(publications, adapters, null);
   }
 
+  @Autowired
   public MultiPlatformPublicationController(
       MultiPlatformPublicationService publications,
       PublicationChannelAdapterRegistry adapters,
