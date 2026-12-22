@@ -227,7 +227,7 @@
 
     function renderCost(data) {
       setText('observedCost', usd(data.observedCostUsd));
-      setText('costIntelligenceCoverage', number(data.costCoveredRuns) + '/' + number(data.totalRuns) + ' · ' + decimal(data.costCoveragePercent, 1) + '%');
+      setText('costIntelligenceCoverage', number(data.costCoveredRuns) + '/' + number(data.totalRuns) + ' · cost ' + decimal(data.costCoveragePercent, 1) + '% · token P/C ' + decimal(data.promptTokenCoveragePercent, 1) + '/' + decimal(data.completionTokenCoveragePercent, 1) + '%');
       setText('costPerThousand', data.costPerThousandTokensUsd == null ? '—' : usd(data.costPerThousandTokensUsd));
       setText('monthlyProjection', data.projectedMonthlyCostUsd == null ? '—' : usd(data.projectedMonthlyCostUsd));
       setText('monthlyBudget', data.monthlyBudgetUsd == null ? 'Chưa cấu hình ngân sách' : 'Ngân sách: ' + usd(data.monthlyBudgetUsd));
