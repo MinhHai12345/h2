@@ -47,8 +47,14 @@ public class ContentGenerationService {
       record(draft, "SKIPPED", null, null, 0, null, "CIRCUIT_OPEN");
       return;
     }
-    ContentGenerationBudget.Permit permit =
-        budget.acquire(tokenCeiling + estimatePromptTokens(request));
+    ContentGenerationBudget.Permit permit;
+    try {
+      permit = budget.acquire(tokenCeiling + estimatePromptTokens(request));
+    } catch (RuntimeException budgetException) {
+      log.warn("LLM budget check failed for draftId={}; deterministic content retained",
+          draft.getId(), budgetException);
+      return;
+    }
     if (permit == null) {
       record(draft, "SKIPPED", null, null, 0, null, "BUDGET_OR_CONCURRENCY_LIMIT");
       return;
@@ -102,12 +108,17 @@ public class ContentGenerationService {
   private void record(ContentDraft draft, String status,
       ContentGenerationProvider.GeneratedContent generated, Integer score,
       long latency, BigDecimal cost, String failure) {
-    runs.save(new ContentGenerationRun(draft, status,
-        generated == null ? null : generated.provider(),
-        generated == null ? null : generated.model(),
-        generated == null ? null : generated.promptTokens(),
-        generated == null ? null : generated.completionTokens(),
-        latency, cost, score, failure));
+    try {
+      runs.save(new ContentGenerationRun(draft, status,
+          generated == null ? null : generated.provider(),
+          generated == null ? null : generated.model(),
+          generated == null ? null : generated.promptTokens(),
+          generated == null ? null : generated.completionTokens(),
+          latency, cost, score, failure));
+    } catch (RuntimeException persistenceException) {
+      log.error("Unable to persist LLM generation history for draftId={}", draft.getId(),
+          persistenceException);
+    }
   }
 
   private BigDecimal cost(ContentGenerationProvider.GeneratedContent generated) {
