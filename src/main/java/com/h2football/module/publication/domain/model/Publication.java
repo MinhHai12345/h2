@@ -92,13 +92,21 @@ public class Publication extends AuditableEntity {
   }
 
   public int beginAttempt() {
+    return beginAttempt("TELEGRAM");
+  }
+
+  public int beginAttempt(String platform) {
     if (status != PublicationStatus.PENDING
         && status != PublicationStatus.FAILED
         && status != PublicationStatus.SCHEDULED
         && status != PublicationStatus.RETRY_WAIT) {
       throw new IllegalStateException("Publication is not eligible for a new attempt");
     }
+    if (platform == null || platform.isBlank()) {
+      throw new IllegalArgumentException("Provider platform is required");
+    }
     status = PublicationStatus.SENDING;
+    providerPlatform = platform;
     nextRetryAt = null;
     return ++attemptCount;
   }
