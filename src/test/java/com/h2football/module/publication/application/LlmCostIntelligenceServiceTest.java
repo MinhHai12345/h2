@@ -46,9 +46,9 @@ class LlmCostIntelligenceServiceTest {
     Instant from = Instant.parse("2026-12-01T00:00:00Z");
     Instant to = Instant.parse("2026-12-11T00:00:00Z");
     when(monitoring.report(from, to)).thenReturn(report(from, to));
-    when(runs.aggregateGenerationBreakdown(from, to)).thenReturn(List.of(
-        row("provider-a", "model-a", 10, 7, 1000L, 500L,
-            new BigDecimal("0.175000"), 7, 8)));
+    GenerationBreakdown partialCoverage =
+        row("provider-a", "model-a", 10, 7, 1000L, 500L, new BigDecimal("0.175000"), 7, 8);
+    when(runs.aggregateGenerationBreakdown(from, to)).thenReturn(List.of(partialCoverage));
 
     var result = new LlmCostIntelligenceService(runs, monitoring, BigDecimal.ZERO)
         .report(from, to);
@@ -68,9 +68,10 @@ class LlmCostIntelligenceServiceTest {
     Instant from = Instant.parse("2026-12-01T00:00:00Z");
     Instant to = Instant.parse("2026-12-11T00:00:00Z");
     when(monitoring.report(from, to)).thenReturn(report(from, to));
-    when(runs.aggregateGenerationBreakdown(from, to)).thenReturn(List.of(
-        row("provider-a", "model-a", 10, 10, 1000L, 500L,
-            new BigDecimal("0.250000"), 7, 8)));
+    GenerationBreakdown incompleteTokenCoverage =
+        row("provider-a", "model-a", 10, 10, 1000L, 500L, new BigDecimal("0.250000"), 7, 8);
+    when(runs.aggregateGenerationBreakdown(from, to))
+        .thenReturn(List.of(incompleteTokenCoverage));
 
     var result = new LlmCostIntelligenceService(runs, monitoring, BigDecimal.ZERO)
         .report(from, to);
