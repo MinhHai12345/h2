@@ -14,8 +14,8 @@ CREATE TABLE publication_audit_events (
     actor VARCHAR(120) NULL,
     reason VARCHAR(500) NULL,
     occurred_at DATETIME(6) NOT NULL,
-    created_at DATETIME(6) NULL,
-    updated_at DATETIME(6) NULL,
+    created_at DATETIME(6) NOT NULL,
+    updated_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT fk_publication_audit_publication FOREIGN KEY (publication_id) REFERENCES publications(id),
     INDEX idx_publication_audit_publication_time (publication_id, occurred_at)
@@ -27,7 +27,7 @@ CREATE TABLE publication_idempotency (
     request_fingerprint CHAR(64) NOT NULL,
     publication_id BIGINT NULL,
     created_at DATETIME(6) NOT NULL,
-    updated_at DATETIME(6) NULL,
+    updated_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT uk_publication_idempotency_key UNIQUE (idempotency_key),
     CONSTRAINT fk_publication_idempotency_publication FOREIGN KEY (publication_id) REFERENCES publications(id)
