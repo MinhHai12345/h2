@@ -71,7 +71,7 @@ class ContentGenerationMonitoringServiceTest {
     assertThat(report.publishedPerformance().interactions()).isEqualTo(450);
     assertThat(report.publishedPerformance().engagementRatePercent()).isEqualTo(4.5);
     assertThat(report.daily()).hasSize(1);
-    assertThat(report.providerModels()).hasSize(1);
+    assertThat(report.providerModels()).hasSize(1);\n    assertThat(report.insights()).extracting(ContentGenerationMonitoringService.OperationalInsight::code)\n        .contains("LOW_SUCCESS_RATE");\n    assertThat(report.insights()).extracting(ContentGenerationMonitoringService.OperationalInsight::severity)\n        .contains("CRITICAL");
   }
 
   @Test
@@ -90,7 +90,7 @@ class ContentGenerationMonitoringServiceTest {
     assertThat(report.summary().costCoverageRuns()).isEqualTo(2);
     assertThat(report.summary().costCoveragePercent()).isEqualTo(66.67);
     assertThat(report.providerModels().get(0).estimatedCostUsd()).isNull();
-    assertThat(report.providerModels().get(0).costCoveragePercent()).isEqualTo(66.67);
+    assertThat(report.providerModels().get(0).costCoveragePercent()).isEqualTo(66.67);\n    assertThat(report.insights()).extracting(ContentGenerationMonitoringService.OperationalInsight::code)\n        .contains("INCOMPLETE_COST_TELEMETRY");
   }
 
   @Test
@@ -101,7 +101,7 @@ class ContentGenerationMonitoringServiceTest {
     when(publicationSnapshots.aggregateGeneratedContentPerformance(
         NOW.minusSeconds(30L * 86400), NOW)).thenReturn(List.of());
 
-    assertThat(service.report(null, null).summary().totalRuns()).isZero();
+    var emptyReport = service.report(null, null);\n    assertThat(emptyReport.summary().totalRuns()).isZero();\n    assertThat(emptyReport.insights()).singleElement()\n        .extracting(ContentGenerationMonitoringService.OperationalInsight::code)\n        .isEqualTo("NO_GENERATION_DATA");
     assertThatThrownBy(() -> service.report(NOW, NOW)).isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> service.report(NOW.minusSeconds(94L * 86400), NOW))
         .isInstanceOf(IllegalArgumentException.class)
