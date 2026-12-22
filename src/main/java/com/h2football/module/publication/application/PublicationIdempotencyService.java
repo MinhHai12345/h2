@@ -28,23 +28,14 @@ public class PublicationIdempotencyService {
       throw new IllegalArgumentException("A valid Idempotency-Key header is required");
     }
     String fingerprint = fingerprint(draftId + "|" + platform + "|" + destination);
-    var existing = records.findByIdempotencyKey(key);
-    if (existing.isPresent()) {
-      var record = existing.get();
-      if (!MessageDigest.isEqual(record.getRequestFingerprint().getBytes(StandardCharsets.US_ASCII),
-          fingerprint.getBytes(StandardCharsets.US_ASCII))) {
-        throw new IdempotencyConflictException();
-      }
-      return new Reservation(record.getPublicationId(), false);
+    int inserted = records.insertIfAbsent(key, fingerprint, Instant.now(clock));
+    var record = records.findByIdempotencyKey(key)
+        .orElseThrow(() -> new IllegalStateException("Idempotency reservation could not be loaded"));
+    if (!MessageDigest.isEqual(record.getRequestFingerprint().getBytes(StandardCharsets.US_ASCII),
+        fingerprint.getBytes(StandardCharsets.US_ASCII))) {
+      throw new IdempotencyConflictException();
     }
-    try {
-      records.saveAndFlush(new PublicationIdempotencyRecord(key, fingerprint, Instant.now(clock)));
-      return new Reservation(null, true);
-    } catch (DataIntegrityViolationException exception) {
-      var record = records.findByIdempotencyKey(key).orElseThrow(() -> exception);
-      if (!record.getRequestFingerprint().equals(fingerprint)) throw new IdempotencyConflictException();
-      return new Reservation(record.getPublicationId(), false);
-    }
+    return new Reservation(record.getPublicationId(), inserted == 1);
   }
 
   @Transactional

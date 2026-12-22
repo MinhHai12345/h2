@@ -44,5 +44,6 @@ public class PublicationIdempotencyRecord extends AuditableEntity {
   }
 
   public Long getPublicationId() { return publicationId; }
+  public Instant getCreatedAt() { return createdAt; }
   public String getRequestFingerprint() { return requestFingerprint; }
 }
