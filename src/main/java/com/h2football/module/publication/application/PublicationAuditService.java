@@ -34,7 +34,11 @@ public class PublicationAuditService {
 
   private String sanitize(String value) {
     if (value == null || value.isBlank()) return null;
-    String safe = value.replaceAll("(?i)(access_token|bot-token|authorization)\\s*[:=]\\s*[^\\s,;]+", "$1=[redacted]");
+    String safe =
+        value.replaceAll(
+            "(?i)(access_token|bot-token|authorization|page-access-token|client_secret)"
+                + "\\s*[:=]\\s*(?:Bearer\\s+)?[^\\s,;&]+",
+            "$1=[redacted]");
     return safe.length() <= 500 ? safe : safe.substring(0, 500);
   }
 }
