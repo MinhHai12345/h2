@@ -281,7 +281,8 @@ public class MatchAnalyticsApplicationService {
   }
 
   private MatchAnalyticsSnapshot insufficient(
-      BigDecimal homeForm, BigDecimal awayForm, int homeMatches, int awayMatches, String reason, String modelVersion) {
+      BigDecimal homeForm, BigDecimal awayForm, int homeMatches, int awayMatches,
+      String reason, String modelVersion, String calibrationVersion) {
     return new MatchAnalyticsSnapshot(
         MatchAnalyticsStatus.INSUFFICIENT_DATA,
         null,
@@ -297,7 +298,8 @@ public class MatchAnalyticsApplicationService {
         homeMatches,
         awayMatches,
         reason,
-        modelVersion);
+        modelVersion,
+        calibrationVersion);
   }
 
   private String missingMetrics(
