@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Duration;
-import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +13,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientRequestException;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.util.retry.Retry;
 
 /**
  * OpenAI Chat Completions-compatible adapter. It is disabled unless explicitly configured.
@@ -50,7 +52,8 @@ public class OpenAiCompatibleContentGenerationProvider implements ContentGenerat
       @Value("${app.content.llm.timeout-millis:20000}") long timeoutMillis,
       @Value("${app.content.llm.max-tokens:1800}") int maxTokens) {
     if (baseUrl == null || baseUrl.isBlank() || apiKey == null || apiKey.isBlank()
-        || model == null || model.isBlank() || timeoutMillis <= 0 || maxTokens <= 0) {
+        || model == null || model.isBlank() || timeoutMillis <= 0
+        || maxTokens <= 0 || maxTokens > 8192) {
       throw new IllegalArgumentException("LLM endpoint, API key, model and positive limits are required");
     }
     this.webClient = webClientBuilder.baseUrl(baseUrl).build();
@@ -87,6 +90,10 @@ public class OpenAiCompatibleContentGenerationProvider implements ContentGenerat
             .bodyValue(payload)
             .retrieve()
             .bodyToMono(JsonNode.class)
+            .retryWhen(
+                Retry.backoff(2, Duration.ofMillis(300))
+                    .maxBackoff(Duration.ofSeconds(2))
+                    .filter(this::isTransientFailure))
             .block(Duration.ofMillis(timeoutMillis));
 
     String content = response == null
@@ -109,6 +116,12 @@ public class OpenAiCompatibleContentGenerationProvider implements ContentGenerat
       log.warn("LLM completion could not be parsed as the required content structure");
       throw new IllegalStateException("LLM completion has an invalid content structure", exception);
     }
+  }
+
+  private boolean isTransientFailure(Throwable error) {
+    return error instanceof WebClientRequestException
+        || (error instanceof WebClientResponseException response
+            && response.getStatusCode().is5xxServerError());
   }
 
   private String buildUserPrompt(GenerationRequest request) {
