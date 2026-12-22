@@ -28,6 +28,7 @@ import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
@@ -268,11 +269,15 @@ class ContentDraftApplicationServiceTest {
         ContentDraftApplicationService.TEMPLATE_VERSION)).thenReturn(Optional.empty());
     when(drafts.save(any(ContentDraft.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-    ContentGenerationProvider provider = request ->
-        new ContentGenerationProvider.GeneratedContent(
-            "Góc nhìn dữ liệu: Home FC vs Away FC",
-            "Biên tập bởi mô hình ngôn ngữ.\\n\\n" + request.baselineBody(),
-            "test-provider", "test-model");
+    AtomicReference<ContentGenerationProvider.GenerationRequest> captured =
+        new AtomicReference<>();
+    ContentGenerationProvider provider = request -> {
+      captured.set(request);
+      return new ContentGenerationProvider.GeneratedContent(
+          "Góc nhìn dữ liệu: Home FC vs Away FC",
+          "Biên tập bởi mô hình ngôn ngữ.\\n\\n" + request.baselineBody(),
+          "test-provider", "test-model");
+    };
     service = new ContentDraftApplicationService(
         analytics, drafts, Clock.systemUTC(), null, List.of(provider));
 
@@ -282,6 +287,11 @@ class ContentDraftApplicationServiceTest {
     assertThat(result.getBody()).startsWith("Biên tập bởi mô hình ngôn ngữ.")
         .contains("1.65 - 1.10", "72.0", "76.20");
     assertThat(new ContentDraftQualityService().evaluate(result).passed()).isTrue();
+    assertThat(captured.get().evidence())
+        .anySatisfy(item -> {
+          assertThat(item.key()).isEqualTo("home_win_probability");
+          assertThat(item.value()).isEqualTo("72.0");
+        });
   }
 
   @Test
