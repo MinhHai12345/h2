@@ -56,7 +56,8 @@ class OpenAiCompatibleContentGenerationProviderTest {
         {
           "choices": [
             {"message": {"content": "{\\"title\\":\\"Phân tích dữ liệu trận đấu\\",\\"body\\":\\"xG 1.65 - 1.10\\"}"}}
-          ]
+          ],
+          "usage": {"prompt_tokens": 123, "completion_tokens": 45}
         }
         """);
     when(response.bodyToMono(JsonNode.class)).thenReturn(Mono.just(payload));
@@ -71,6 +72,8 @@ class OpenAiCompatibleContentGenerationProviderTest {
     assertThat(generated.body()).contains("1.65 - 1.10");
     assertThat(generated.provider()).isEqualTo("test-provider");
     assertThat(generated.model()).isEqualTo("test-model");
+    assertThat(generated.promptTokens()).isEqualTo(123);
+    assertThat(generated.completionTokens()).isEqualTo(45);
     verify(requestBody).header(HttpHeaders.AUTHORIZATION, "Bearer test-secret");
   }
 
