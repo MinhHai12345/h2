@@ -31,7 +31,7 @@ public class OpenAiCompatibleContentGenerationProvider implements ContentGenerat
       Chỉ sử dụng dữ kiện trong evidence và baseline. Không suy diễn phong độ, chấn thương, đội hình,
       lịch sử đối đầu hoặc nguyên nhân không có trong dữ liệu. Không thay đổi, làm tròn lại, chuyển đổi
       hoặc bổ sung bất kỳ con số/chỉ số/xác suất nào. Mọi giá trị số trong evidence phải xuất hiện
-      nguyên văn trong nội dung đầu ra. Không đưa ra kết luận chắc chắn. Không dùng ngôn ngữ cá cược.
+      nguyên văn trong nội dung đầu ra. Không đưa ra kết luận chắc chắn.
       Trả về duy nhất JSON hợp lệ với hai trường string: title và body; không markdown, không giải thích.
       """;
 
