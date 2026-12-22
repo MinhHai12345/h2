@@ -110,7 +110,13 @@ public class OpenAiCompatibleContentGenerationProvider implements ContentGenerat
       if (title == null || title.isBlank() || body == null || body.isBlank()) {
         throw new IllegalStateException("LLM completion is missing title or body");
       }
-      return new GeneratedContent(title.trim(), body.trim(), providerName, model);
+      JsonNode usage = response.path("usage");
+      Integer promptTokens = usage.hasNonNull("prompt_tokens")
+          ? usage.path("prompt_tokens").asInt() : null;
+      Integer completionTokens = usage.hasNonNull("completion_tokens")
+          ? usage.path("completion_tokens").asInt() : null;
+      return new GeneratedContent(
+          title.trim(), body.trim(), providerName, model, promptTokens, completionTokens);
     } catch (Exception exception) {
       log.warn("LLM completion could not be parsed as the required content structure");
       throw new IllegalStateException("LLM completion has an invalid content structure", exception);
