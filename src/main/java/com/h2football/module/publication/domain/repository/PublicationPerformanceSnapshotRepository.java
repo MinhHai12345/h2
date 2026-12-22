@@ -64,11 +64,11 @@ public interface PublicationPerformanceSnapshotRepository
   }
 
   @EntityGraph(attributePaths = {"publication", "publication.draft", "publication.draft.evidence"})
-  List<PublicationPerformanceSnapshot> findAllByObservedAtLessThanEqualOrderByObservedAtDesc(
+  List<PublicationPerformanceSnapshot> findAllByObservedAtLessThanOrderByObservedAtDesc(
       Instant observedAt);
 
   @EntityGraph(attributePaths = {"publication", "publication.draft", "publication.draft.evidence"})
   List<PublicationPerformanceSnapshot>
-      findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(
+      findAllByObservedAtLessThanAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanOrderByObservedAtDesc(
           Instant observedAt, Instant publishedFrom, Instant publishedTo);
 }
