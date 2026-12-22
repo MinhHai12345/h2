@@ -81,6 +81,56 @@ class ContentGenerationMigrationsMySqlTest {
   }
 
   @Test
+  void concurrentAlertDetectionsRemainUniqueAndResolvedAlertsReopen() throws Exception {
+    insertAlert("CONCURRENT_ALERT");
+    java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+    java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+    try {
+      var first = executor.submit(() -> {
+        start.await();
+        recordAlertDetection("CONCURRENT_ALERT");
+        return null;
+      });
+      var second = executor.submit(() -> {
+        start.await();
+        recordAlertDetection("CONCURRENT_ALERT");
+        return null;
+      });
+      start.countDown();
+      first.get();
+      second.get();
+    } finally {
+      executor.shutdownNow();
+    }
+
+    assertThat(jdbc.queryForObject(
+        "SELECT COUNT(*) FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
+        Integer.class)).isEqualTo(1);
+    assertThat(jdbc.queryForObject(
+        "SELECT occurrence_count FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
+        Long.class)).isEqualTo(3L);
+
+    jdbc.update("""
+        UPDATE content_generation_alerts
+        SET status = 'RESOLVED', acknowledged_by = 'operator',
+            acknowledged_at = CURRENT_TIMESTAMP(6), resolved_by = 'operator',
+            resolved_at = CURRENT_TIMESTAMP(6)
+        WHERE alert_code = 'CONCURRENT_ALERT'
+        """);
+    recordAlertDetection("CONCURRENT_ALERT");
+
+    assertThat(jdbc.queryForObject(
+        "SELECT status FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
+        String.class)).isEqualTo("OPEN");
+    assertThat(jdbc.queryForObject(
+        "SELECT occurrence_count FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
+        Long.class)).isEqualTo(1L);
+    assertThat(jdbc.queryForObject(
+        "SELECT COUNT(*) FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT' AND acknowledged_at IS NULL AND resolved_at IS NULL",
+        Integer.class)).isEqualTo(1);
+  }
+
+  @Test
   void enforcesDraftForeignKeyAndUniqueAlertIdentity() {
     assertThatThrownBy(() -> jdbc.update("""
         INSERT INTO content_generation_runs
@@ -123,6 +173,34 @@ class ContentGenerationMigrationsMySqlTest {
         VALUES (CURRENT_TIMESTAMP(6), DATE_ADD(CURRENT_TIMESTAMP(6), INTERVAL 1 DAY),
                 5, ?, '{}', CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
         """, status);
+  }
+
+  private void recordAlertDetection(String alertCode) {
+    jdbc.update("""
+        INSERT INTO content_generation_alerts (
+            alert_code, severity, message, recommendation, status,
+            first_detected_at, last_detected_at, occurrence_count, version,
+            created_at, updated_at
+        ) VALUES (
+            ?, 'WARNING', 'updated message', 'updated recommendation', 'OPEN',
+            CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6), 1, 0,
+            CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6)
+        )
+        ON DUPLICATE KEY UPDATE
+            first_detected_at = IF(status = 'RESOLVED', VALUES(last_detected_at), first_detected_at),
+            occurrence_count = IF(status = 'RESOLVED', 1, occurrence_count + 1),
+            acknowledged_by = IF(status = 'RESOLVED', NULL, acknowledged_by),
+            acknowledged_at = IF(status = 'RESOLVED', NULL, acknowledged_at),
+            resolved_by = IF(status = 'RESOLVED', NULL, resolved_by),
+            resolved_at = IF(status = 'RESOLVED', NULL, resolved_at),
+            severity = VALUES(severity),
+            message = VALUES(message),
+            recommendation = VALUES(recommendation),
+            last_detected_at = VALUES(last_detected_at),
+            status = IF(status = 'RESOLVED', 'OPEN', status),
+            version = version + 1,
+            updated_at = VALUES(updated_at)
+        """, alertCode);
   }
 
   private void insertAlert(String alertCode) {
