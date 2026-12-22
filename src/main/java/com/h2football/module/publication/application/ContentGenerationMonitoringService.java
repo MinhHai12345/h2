@@ -61,7 +61,7 @@ public class ContentGenerationMonitoringService {
     long total = 0, succeeded = 0, rejected = 0, failed = 0, skipped = 0;
     long promptTokens = 0, completionTokens = 0;
     double latencyWeighted = 0, qualityWeighted = 0;
-    long latencySamples = 0, qualitySamples = 0;
+    long latencySamples = 0, qualitySamples = 0, costSamples = 0;
     BigDecimal cost = BigDecimal.ZERO;
     boolean hasCost = false;
     for (GenerationBreakdown row : rows) {
@@ -86,14 +86,15 @@ public class ContentGenerationMonitoringService {
       }
       if (row.getEstimatedCostUsd() != null) {
         cost = cost.add(row.getEstimatedCostUsd());
-        hasCost = true;
       }
+      costSamples += row.getCostSampleCount();
     }
     return new Summary(total, succeeded, rejected, failed, skipped,
         percentage(succeeded, total), promptTokens, completionTokens,
         latencySamples == 0 ? null : round(latencyWeighted / latencySamples, 1),
         qualitySamples == 0 ? null : round(qualityWeighted / qualitySamples, 1),
-        hasCost ? cost.setScale(6, RoundingMode.HALF_UP) : null);
+        total > 0 && costSamples == total ? cost.setScale(6, RoundingMode.HALF_UP) : null,
+        costSamples, percentage(costSamples, total));
   }
 
   private List<ProviderModelBreakdown> providerModels(List<GenerationBreakdown> rows) {
@@ -161,7 +162,7 @@ public class ContentGenerationMonitoringService {
     private double latencyWeighted, qualityWeighted;
     private long latencyCount, qualityCount;
     private BigDecimal cost = BigDecimal.ZERO;
-    private boolean hasCost;
+    private long costSamples;
 
     private MutableProviderModel(String provider, String model) {
       this.provider = provider; this.model = model;
@@ -187,8 +188,9 @@ public class ContentGenerationMonitoringService {
         qualityCount += row.getQualitySampleCount();
       }
       if (row.getEstimatedCostUsd() != null) {
-        cost = cost.add(row.getEstimatedCostUsd()); hasCost = true;
+        cost = cost.add(row.getEstimatedCostUsd());
       }
+      costSamples += row.getCostSampleCount();
     }
 
     private ProviderModelBreakdown toResult() {
@@ -196,7 +198,8 @@ public class ContentGenerationMonitoringService {
           prompt, completion, succeeded == 0 ? 0.0 : percentage(succeeded, total),
           latencyCount == 0 ? null : round(latencyWeighted / latencyCount, 1),
           qualityCount == 0 ? null : round(qualityWeighted / qualityCount, 1),
-          hasCost ? cost.setScale(6, RoundingMode.HALF_UP) : null);
+          total > 0 && costSamples == total ? cost.setScale(6, RoundingMode.HALF_UP) : null,
+          costSamples, percentage(costSamples, total));
     }
   }
 
@@ -224,11 +227,13 @@ public class ContentGenerationMonitoringService {
       PublishedPerformance publishedPerformance) {}
   public record Summary(long totalRuns, long succeeded, long rejected, long failed, long skipped,
       double successRatePercent, long promptTokens, long completionTokens,
-      Double averageLatencyMillis, Double averageQualityScore, BigDecimal estimatedCostUsd) {}
+      Double averageLatencyMillis, Double averageQualityScore, BigDecimal estimatedCostUsd,
+      long costCoverageRuns, double costCoveragePercent) {}
   public record ProviderModelBreakdown(String provider, String model, long totalRuns,
       long succeeded, long rejected, long failed, long skipped, long promptTokens,
       long completionTokens, double successRatePercent, Double averageLatencyMillis,
-      Double averageQualityScore, BigDecimal estimatedCostUsd) {}
+      Double averageQualityScore, BigDecimal estimatedCostUsd,
+      long costCoverageRuns, double costCoveragePercent) {}
   public record DailyTrend(LocalDate date, long totalRuns, long succeeded, long rejected,
       long failed, long skipped) {}
   public record PublishedPerformance(long publicationCount, long views, long reactions,
