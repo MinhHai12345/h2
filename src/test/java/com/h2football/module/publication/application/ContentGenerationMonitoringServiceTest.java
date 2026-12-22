@@ -1,4 +1,4 @@
-package com.h2football.module.content.application;
+package com.h2football.module.publication.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -8,7 +8,8 @@ import static org.mockito.Mockito.when;
 import com.h2football.module.content.domain.repository.ContentGenerationRunRepository;
 import com.h2football.module.content.domain.repository.ContentGenerationRunRepository.GenerationBreakdown;
 import com.h2football.module.content.domain.repository.ContentGenerationRunRepository.GenerationDailyAggregate;
-import com.h2football.module.content.domain.repository.ContentGenerationRunRepository.PublishedPerformanceAggregate;
+import com.h2football.module.publication.domain.repository.PublicationPerformanceSnapshotRepository;
+import com.h2football.module.publication.domain.repository.PublicationPerformanceSnapshotRepository.GeneratedContentPerformanceAggregate;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -21,12 +22,15 @@ import org.junit.jupiter.api.Test;
 class ContentGenerationMonitoringServiceTest {
   private static final Instant NOW = Instant.parse("2026-12-22T12:00:00Z");
   private ContentGenerationRunRepository runs;
+  private PublicationPerformanceSnapshotRepository publicationSnapshots;
   private ContentGenerationMonitoringService service;
 
   @BeforeEach
   void setUp() {
     runs = mock(ContentGenerationRunRepository.class);
-    service = new ContentGenerationMonitoringService(runs, Clock.fixed(NOW, ZoneOffset.UTC));
+    publicationSnapshots = mock(PublicationPerformanceSnapshotRepository.class);
+    service = new ContentGenerationMonitoringService(runs, publicationSnapshots,
+        Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @Test
@@ -42,14 +46,14 @@ class ContentGenerationMonitoringServiceTest {
     when(daily.getStatus()).thenReturn("SUCCEEDED");
     when(daily.getRunCount()).thenReturn(2L);
     when(runs.aggregateDailyGeneration(NOW.minusSeconds(86400), NOW)).thenReturn(List.of(daily));
-    PublishedPerformanceAggregate channel = mock(PublishedPerformanceAggregate.class);
+    GeneratedContentPerformanceAggregate channel = mock(GeneratedContentPerformanceAggregate.class);
     when(channel.getChannelId()).thenReturn("telegram-main");
     when(channel.getPublicationCount()).thenReturn(3L);
     when(channel.getViews()).thenReturn(10000L);
     when(channel.getReactions()).thenReturn(300L);
     when(channel.getForwards()).thenReturn(100L);
     when(channel.getComments()).thenReturn(50L);
-    when(runs.aggregatePublishedPerformanceForGeneratedDrafts(NOW.minusSeconds(86400), NOW))
+    when(publicationSnapshots.aggregateGeneratedContentPerformance(NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(channel));
 
     var report = service.report(NOW.minusSeconds(86400), NOW);
@@ -75,7 +79,7 @@ class ContentGenerationMonitoringServiceTest {
     when(runs.aggregateGenerationBreakdown(NOW.minusSeconds(30L * 86400), NOW))
         .thenReturn(List.of());
     when(runs.aggregateDailyGeneration(NOW.minusSeconds(30L * 86400), NOW)).thenReturn(List.of());
-    when(runs.aggregatePublishedPerformanceForGeneratedDrafts(
+    when(publicationSnapshots.aggregateGeneratedContentPerformance(
         NOW.minusSeconds(30L * 86400), NOW)).thenReturn(List.of());
 
     assertThat(service.report(null, null).summary().totalRuns()).isZero();
@@ -98,6 +102,7 @@ class ContentGenerationMonitoringServiceTest {
     when(row.getCompletionTokens()).thenReturn(completion);
     when(row.getAverageLatencyMillis()).thenReturn(latency);
     when(row.getAverageQualityScore()).thenReturn(quality);
+    when(row.getQualitySampleCount()).thenReturn(quality == null ? 0L : count);
     when(row.getEstimatedCostUsd()).thenReturn(cost);
     return row;
   }

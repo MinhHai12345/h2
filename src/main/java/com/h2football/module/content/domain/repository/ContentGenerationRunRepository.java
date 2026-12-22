@@ -25,6 +25,7 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
              sum(coalesce(r.completionTokens, 0)) as completionTokens,
              avg(r.latencyMillis) as averageLatencyMillis,
              avg(r.qualityScore) as averageQualityScore,
+             count(r.qualityScore) as qualitySampleCount,
              sum(r.estimatedCostUsd) as estimatedCostUsd
       from ContentGenerationRun r
       where r.createdAt >= :from and r.createdAt < :to
@@ -46,41 +47,6 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
   List<GenerationDailyAggregate> aggregateDailyGeneration(
       @Param("from") Instant from, @Param("to") Instant to);
 
-  @Query(value = """
-      select p.channel_id as channelId,
-             count(distinct p.id) as publicationCount,
-             coalesce(sum(s.views), 0) as views,
-             coalesce(sum(s.reactions), 0) as reactions,
-             coalesce(sum(s.forwards), 0) as forwards,
-             coalesce(sum(s.comments), 0) as comments
-      from publication_performance_snapshots s
-      join publications p on p.id = s.publication_id
-      where p.status = 'PUBLISHED'
-        and p.published_at >= :from and p.published_at < :to
-        and s.observed_at <= :to
-        and s.observed_at = (
-          select max(s2.observed_at)
-          from publication_performance_snapshots s2
-          where s2.publication_id = p.id and s2.observed_at <= :to
-        )
-        and s.id = (
-          select max(s3.id)
-          from publication_performance_snapshots s3
-          where s3.publication_id = p.id and s3.observed_at = s.observed_at
-        )
-        and exists (
-          select 1
-          from content_generation_runs gr
-          where gr.draft_id = p.draft_id
-            and gr.status = 'SUCCEEDED'
-            and gr.created_at >= :from and gr.created_at < :to
-        )
-      group by p.channel_id
-      order by p.channel_id asc
-      """, nativeQuery = true)
-  List<PublishedPerformanceAggregate> aggregatePublishedPerformanceForGeneratedDrafts(
-      @Param("from") Instant from, @Param("to") Instant to);
-
   interface GenerationBreakdown {
     String getStatus();
     String getProvider();
@@ -90,6 +56,7 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
     Long getCompletionTokens();
     Double getAverageLatencyMillis();
     Double getAverageQualityScore();
+    long getQualitySampleCount();
     java.math.BigDecimal getEstimatedCostUsd();
   }
 
@@ -99,12 +66,4 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
     long getRunCount();
   }
 
-  interface PublishedPerformanceAggregate {
-    String getChannelId();
-    long getPublicationCount();
-    long getViews();
-    long getReactions();
-    long getForwards();
-    long getComments();
-  }
 }

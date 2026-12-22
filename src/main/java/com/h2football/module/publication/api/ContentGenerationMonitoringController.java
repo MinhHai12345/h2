@@ -1,6 +1,6 @@
-package com.h2football.module.content.api;
+package com.h2football.module.publication.api;
 
-import com.h2football.module.content.application.ContentGenerationMonitoringService;
+import com.h2football.module.publication.application.ContentGenerationMonitoringService;
 import com.h2football.module.content.application.ContentGenerationMonitoringService.MonitoringReport;
 import java.time.Instant;
 import org.springframework.format.annotation.DateTimeFormat;

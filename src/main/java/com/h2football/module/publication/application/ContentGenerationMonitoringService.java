@@ -1,16 +1,16 @@
-package com.h2football.module.content.application;
+package com.h2football.module.publication.application;
 
 import com.h2football.module.content.domain.repository.ContentGenerationRunRepository;
 import com.h2football.module.content.domain.repository.ContentGenerationRunRepository.GenerationBreakdown;
 import com.h2football.module.content.domain.repository.ContentGenerationRunRepository.GenerationDailyAggregate;
-import com.h2football.module.content.domain.repository.ContentGenerationRunRepository.PublishedPerformanceAggregate;
+import com.h2football.module.publication.domain.repository.PublicationPerformanceSnapshotRepository;
+import com.h2football.module.publication.domain.repository.PublicationPerformanceSnapshotRepository.GeneratedContentPerformanceAggregate;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,12 +23,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class ContentGenerationMonitoringService {
   private static final Duration DEFAULT_WINDOW = Duration.ofDays(30);
   private static final Duration MAX_WINDOW = Duration.ofDays(93);
-  private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
   private final ContentGenerationRunRepository runs;
+  private final PublicationPerformanceSnapshotRepository publicationSnapshots;
   private final Clock clock;
 
-  public ContentGenerationMonitoringService(ContentGenerationRunRepository runs, Clock clock) {
+  public ContentGenerationMonitoringService(ContentGenerationRunRepository runs,
+      PublicationPerformanceSnapshotRepository publicationSnapshots, Clock clock) {
     this.runs = runs;
+    this.publicationSnapshots = publicationSnapshots;
     this.clock = clock;
   }
 
@@ -49,7 +51,7 @@ public class ContentGenerationMonitoringService {
     List<ProviderModelBreakdown> providerModels = providerModels(breakdowns);
     List<DailyTrend> daily = dailyTrends(runs.aggregateDailyGeneration(start, end));
     List<ChannelPerformance> channels =
-        channelPerformance(runs.aggregatePublishedPerformanceForGeneratedDrafts(start, end));
+        channelPerformance(publicationSnapshots.aggregateGeneratedContentPerformance(start, end));
     PublishedPerformance published = summarizePublished(channels);
 
     return new MonitoringReport(start, end, summary, providerModels, daily, published);
@@ -78,9 +80,9 @@ public class ContentGenerationMonitoringService {
         latencyWeighted += row.getAverageLatencyMillis() * count;
         latencySamples += count;
       }
-      if (row.getAverageQualityScore() != null) {
-        qualityWeighted += row.getAverageQualityScore() * count;
-        qualitySamples += count;
+      if (row.getAverageQualityScore() != null && row.getQualitySampleCount() > 0) {
+        qualityWeighted += row.getAverageQualityScore() * row.getQualitySampleCount();
+        qualitySamples += row.getQualitySampleCount();
       }
       if (row.getEstimatedCostUsd() != null) {
         cost = cost.add(row.getEstimatedCostUsd());
@@ -115,7 +117,7 @@ public class ContentGenerationMonitoringService {
     return grouped.values().stream().map(MutableDaily::toResult).toList();
   }
 
-  private List<ChannelPerformance> channelPerformance(List<PublishedPerformanceAggregate> rows) {
+  private List<ChannelPerformance> channelPerformance(List<GeneratedContentPerformanceAggregate> rows) {
     List<ChannelPerformance> result = new ArrayList<>();
     for (PublishedPerformanceAggregate row : rows) {
       long interactions = Math.addExact(Math.addExact(row.getReactions(), row.getForwards()),
@@ -180,8 +182,9 @@ public class ContentGenerationMonitoringService {
       if (row.getAverageLatencyMillis() != null) {
         latencyWeighted += row.getAverageLatencyMillis() * count; latencyCount += count;
       }
-      if (row.getAverageQualityScore() != null) {
-        qualityWeighted += row.getAverageQualityScore() * count; qualityCount += count;
+      if (row.getAverageQualityScore() != null && row.getQualitySampleCount() > 0) {
+        qualityWeighted += row.getAverageQualityScore() * row.getQualitySampleCount();
+        qualityCount += row.getQualitySampleCount();
       }
       if (row.getEstimatedCostUsd() != null) {
         cost = cost.add(row.getEstimatedCostUsd()); hasCost = true;
