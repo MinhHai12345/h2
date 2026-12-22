@@ -2,6 +2,8 @@ package com.h2football.module.analytics.application;
 
 import com.h2football.module.analytics.domain.model.MatchPredictionSnapshot;
 import com.h2football.module.analytics.domain.repository.MatchPredictionSnapshotRepository;
+import com.h2football.module.analytics.domain.model.ModelRegistryStatus;
+import com.h2football.module.analytics.domain.repository.ModelRegistryEntryRepository;
 import com.h2football.module.identity.domain.model.Provider;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -17,9 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class ModelPredictionDriftApplicationService {
   private static final int SCALE = 8;
   private final MatchPredictionSnapshotRepository snapshots;
+  private final ModelRegistryEntryRepository registry;
 
-  public ModelPredictionDriftApplicationService(MatchPredictionSnapshotRepository snapshots) {
+  public ModelPredictionDriftApplicationService(MatchPredictionSnapshotRepository snapshots,
+      ModelRegistryEntryRepository registry) {
     this.snapshots = snapshots;
+    this.registry = registry;
   }
 
   public PredictionDriftReport detect(Long seasonId, Provider provider, int windowSize,
@@ -31,26 +36,25 @@ public class ModelPredictionDriftApplicationService {
     if (threshold == null || threshold.signum() <= 0 || threshold.compareTo(BigDecimal.ONE) > 0)
       throw new IllegalArgumentException("threshold must be greater than 0 and at most 1");
 
-    Map<String, Map<Long, MatchPredictionSnapshot>> byModel = new HashMap<>();
+    String championVersion = registry.findFirstByProviderAndStatus(provider, ModelRegistryStatus.CHAMPION)
+        .map(entry -> entry.getModelVersion()).orElse(null);
+    if (championVersion == null) return new PredictionDriftReport(seasonId, provider, null,
+        DriftStatus.NO_CHAMPION, windowSize, threshold, 0, null, null, null,
+        "No Champion is registered for this provider");
+    Map<Long, MatchPredictionSnapshot> latest = new HashMap<>();
     for (MatchPredictionSnapshot snapshot : snapshots
         .findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(seasonId, provider)) {
       if (snapshot.getMatch() == null || snapshot.getMatch().getId() == null
           || snapshot.getMatch().getKickoffAt() == null) continue;
-      byModel.computeIfAbsent(snapshot.getModelVersion(), ignored -> new HashMap<>())
-          .merge(snapshot.getMatch().getId(), snapshot,
-              (left, right) -> left.getComputedAt().compareTo(right.getComputedAt()) >= 0 ? left : right);
+      if (!championVersion.equals(snapshot.getModelVersion())) continue;
+      latest.merge(snapshot.getMatch().getId(), snapshot,
+          (left, right) -> left.getComputedAt().compareTo(right.getComputedAt()) >= 0 ? left : right);
     }
 
-    return byModel.entrySet().stream()
-        .map(entry -> evaluate(seasonId, provider, entry.getKey(),
-            entry.getValue().values().stream()
-                .sorted(Comparator.comparing(item -> item.getMatch().getKickoffAt())).toList(),
-            windowSize, threshold))
-        .filter(report -> report.status() != DriftStatus.INSUFFICIENT_DATA)
-        .max(Comparator.comparing(PredictionDriftReport::modelVersion))
-        .orElseGet(() -> new PredictionDriftReport(seasonId, provider, null,
-            DriftStatus.INSUFFICIENT_DATA, windowSize, threshold, 0, null, null, null,
-            "Two complete prediction windows are required"));
+    return evaluate(seasonId, provider, championVersion,
+        latest.values().stream()
+            .sorted(Comparator.comparing(item -> item.getMatch().getKickoffAt())).toList(),
+        windowSize, threshold);
   }
 
   private PredictionDriftReport evaluate(Long seasonId, Provider provider, String version,
@@ -105,7 +109,7 @@ public class ModelPredictionDriftApplicationService {
         .divide(BigDecimal.valueOf(values.size()), SCALE, RoundingMode.HALF_UP);
   }
 
-  public enum DriftStatus { INSUFFICIENT_DATA, STABLE, DRIFT_DETECTED }
+  public enum DriftStatus { NO_CHAMPION, INSUFFICIENT_DATA, STABLE, DRIFT_DETECTED }
   public record PredictionDriftReport(Long seasonId, Provider provider, String modelVersion,
       DriftStatus status, int windowSize, BigDecimal threshold, int predictionCount,
       BigDecimal outcomeProbabilityShift, BigDecimal expectedGoalsShift,
