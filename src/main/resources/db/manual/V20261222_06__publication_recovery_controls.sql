@@ -1,5 +1,11 @@
 -- Recovery controls for abandoned idempotency reservations and manual retry cycles.
+ALTER TABLE publication_audit_events
+    MODIFY COLUMN created_at DATETIME(6) NOT NULL,
+    MODIFY COLUMN updated_at DATETIME(6) NOT NULL;
+
 ALTER TABLE publication_idempotency
+    MODIFY COLUMN created_at DATETIME(6) NOT NULL,
+    MODIFY COLUMN updated_at DATETIME(6) NOT NULL,
     ADD COLUMN lease_expires_at DATETIME(6) NULL;
 
 UPDATE publication_idempotency
