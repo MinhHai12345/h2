@@ -70,6 +70,9 @@ public class MatchAnalytics extends AuditableEntity {
   @Column(name = "model_version", nullable = false, length = 40)
   private String modelVersion;
 
+  @Column(name = "calibration_version", length = 64)
+  private String calibrationVersion;
+
   @Column(name = "insufficient_data_reason", length = 500)
   private String insufficientDataReason;
 
@@ -161,6 +164,7 @@ public class MatchAnalytics extends AuditableEntity {
     this.homeHistoryMatches = homeHistoryMatches;
     this.awayHistoryMatches = awayHistoryMatches;
     this.modelVersion = modelVersion.trim();
+    this.calibrationVersion = null;
     this.insufficientDataReason =
         insufficientDataReason == null || insufficientDataReason.isBlank()
             ? null
@@ -234,6 +238,25 @@ public class MatchAnalytics extends AuditableEntity {
 
   public String getModelVersion() {
     return modelVersion;
+  }
+
+
+  public String getCalibrationVersion() { return calibrationVersion; }
+
+  public void applyCalibratedProbabilities(BigDecimal home, BigDecimal draw, BigDecimal away,
+      String version) {
+    if (home == null || draw == null || away == null || version == null || version.isBlank()
+        || version.length() > 64 || home.signum() < 0 || draw.signum() < 0 || away.signum() < 0
+        || home.compareTo(BigDecimal.ONE) > 0 || draw.compareTo(BigDecimal.ONE) > 0
+        || away.compareTo(BigDecimal.ONE) > 0
+        || home.add(draw).add(away).subtract(BigDecimal.ONE).abs()
+            .compareTo(new BigDecimal("0.000001")) > 0) {
+      throw new IllegalArgumentException("Valid calibrated probabilities and version are required");
+    }
+    this.homeWinProbability = home;
+    this.drawProbability = draw;
+    this.awayWinProbability = away;
+    this.calibrationVersion = version.trim();
   }
 
   public String getInsufficientDataReason() {

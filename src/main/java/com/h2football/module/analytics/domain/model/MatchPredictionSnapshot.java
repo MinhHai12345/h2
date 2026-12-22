@@ -110,13 +110,22 @@ public class MatchPredictionSnapshot extends AuditableEntity {
       BigDecimal drawProbability,
       BigDecimal awayWinProbability) {
     this(match, provider, modelVersion, computedAt, homeWinProbability, drawProbability,
-        awayWinProbability, null, null);
+        awayWinProbability, null, null, null);
   }
 
   public MatchPredictionSnapshot(
       Match match, Provider provider, String modelVersion, Instant computedAt,
       BigDecimal homeWinProbability, BigDecimal drawProbability, BigDecimal awayWinProbability,
       BigDecimal predictedHomeExpectedGoals, BigDecimal predictedAwayExpectedGoals) {
+    this(match, provider, modelVersion, computedAt, homeWinProbability, drawProbability,
+        awayWinProbability, predictedHomeExpectedGoals, predictedAwayExpectedGoals, null);
+  }
+
+  public MatchPredictionSnapshot(
+      Match match, Provider provider, String modelVersion, Instant computedAt,
+      BigDecimal homeWinProbability, BigDecimal drawProbability, BigDecimal awayWinProbability,
+      BigDecimal predictedHomeExpectedGoals, BigDecimal predictedAwayExpectedGoals,
+      String calibrationVersion) {
     if (match == null || provider == null || computedAt == null) {
       throw new IllegalArgumentException("Match, provider and computedAt are required");
     }
@@ -141,6 +150,10 @@ public class MatchPredictionSnapshot extends AuditableEntity {
             && (predictedHomeExpectedGoals.signum() < 0 || predictedAwayExpectedGoals.signum() < 0))) {
       throw new IllegalArgumentException("Both predicted expected-goals values must be present and non-negative");
     }
+    if (calibrationVersion != null && (calibrationVersion.isBlank() || calibrationVersion.length() > 64)) {
+      throw new IllegalArgumentException("calibrationVersion is invalid");
+    }
+    this.calibrationVersion = calibrationVersion;
     this.awayWinProbability = awayWinProbability;
     this.predictedHomeExpectedGoals = predictedHomeExpectedGoals;
     this.predictedAwayExpectedGoals = predictedAwayExpectedGoals;
@@ -225,6 +238,8 @@ public class MatchPredictionSnapshot extends AuditableEntity {
   public String getModelVersion() {
     return modelVersion;
   }
+
+  public String getCalibrationVersion() { return calibrationVersion; }
 
   public Instant getComputedAt() {
     return computedAt;

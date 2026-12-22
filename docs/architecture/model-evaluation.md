@@ -103,3 +103,35 @@ Each fit creates an immutable, versioned calibration artifact containing the met
 - `GET /api/v1/model-calibration/artifacts?provider=SOFASCORE&modelVersion=v1`
 
 Supported methods are `ISOTONIC` and `PLATT`. The fit response reports the training/holdout sample sizes, training cutoff, holdout metrics before/after calibration and the non-activated artifact version.
+
+
+## Calibration runtime and independent governance
+
+Calibration artifacts remain `STORED_NOT_ACTIVATED` after fitting. Runtime use requires a separate request/review/activation sequence:
+
+1. The requester submits an artifact for approval with an actor and reason.
+2. A different reviewer approves or rejects the request with an auditable reason.
+3. Only an approved artifact can be activated.
+4. Activation locks the provider/model-version artifact scope and retires the previously active calibration artifact atomically.
+5. An operator can roll back to a retired artifact independently of the model registry Champion. Rollback records its actor and reason.
+
+At most one artifact is selected as active for a provider/model-version scope. The runtime resolver reads only an `ACTIVE` artifact. If no active artifact exists, original model probabilities are preserved. An invalid active artifact fails the analytics operation rather than silently producing uncalibrated output.
+
+The active calibration is applied to HOME/DRAW/AWAY probabilities after the underlying analytics strategy calculates its output. Expected goals, over-2.5 probability, both-teams-score probability and Match Attractiveness Index are not modified by this multiclass calibrator. The resulting `calibrationVersion` is stored on `match_analytics` and copied into the immutable `match_prediction_snapshots`, allowing evaluation and monitoring to distinguish model version from calibration version.
+
+### Governance API
+
+- `POST /api/v1/model-calibration/artifacts/{id}/request-approval`
+- `POST /api/v1/model-calibration/artifacts/{id}/approve`
+- `POST /api/v1/model-calibration/artifacts/{id}/reject`
+- `POST /api/v1/model-calibration/artifacts/{id}/activate`
+- `POST /api/v1/model-calibration/artifacts/{id}/rollback`
+- `GET /api/v1/model-calibration/artifacts?provider=SOFASCORE&modelVersion=v1`
+
+Approval and rollback bodies use `actor` and `reason`. The requester cannot approve their own artifact. Calibration activation and rollback do not promote, retire or roll back a model registry entry.
+
+### Calibration quality monitoring
+
+`GET /api/v1/model-calibration/seasons/{seasonId}/monitoring?provider=SOFASCORE&minimumSampleSize=20`
+
+The monitoring report groups evaluated prediction snapshots by the exact calibration version that produced them. It reports sample size, Brier Score, Log Loss and ECE. Metrics are withheld until the configured minimum sample size is reached. This is version-attributed monitoring; it does not automatically activate, retire or roll back a calibration artifact.

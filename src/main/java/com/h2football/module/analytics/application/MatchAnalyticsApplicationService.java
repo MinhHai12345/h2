@@ -47,6 +47,7 @@ public class MatchAnalyticsApplicationService {
   private final PlayerImpactApplicationService playerImpact;
   private final ModelEvaluationApplicationService modelEvaluation;
   private final Clock clock;
+  private ModelCalibrationRuntimeApplicationService calibrationRuntime;
 
   public MatchAnalyticsApplicationService(
       MatchRepository matches,
@@ -132,7 +133,8 @@ public class MatchAnalyticsApplicationService {
               homeHistory.matchesPlayed(),
               awayHistory.matchesPlayed(),
               reason,
-              strategy.modelVersion());
+              strategy.modelVersion(),
+              null);
     } else {
       BigDecimal baseHome =
           homeXgFor.add(awayXgAgainst).divide(BigDecimal.valueOf(2), 6, RoundingMode.HALF_UP);
@@ -153,6 +155,20 @@ public class MatchAnalyticsApplicationService {
               awayImpact == null ? null : awayImpact.averageAttackingIndex(),
               awayImpact == null ? null : awayImpact.averageDefensiveIndex(),
               combinedCoverage));
+
+      String calibrationVersion = null;
+      if (calibrationRuntime != null) {
+        var calibrated = calibrationRuntime.calibrate(provider, strategy.modelVersion(),
+            output.probabilities().homeWin(), output.probabilities().draw(),
+            output.probabilities().awayWin());
+        if (calibrated.calibrationVersion() != null) {
+          calibrationVersion = calibrated.calibrationVersion();
+          output = new AnalyticsModelOutput(output.homeExpectedGoals(), output.awayExpectedGoals(),
+              new MatchAnalyticsCalculator.MatchProbabilities(calibrated.home(), calibrated.draw(),
+                  calibrated.away(), output.probabilities().over25(),
+                  output.probabilities().bothTeamsScore()), output.matchAttractivenessIndex());
+        }
+      }
       snapshot =
           new MatchAnalyticsSnapshot(
               MatchAnalyticsStatus.READY,
@@ -169,7 +185,8 @@ public class MatchAnalyticsApplicationService {
               homeHistory.matchesPlayed(),
               awayHistory.matchesPlayed(),
               null,
-              strategy.modelVersion());
+              strategy.modelVersion(),
+              calibrationVersion);
     }
     return persist(target, provider, snapshot);
   }
@@ -264,7 +281,8 @@ public class MatchAnalyticsApplicationService {
   }
 
   private MatchAnalyticsSnapshot insufficient(
-      BigDecimal homeForm, BigDecimal awayForm, int homeMatches, int awayMatches, String reason, String modelVersion) {
+      BigDecimal homeForm, BigDecimal awayForm, int homeMatches, int awayMatches,
+      String reason, String modelVersion, String calibrationVersion) {
     return new MatchAnalyticsSnapshot(
         MatchAnalyticsStatus.INSUFFICIENT_DATA,
         null,
@@ -280,7 +298,8 @@ public class MatchAnalyticsApplicationService {
         homeMatches,
         awayMatches,
         reason,
-        modelVersion);
+        modelVersion,
+        calibrationVersion);
   }
 
   private String missingMetrics(
@@ -338,6 +357,11 @@ public class MatchAnalyticsApplicationService {
         snapshot.modelVersion(),
         snapshot.reason(),
         now);
+
+    if (snapshot.calibrationVersion() != null) {
+      entity.applyCalibratedProbabilities(snapshot.homeWinProbability(), snapshot.drawProbability(),
+          snapshot.awayWinProbability(), snapshot.calibrationVersion());
+    }
     MatchAnalytics saved = analytics.save(entity);
     modelEvaluation.recordPreMatchSnapshot(saved);
     return saved;
@@ -349,6 +373,12 @@ public class MatchAnalyticsApplicationService {
         : values.stream()
             .reduce(BigDecimal.ZERO, BigDecimal::add)
             .divide(BigDecimal.valueOf(values.size()), 6, RoundingMode.HALF_UP);
+  }
+
+
+  @org.springframework.beans.factory.annotation.Autowired(required = false)
+  public void setCalibrationRuntime(ModelCalibrationRuntimeApplicationService calibrationRuntime) {
+    this.calibrationRuntime = calibrationRuntime;
   }
 
   private void validate(Long matchId, Provider provider) {
@@ -378,5 +408,6 @@ public class MatchAnalyticsApplicationService {
       int homeHistoryMatches,
       int awayHistoryMatches,
       String reason,
-      String modelVersion) {}
+      String modelVersion,
+      String calibrationVersion) {}
 }
