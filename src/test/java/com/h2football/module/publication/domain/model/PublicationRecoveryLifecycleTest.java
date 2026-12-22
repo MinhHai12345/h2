@@ -18,8 +18,7 @@ class PublicationRecoveryLifecycleTest {
     Publication publication = new Publication(draft, "FACEBOOK:123");
 
     assertThat(publication.beginAttempt("FACEBOOK")).isEqualTo(1);
-    publication.completeExternal(
-        PublicationStatus.FAILED, "FACEBOOK", null, "HTTP_429", NOW);
+    publication.completeExternal(PublicationStatus.FAILED, "FACEBOOK", null, "HTTP_429", NOW);
     publication.moveToDeadLetter("Retry limit reached", NOW.plusSeconds(1));
 
     publication.requeueFromDeadLetter(NOW.plusSeconds(2));
