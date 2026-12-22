@@ -15,7 +15,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.ArrayList;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.Optional;
@@ -29,6 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class ContentDraftApplicationService {
   private static final Logger log = LoggerFactory.getLogger(ContentDraftApplicationService.class);
+  private static final Pattern NUMERIC_TOKEN =
+      Pattern.compile("(?<![\\p{L}])\\d+(?:[.,]\\d+)?%?");
   public static final String TEMPLATE_VERSION = "match-preview-vi-v1";
   private static final DateTimeFormatter KICKOFF_FORMAT =
       DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm 'UTC'").withZone(java.time.ZoneOffset.UTC);
@@ -294,6 +298,12 @@ public class ContentDraftApplicationService {
       ContentGenerationProvider.GeneratedContent generated =
           provider.generate(new ContentGenerationProvider.GenerationRequest(
               "vi", "MATCH_PREVIEW", matchContext, baselineTitle, baselineBody, evidence));
+      if (!containsOnlyBaselineNumbers(generated.body(), baselineBody)) {
+        log.warn(
+            "LLM content introduced unsupported numeric tokens for matchId={}; deterministic content retained",
+            snapshot.getMatch().getId());
+        return;
+      }
       draft.replaceGeneratedContent(generated.title(), generated.body());
       ContentDraftQualityService.QualityReport report = quality.evaluate(draft);
       if (!report.passed()) {
@@ -312,6 +322,20 @@ public class ContentDraftApplicationService {
           "LLM content generation failed for matchId={}; deterministic content retained: {}",
           snapshot.getMatch().getId(), exception.getClass().getSimpleName());
     }
+  }
+
+  private boolean containsOnlyBaselineNumbers(String generatedBody, String baselineBody) {
+    Set<String> allowed = numericTokens(baselineBody);
+    return numericTokens(generatedBody).stream().allMatch(allowed::contains);
+  }
+
+  private Set<String> numericTokens(String value) {
+    Set<String> tokens = new java.util.HashSet<>();
+    Matcher matcher = NUMERIC_TOKEN.matcher(value);
+    while (matcher.find()) {
+      tokens.add(matcher.group());
+    }
+    return tokens;
   }
 
   private void addEvidence(ContentDraft draft, MatchAnalytics snapshot) {
