@@ -164,6 +164,7 @@ public class MatchAnalytics extends AuditableEntity {
     this.homeHistoryMatches = homeHistoryMatches;
     this.awayHistoryMatches = awayHistoryMatches;
     this.modelVersion = modelVersion.trim();
+    this.calibrationVersion = null;
     this.insufficientDataReason =
         insufficientDataReason == null || insufficientDataReason.isBlank()
             ? null
