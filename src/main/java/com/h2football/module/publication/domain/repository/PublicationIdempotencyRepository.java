@@ -32,7 +32,7 @@ public interface PublicationIdempotencyRepository
   @Query(
       value = """
           UPDATE publication_idempotency
-          SET lease_expires_at = :leaseExpiresAt, created_at = :now, updated_at = :now
+          SET lease_expires_at = :leaseExpiresAt, updated_at = :now
           WHERE idempotency_key = :key
             AND request_fingerprint = :fingerprint
             AND publication_id IS NULL
