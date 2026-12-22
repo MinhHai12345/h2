@@ -206,7 +206,10 @@
       const start = new Date(from + 'T00:00:00.000Z');
       const end = new Date(to + 'T00:00:00.000Z');
       end.setUTCDate(end.getUTCDate() + 1);
-      const params = new URLSearchParams({ from: start.toISOString(), to: end.toISOString() });
+      const todayUtc = dateInputValue(new Date());
+      const selectedEndIsToday = to === todayUtc;
+      const reportEnd = selectedEndIsToday ? new Date() : end;
+      const params = new URLSearchParams({ from: start.toISOString(), to: reportEnd.toISOString() });
       button.disabled = true;
       status.textContent = 'Đang tải dữ liệu...';
       status.className = 'status';
