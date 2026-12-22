@@ -239,6 +239,8 @@ public class MatchPredictionSnapshot extends AuditableEntity {
     return modelVersion;
   }
 
+  public String getCalibrationVersion() { return calibrationVersion; }
+
   public Instant getComputedAt() {
     return computedAt;
   }
