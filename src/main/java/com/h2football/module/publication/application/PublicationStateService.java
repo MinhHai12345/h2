@@ -141,7 +141,7 @@ public class PublicationStateService {
       attempt.markDeliveryUnknown(
           completedAt,
           result.httpStatus(),
-          platform.name(),
+          "TELEGRAM",
           result.errorCode(),
           result.responseSummary());
     } else {
@@ -177,7 +177,11 @@ public class PublicationStateService {
     PublicationAttempt attempt = findAttempt(publicationId, attemptNumber);
     if (status == PublicationStatus.DELIVERY_UNKNOWN) {
       attempt.markDeliveryUnknown(
-          completedAt, result.httpStatus(), result.errorCode(), result.responseSummary());
+          completedAt,
+          result.httpStatus(),
+          platform.name(),
+          result.errorCode(),
+          result.responseSummary());
     } else {
       attempt.completeExternal(
           toAttemptStatus(status),
