@@ -44,20 +44,20 @@ public class ContentGenerationService {
     if (providers.isEmpty()) return;
     ContentGenerationProvider provider = providers.get(0);
     if (!breaker.allowRequest()) {
-      record(draft, "SKIPPED", null, null, 0, BigDecimal.ZERO, "CIRCUIT_OPEN");
+      recordSkipped(draft, "CIRCUIT_OPEN");
       return;
     }
     ContentGenerationBudget.Permit permit;
     try {
       permit = budget.acquire(tokenCeiling + estimatePromptTokens(request));
     } catch (RuntimeException budgetException) {
-      record(draft, "SKIPPED", null, null, 0, BigDecimal.ZERO, "BUDGET_CHECK_UNAVAILABLE");
+      recordSkipped(draft, "BUDGET_CHECK_UNAVAILABLE");
       log.warn("LLM budget check failed for draftId={}; deterministic content retained",
           draft.getId(), budgetException);
       return;
     }
     if (permit == null) {
-      record(draft, "SKIPPED", null, null, 0, BigDecimal.ZERO, "BUDGET_OR_CONCURRENCY_LIMIT");
+      recordSkipped(draft, "BUDGET_OR_CONCURRENCY_LIMIT");
       return;
     }
     long started = System.nanoTime();
@@ -103,6 +103,17 @@ public class ContentGenerationService {
           exception.getClass().getSimpleName());
       log.warn("LLM generation failed for draftId={}; deterministic content retained",
           draft.getId(), exception);
+    }
+  }
+
+  private void recordSkipped(ContentDraft draft, String failure) {
+    try {
+      // No provider request was made, so both token counts are known to be exactly zero.
+      runs.save(new ContentGenerationRun(draft, "SKIPPED", null, null,
+          0, 0, 0, BigDecimal.ZERO, null, failure));
+    } catch (RuntimeException persistenceException) {
+      log.error("Unable to persist skipped LLM generation history for draftId={}",
+          draft.getId(), persistenceException);
     }
   }
 
