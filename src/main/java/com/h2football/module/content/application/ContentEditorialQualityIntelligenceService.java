@@ -31,9 +31,10 @@ public class ContentEditorialQualityIntelligenceService {
         new ContentEvidenceValidator.ValidationResult(factualGate.passed(), factualGate.blockers());
     ContentEditorialEvaluationService.DetailedEvaluation evaluation =
         editorialEvaluation.evaluateDetailed(draft.getTitle(), draft.getBody(), validation);
+    boolean publishableForReview = factualGate.passed() && evaluation.publishableForReview();
 
     return new QualityIntelligenceReport(draftId, draft.getRevision(),
-        evaluation.score(), evaluation.publishableForReview(), factualGate.passed(),
+        evaluation.score(), publishableForReview, factualGate.passed(),
         factualGate.blockers(), factualGate.warnings(), evaluation.dimensions(),
         evaluation.recommendations());
   }
