@@ -1,8 +1,7 @@
 -- Durable operational records for publication delivery.
 ALTER TABLE publications
     ADD COLUMN dead_lettered_at DATETIME(6) NULL,
-    ADD COLUMN dead_letter_reason VARCHAR(500) NULL,
-    ADD COLUMN retry_cycle_start_attempt INT NOT NULL DEFAULT 0;
+    ADD COLUMN dead_letter_reason VARCHAR(500) NULL;
 
 CREATE TABLE publication_audit_events (
     id BIGINT NOT NULL AUTO_INCREMENT,
@@ -29,11 +28,9 @@ CREATE TABLE publication_idempotency (
     publication_id BIGINT NULL,
     created_at DATETIME(6) NOT NULL,
     updated_at DATETIME(6) NULL,
-    lease_expires_at DATETIME(6) NULL,
     PRIMARY KEY (id),
     CONSTRAINT uk_publication_idempotency_key UNIQUE (idempotency_key),
-    CONSTRAINT fk_publication_idempotency_publication FOREIGN KEY (publication_id) REFERENCES publications(id),
-    INDEX idx_publication_idempotency_lease (publication_id, lease_expires_at)
+    CONSTRAINT fk_publication_idempotency_publication FOREIGN KEY (publication_id) REFERENCES publications(id)
 );
 
 CREATE INDEX idx_publications_dead_letter ON publications(status, dead_lettered_at);
