@@ -124,6 +124,8 @@ app:
     data-readiness:
       stale-after-hours: ${WORKFLOW_DATA_STALE_AFTER_HOURS:72}
   analytics:
+    operations:
+      api-key: ${ANALYTICS_ADMIN_API_KEY:}
     data-quality:
       job:
         enabled: ${APP_ANALYTICS_DATA_QUALITY_JOB_ENABLED:false}
