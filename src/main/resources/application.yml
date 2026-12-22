@@ -105,6 +105,8 @@ app:
       media-source-enabled: ${APP_SOCIAL_TIKTOK_MEDIA_SOURCE_ENABLED:false}
       direct-post-enabled: ${APP_SOCIAL_TIKTOK_DIRECT_POST_ENABLED:false}
     publication:
+      operations:
+        api-key: ${PUBLICATION_ADMIN_API_KEY:}
       retry:
         maximum-attempts: ${APP_SOCIAL_PUBLICATION_RETRY_MAXIMUM_ATTEMPTS:4}
         initial-delay-seconds: ${APP_SOCIAL_PUBLICATION_RETRY_INITIAL_DELAY_SECONDS:30}

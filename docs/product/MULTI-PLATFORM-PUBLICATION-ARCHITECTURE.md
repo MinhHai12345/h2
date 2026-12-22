@@ -63,7 +63,7 @@ Apply `V20261222_04__multi_platform_publication_identity.sql` after existing man
 - `app.social.publication.retry.maximum-delay-seconds` (default `1800`)
 - `app.social.youtube.*` and `app.social.tiktok.*` are capability gates only; media upload/direct publishing pipelines are not included.
 
-Protect publishing and reconciliation endpoints with application-level authentication/authorization before exposing them publicly. Never log provider access tokens. Restrict provider tokens to the minimum required scopes and rotate them through the deployment secret manager.
+All `/api/fb/publications/**` endpoints require the `X-Publication-Admin-Key` header. Configure `PUBLICATION_ADMIN_API_KEY`; when it is absent, the publication API returns HTTP 503 instead of running unprotected. Never log provider tokens or the administrative key; store and rotate them through deployment secrets. Restrict provider tokens to the minimum required scopes.
 
 ## Provider references
 
