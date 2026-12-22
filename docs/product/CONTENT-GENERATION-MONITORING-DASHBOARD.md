@@ -53,6 +53,9 @@ These reports describe observed associations. They do not establish causality an
 
 ## Editorial quality intelligence
 
+`GET /api/fb/content/drafts/{draftId}/editorial-quality` returns the deterministic score, per-dimension scores, factual blockers/warnings and actionable recommendations for a specific draft. The factual evidence gate remains mandatory and cannot be overridden by the weighted editorial score.
+
+
 Editorial evaluation now returns a deterministic weighted score across:
 - Factual grounding (35%)
 - Title quality (15%)
