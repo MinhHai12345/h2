@@ -5,7 +5,7 @@ This change adds a platform-neutral publication adapter contract while preservin
 
 ## Channel adapters
 - **Telegram:** Bot API sendMessage, using a configured bot token and the destination supplied to the publication request.
-- **Facebook Page:** Graph API Page feed publishing through /{page-id}/feed. Configure a Page access token and a supported Graph API version. The token must have the Page publishing permissions approved for the app and Page.
+- **Facebook Page:** Graph API Page feed publishing through /{page-id}/feed. Configure a Page access token and a supported Graph API version. The person behind the token needs the Page CREATE_CONTENT task (or equivalent management task), with pages_manage_posts, pages_read_engagement and pages_show_list permissions as required by Meta.
 - **YouTube:** deliberately gated. YouTube Data API videos.insert requires OAuth authorization and a video media asset; a text-only draft is not treated as a successful upload. A media upload pipeline is not implemented by this change.
 - **TikTok:** deliberately gated. Content Posting API direct publishing requires approved scopes/app review, creator authorization and a valid media source. A preview or text-only draft is never reported as delivered.
 
@@ -34,8 +34,8 @@ Apply V20261222_04__multi_platform_publication_identity.sql after existing manua
 
 ## Operational configuration
 - app.social.telegram.bot-token / TELEGRAM_BOT_TOKEN
-- app.social.facebook.page-access-token / FACEBOOK_PAGE_ACCESS_TOKEN
-- app.social.facebook.graph-version / FACEBOOK_GRAPH_VERSION (default v27.0)
+- app.social.facebook.page-access-token / APP_SOCIAL_FACEBOOK_PAGE_ACCESS_TOKEN
+- app.social.facebook.graph-version / APP_SOCIAL_FACEBOOK_GRAPH_VERSION (default v27.0)
 - app.social.youtube.* and app.social.tiktok.* are readiness gates only; the media upload/direct publishing pipelines are not included.
 
 Protect publication and reconciliation endpoints with deployment-level authentication/authorization before exposing them publicly. Never log provider access tokens.
