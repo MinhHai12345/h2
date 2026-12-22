@@ -75,6 +75,25 @@ class ContentGenerationMonitoringServiceTest {
   }
 
   @Test
+  void hidesPartialCostTotalsAndReportsCoverage() {
+    GenerationBreakdown partial = row("SUCCEEDED", "provider-a", "model-a", 3, 30L, 15L,
+        100.0, 80.0, new BigDecimal("0.006000"));
+    when(partial.getCostSampleCount()).thenReturn(2L);
+    when(runs.aggregateGenerationBreakdown(NOW.minusSeconds(3600), NOW)).thenReturn(List.of(partial));
+    when(runs.aggregateDailyGeneration(NOW.minusSeconds(3600), NOW)).thenReturn(List.of());
+    when(publicationSnapshots.aggregateGeneratedContentPerformance(NOW.minusSeconds(3600), NOW))
+        .thenReturn(List.of());
+
+    var report = service.report(NOW.minusSeconds(3600), NOW);
+
+    assertThat(report.summary().estimatedCostUsd()).isNull();
+    assertThat(report.summary().costCoverageRuns()).isEqualTo(2);
+    assertThat(report.summary().costCoveragePercent()).isEqualTo(66.67);
+    assertThat(report.providerModels().getFirst().estimatedCostUsd()).isNull();
+    assertThat(report.providerModels().getFirst().costCoveragePercent()).isEqualTo(66.67);
+  }
+
+  @Test
   void defaultsToThirtyDaysAndRejectsInvalidOrOversizedRanges() {
     when(runs.aggregateGenerationBreakdown(NOW.minusSeconds(30L * 86400), NOW))
         .thenReturn(List.of());
@@ -104,6 +123,7 @@ class ContentGenerationMonitoringServiceTest {
     when(row.getAverageQualityScore()).thenReturn(quality);
     when(row.getQualitySampleCount()).thenReturn(quality == null ? 0L : count);
     when(row.getEstimatedCostUsd()).thenReturn(cost);
+    when(row.getCostSampleCount()).thenReturn(cost == null ? 0L : count);
     return row;
   }
 }
