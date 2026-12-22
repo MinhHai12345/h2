@@ -1,7 +1,8 @@
 -- Durable operational records for publication delivery.
 ALTER TABLE publications
     ADD COLUMN dead_lettered_at DATETIME(6) NULL,
-    ADD COLUMN dead_letter_reason VARCHAR(500) NULL;
+    ADD COLUMN dead_letter_reason VARCHAR(500) NULL,
+    ADD COLUMN retry_cycle_start_attempt INT NOT NULL DEFAULT 0;
 
 CREATE TABLE publication_audit_events (
     id BIGINT NOT NULL AUTO_INCREMENT,
