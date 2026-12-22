@@ -112,9 +112,12 @@ public class PublicationOperationsController {
       String channelId,
       PublicationStatus status,
       int attemptCount,
+      String providerPlatform,
+      String providerPostId,
       Long telegramMessageId,
       Instant updatedAt,
       Instant publishedAt,
+      Instant nextRetryAt,
       String lastErrorCode) {
     static PublicationItemResponse from(Publication publication) {
       return new PublicationItemResponse(
@@ -123,9 +126,12 @@ public class PublicationOperationsController {
           publication.getChannelId(),
           publication.getStatus(),
           publication.getAttemptCount(),
+          publication.getProviderPlatform(),
+          publication.getProviderPostId(),
           publication.getTelegramMessageId(),
           publication.getUpdatedAt(),
           publication.getPublishedAt(),
+          publication.getNextRetryAt(),
           publication.getLastErrorCode());
     }
   }

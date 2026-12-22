@@ -134,8 +134,8 @@ public class Publication extends AuditableEntity {
     if (status != PublicationStatus.SENDING) {
       throw new IllegalStateException("Publication is not currently sending");
     }
-    if (completedAt == null) {
-      throw new IllegalArgumentException("completedAt is required");
+    if (completedAt == null || platform == null || platform.isBlank()) {
+      throw new IllegalArgumentException("Completion timestamp and provider platform are required");
     }
     if (resultStatus != PublicationStatus.PUBLISHED
         && resultStatus != PublicationStatus.FAILED
@@ -145,6 +145,9 @@ public class Publication extends AuditableEntity {
     if (resultStatus == PublicationStatus.PUBLISHED
         && (externalPostId == null || externalPostId.isBlank())) {
       throw new IllegalArgumentException("A delivered publication requires an external post id");
+    }
+    if (externalPostId != null && externalPostId.length() > 255) {
+      throw new IllegalArgumentException("External post id must not exceed 255 characters");
     }
     status = resultStatus;
     providerPlatform = platform;
@@ -193,8 +196,9 @@ public class Publication extends AuditableEntity {
     if (platform == null
         || platform.isBlank()
         || externalPostId == null
-        || externalPostId.isBlank()) {
-      throw new IllegalArgumentException("Provider platform and external post id are required");
+        || externalPostId.isBlank()
+        || externalPostId.length() > 255) {
+      throw new IllegalArgumentException("Valid provider platform and external post id are required");
     }
     providerPlatform = platform;
     providerPostId = externalPostId;

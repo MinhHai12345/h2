@@ -39,6 +39,7 @@ class PublicationOperationsServiceTest {
   void reportsPublicationTotalsAndRecentOutcomes() {
     when(publications.count()).thenReturn(12L);
     when(publications.countByStatus(PublicationStatus.PENDING)).thenReturn(2L);
+    when(publications.countByStatus(PublicationStatus.RETRY_WAIT)).thenReturn(3L);
     when(publications.countByStatus(PublicationStatus.SENDING)).thenReturn(1L);
     when(publications.countByStatus(PublicationStatus.PUBLISHED)).thenReturn(6L);
     when(publications.countByStatus(PublicationStatus.FAILED)).thenReturn(2L);
@@ -52,6 +53,7 @@ class PublicationOperationsServiceTest {
 
     assertThat(summary.total()).isEqualTo(12);
     assertThat(summary.published()).isEqualTo(6);
+    assertThat(summary.retryWaiting()).isEqualTo(3);
     assertThat(summary.deliveryUnknown()).isEqualTo(1);
     assertThat(summary.publishedInLast24Hours()).isEqualTo(3);
     assertThat(summary.failedInLast24Hours()).isEqualTo(1);

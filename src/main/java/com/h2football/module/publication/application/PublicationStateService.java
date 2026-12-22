@@ -86,13 +86,13 @@ public class PublicationStateService {
             .orElseGet(() -> publications.saveAndFlush(new Publication(draft, channelId)));
 
     if (publication.getStatus() == PublicationStatus.SCHEDULED
-        && publication.getScheduledAt() != null
-        && publication.getScheduledAt().isAfter(Instant.now(clock))) {
+        && (publication.getScheduledAt() == null
+            || publication.getScheduledAt().isAfter(Instant.now(clock)))) {
       throw new IllegalStateException("Scheduled publication is not due yet");
     }
     if (publication.getStatus() == PublicationStatus.RETRY_WAIT
-        && publication.getNextRetryAt() != null
-        && publication.getNextRetryAt().isAfter(Instant.now(clock))) {
+        && (publication.getNextRetryAt() == null
+            || publication.getNextRetryAt().isAfter(Instant.now(clock)))) {
       throw new IllegalStateException("Publication retry is not due yet");
     }
     if (publication.getStatus() == PublicationStatus.PUBLISHED) {

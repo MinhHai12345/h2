@@ -25,10 +25,13 @@ public class TelegramBotApiAdapter implements TelegramPublisher, PublicationChan
       @Value("${app.social.telegram.bot-token:}") String botToken,
       @Value("${app.social.telegram.channel-id:}") String channelId,
       @Value("${app.social.telegram.timeout-millis:15000}") long timeoutMillis) {
+    if (timeoutMillis < 1000 || timeoutMillis > 120000) {
+      throw new IllegalArgumentException("Telegram timeout must be between 1000 and 120000 ms");
+    }
     this.webClient = builder.build();
     this.botToken = botToken;
     this.channelId = channelId;
-    this.timeout = Duration.ofMillis(Math.max(1000, timeoutMillis));
+    this.timeout = Duration.ofMillis(timeoutMillis);
   }
 
   public String getChannelId() {
@@ -61,14 +64,16 @@ public class TelegramBotApiAdapter implements TelegramPublisher, PublicationChan
 
   @Override
   public PublicationDeliveryResult publish(String destination, PublicationContent content) {
-    if (!isConfigured() || destination == null || destination.isBlank()) {
-      return new PublicationDeliveryResult(
-          PublicationDeliveryResult.Outcome.DEFINITIVE_FAILURE,
-          null,
-          null,
-          "TELEGRAM_NOT_CONFIGURED",
-          "Telegram bot token or destination is missing");
+    if (!isConfigured()) {
+      return failure("TELEGRAM_NOT_CONFIGURED", "Telegram bot token is not configured");
     }
+    if (!isValidDestination(destination)) {
+      return failure("TELEGRAM_INVALID_DESTINATION", "A valid Telegram chat id or channel username is required");
+    }
+    if (content == null) {
+      return failure("TELEGRAM_INVALID_CONTENT", "Publication content is required");
+    }
+
     TelegramPublishResult result = send(destination, content.plainText());
     if (result.delivered()) {
       return new PublicationDeliveryResult(
@@ -85,7 +90,8 @@ public class TelegramBotApiAdapter implements TelegramPublisher, PublicationChan
         null,
         result.httpStatus(),
         result.errorCode(),
-        result.responseSummary());
+        result.responseSummary(),
+        result.retryAfterSeconds());
   }
 
   private TelegramPublishResult send(String destination, String text) {
@@ -126,13 +132,28 @@ public class TelegramBotApiAdapter implements TelegramPublisher, PublicationChan
             ? "TELEGRAM_" + body.path("error_code").asInt()
             : "TELEGRAM_HTTP_" + httpStatus;
     String description = body.path("description").asText("Telegram API returned an error");
-    if (description.length() > 450) {
-      description = description.substring(0, 450);
-    }
     boolean definitiveFailure =
         status.is4xxClientError() || (status.is2xxSuccessful() && !ok);
+    long retryAfter = body.path("parameters").path("retry_after").asLong(0);
     return new TelegramPublishResult(
-        false, definitiveFailure, null, httpStatus, errorCode, description);
+        false,
+        definitiveFailure,
+        null,
+        httpStatus,
+        errorCode,
+        description,
+        retryAfter > 0 ? retryAfter : null);
+  }
+
+  private boolean isValidDestination(String destination) {
+    return destination != null
+        && (destination.matches("-?[0-9]{1,20}")
+            || destination.matches("@[A-Za-z0-9_]{5,32}"));
+  }
+
+  private PublicationDeliveryResult failure(String code, String message) {
+    return new PublicationDeliveryResult(
+        PublicationDeliveryResult.Outcome.DEFINITIVE_FAILURE, null, null, code, message);
   }
 
   private record SendMessageRequest(

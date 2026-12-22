@@ -111,8 +111,10 @@ public class PublicationAttempt extends AuditableEntity {
     if (resultStatus == null
         || resultStatus == PublicationAttemptStatus.STARTED
         || resultStatus == PublicationAttemptStatus.DELIVERY_UNKNOWN
-        || completedAt == null) {
-      throw new IllegalArgumentException("A definitive terminal attempt result is required");
+        || completedAt == null
+        || platform == null
+        || platform.isBlank()) {
+      throw new IllegalArgumentException("A definitive attempt result and provider are required");
     }
     if (resultStatus == PublicationAttemptStatus.PUBLISHED
         && (externalPostId == null || externalPostId.isBlank())) {
@@ -131,12 +133,27 @@ public class PublicationAttempt extends AuditableEntity {
 
   public void markDeliveryUnknown(
       Instant completedAt, Integer httpStatus, String errorCode, String responseSummary) {
-    if (status != PublicationAttemptStatus.STARTED || completedAt == null) {
-      throw new IllegalStateException("Only a started attempt can become delivery-unknown");
+    markDeliveryUnknown(completedAt, httpStatus, "TELEGRAM", errorCode, responseSummary);
+  }
+
+  public void markDeliveryUnknown(
+      Instant completedAt,
+      Integer httpStatus,
+      String platform,
+      String errorCode,
+      String responseSummary) {
+    if (status != PublicationAttemptStatus.STARTED
+        || completedAt == null
+        || platform == null
+        || platform.isBlank()) {
+      throw new IllegalStateException("Only a started attempt with a provider can become uncertain");
     }
     this.status = PublicationAttemptStatus.DELIVERY_UNKNOWN;
     this.completedAt = completedAt;
     this.httpStatus = httpStatus;
+    this.providerPlatform = platform;
+    this.providerPostId = null;
+    this.telegramMessageId = null;
     this.errorCode = trim(errorCode, 80);
     this.responseSummary = trim(responseSummary, 500);
   }

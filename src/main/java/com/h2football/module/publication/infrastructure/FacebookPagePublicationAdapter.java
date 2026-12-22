@@ -28,10 +28,13 @@ public class FacebookPagePublicationAdapter implements PublicationChannelAdapter
       @Value("${app.social.facebook.page-access-token:}") String pageAccessToken,
       @Value("${app.social.facebook.graph-version:v27.0}") String graphVersion,
       @Value("${app.social.facebook.timeout-millis:15000}") long timeoutMillis) {
+    if (timeoutMillis < 1000 || timeoutMillis > 120000) {
+      throw new IllegalArgumentException("Facebook timeout must be between 1000 and 120000 ms");
+    }
     this.client = builder.build();
     this.pageAccessToken = pageAccessToken;
     this.graphVersion = graphVersion;
-    this.timeout = Duration.ofMillis(Math.max(1000, timeoutMillis));
+    this.timeout = Duration.ofMillis(timeoutMillis);
   }
 
   @Override
@@ -49,13 +52,14 @@ public class FacebookPagePublicationAdapter implements PublicationChannelAdapter
 
   @Override
   public PublicationDeliveryResult publish(String pageId, PublicationContent content) {
-    if (!isConfigured() || pageId == null || pageId.isBlank()) {
-      return new PublicationDeliveryResult(
-          PublicationDeliveryResult.Outcome.DEFINITIVE_FAILURE,
-          null,
-          null,
-          "FACEBOOK_NOT_CONFIGURED",
-          "Page access token, Graph API version or Page id is missing");
+    if (!isConfigured()) {
+      return failure("FACEBOOK_NOT_CONFIGURED", "Facebook Page credentials are not configured");
+    }
+    if (pageId == null || !pageId.matches("[0-9]{5,32}")) {
+      return failure("FACEBOOK_INVALID_PAGE_ID", "A numeric Facebook Page id is required");
+    }
+    if (content == null) {
+      return failure("FACEBOOK_INVALID_CONTENT", "Publication content is required");
     }
 
     try {
@@ -72,7 +76,12 @@ public class FacebookPagePublicationAdapter implements PublicationChannelAdapter
                       .bodyToMono(JsonNode.class)
                       .defaultIfEmpty(
                           com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode())
-                      .map(body -> toResult(response.statusCode(), body)))
+                      .map(
+                          body ->
+                              toResult(
+                                  response.statusCode(),
+                                  body,
+                                  response.headers().asHttpHeaders().getFirst("Retry-After"))))
           .onErrorResume(
               WebClientRequestException.class,
               error ->
@@ -94,7 +103,8 @@ public class FacebookPagePublicationAdapter implements PublicationChannelAdapter
     }
   }
 
-  private PublicationDeliveryResult toResult(HttpStatusCode status, JsonNode body) {
+  private PublicationDeliveryResult toResult(
+      HttpStatusCode status, JsonNode body, String retryAfterHeader) {
     Integer httpStatus = status.value();
     String externalPostId = body.path("id").asText(null);
     if (status.is2xxSuccessful() && externalPostId != null && !externalPostId.isBlank()) {
@@ -113,9 +123,6 @@ public class FacebookPagePublicationAdapter implements PublicationChannelAdapter
             : "FACEBOOK_HTTP_" + httpStatus;
     String message =
         body.path("error").path("message").asText("Facebook Graph API returned no post id");
-    if (message.length() > 450) {
-      message = message.substring(0, 450);
-    }
     return new PublicationDeliveryResult(
         definitiveFailure
             ? PublicationDeliveryResult.Outcome.DEFINITIVE_FAILURE
@@ -123,6 +130,24 @@ public class FacebookPagePublicationAdapter implements PublicationChannelAdapter
         null,
         httpStatus,
         errorCode,
-        message);
+        message,
+        parseRetryAfter(retryAfterHeader));
+  }
+
+  private PublicationDeliveryResult failure(String code, String message) {
+    return new PublicationDeliveryResult(
+        PublicationDeliveryResult.Outcome.DEFINITIVE_FAILURE, null, null, code, message);
+  }
+
+  private Long parseRetryAfter(String value) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    try {
+      long seconds = Long.parseLong(value.trim());
+      return seconds > 0 ? seconds : null;
+    } catch (NumberFormatException exception) {
+      return null;
+    }
   }
 }

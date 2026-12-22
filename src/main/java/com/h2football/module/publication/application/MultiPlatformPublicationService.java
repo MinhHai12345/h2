@@ -79,7 +79,7 @@ public class MultiPlatformPublicationService {
     }
 
     PublicationStateService.BeginAttemptResult begin =
-        state.beginAttempt(draft, identity);
+        state.beginAttempt(draft, identity, platform);
     if (!begin.shouldSend()) {
       return state.get(begin.publicationId());
     }

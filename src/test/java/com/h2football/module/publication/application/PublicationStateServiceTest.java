@@ -86,6 +86,7 @@ class PublicationStateServiceTest {
     assertThat(result.publicationId()).isEqualTo(88L);
     assertThat(result.attemptNumber()).isEqualTo(1);
     assertThat(publication.getStatus()).isEqualTo(PublicationStatus.SENDING);
+    assertThat(publication.getProviderPlatform()).isEqualTo("FACEBOOK");
 
     ArgumentCaptor<PublicationAttempt> captor =
         ArgumentCaptor.forClass(PublicationAttempt.class);
@@ -120,6 +121,20 @@ class PublicationStateServiceTest {
     assertThat(publication.getStatus()).isEqualTo(PublicationStatus.DELIVERY_UNKNOWN);
     assertThat(attempt.getStatus()).isEqualTo(PublicationAttemptStatus.DELIVERY_UNKNOWN);
     assertThat(attempt.getCompletedAt()).isEqualTo(NOW);
+  }
+
+  @Test
+  void schedulesOnlyFutureRetryAfterDefinitiveFailure() {
+    publication.beginAttempt("FACEBOOK");
+    publication.completeExternal(PublicationStatus.FAILED, "FACEBOOK", null, "FACEBOOK_429", NOW);
+    when(publications.findByIdForUpdate(88L)).thenReturn(Optional.of(publication));
+
+    service.scheduleRetry(88L, 1, NOW.plusSeconds(90));
+
+    assertThat(publication.getStatus()).isEqualTo(PublicationStatus.RETRY_WAIT);
+    assertThat(publication.getNextRetryAt()).isEqualTo(NOW.plusSeconds(90));
+    assertThatThrownBy(() -> service.scheduleRetry(88L, 1, NOW))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test

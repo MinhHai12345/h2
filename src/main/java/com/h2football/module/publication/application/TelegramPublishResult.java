@@ -6,4 +6,15 @@ public record TelegramPublishResult(
     Long messageId,
     Integer httpStatus,
     String errorCode,
-    String responseSummary) {}
+    String responseSummary,
+    Long retryAfterSeconds) {
+  public TelegramPublishResult(
+      boolean delivered,
+      boolean definitiveFailure,
+      Long messageId,
+      Integer httpStatus,
+      String errorCode,
+      String responseSummary) {
+    this(delivered, definitiveFailure, messageId, httpStatus, errorCode, responseSummary, null);
+  }
+}

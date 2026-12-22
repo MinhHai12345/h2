@@ -28,9 +28,10 @@ public class PublicationRetryPolicy {
 
   public Decision evaluate(
       int completedAttempts, PublicationDeliveryResult result, Instant now) {
-    if (completedAttempts < 0 || result == null || now == null) {
+    if (completedAttempts < 1 || result == null || now == null) {
       throw new IllegalArgumentException("Retry evaluation input is incomplete");
     }
+
     boolean retryableStatus =
         result.httpStatus() != null
             && (result.httpStatus() == 408 || result.httpStatus() == 429);
@@ -43,18 +44,29 @@ public class PublicationRetryPolicy {
           "Only definitive HTTP 408/429 responses are retryable and the attempt limit applies");
     }
 
-    long multiplier = 1L << Math.min(20, Math.max(0, completedAttempts - 1));
-    Duration delay;
+    long multiplier = 1L << Math.min(20, completedAttempts - 1);
+    Duration backoff;
     try {
-      delay = initialDelay.multipliedBy(multiplier);
+      backoff = initialDelay.multipliedBy(multiplier);
     } catch (ArithmeticException exception) {
-      delay = maximumDelay;
+      backoff = maximumDelay;
     }
+
+    Duration providerDelay =
+        result.retryAfterSeconds() == null
+            ? Duration.ZERO
+            : Duration.ofSeconds(
+                Math.min(result.retryAfterSeconds(), maximumDelay.getSeconds()));
+    Duration delay = backoff.compareTo(providerDelay) >= 0 ? backoff : providerDelay;
     if (delay.compareTo(maximumDelay) > 0) {
       delay = maximumDelay;
     }
     return new Decision(
-        true, now.plus(delay), "Definitive rate-limit or timeout response; exponential backoff applies");
+        true,
+        now.plus(delay),
+        result.retryAfterSeconds() == null
+            ? "Definitive HTTP 408/429 response; bounded exponential backoff applies"
+            : "Provider retry-after hint is respected within the configured maximum delay");
   }
 
   public record Decision(boolean retryAllowed, Instant retryAt, String reason) {}

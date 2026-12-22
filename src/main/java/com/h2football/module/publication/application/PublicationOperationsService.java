@@ -8,9 +8,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -51,6 +51,7 @@ public class PublicationOperationsService {
         publications.count(),
         publications.countByStatus(PublicationStatus.PENDING),
         publications.countByStatus(PublicationStatus.SENDING),
+        publications.countByStatus(PublicationStatus.RETRY_WAIT),
         published,
         failed,
         publications.countByStatus(PublicationStatus.DELIVERY_UNKNOWN),
@@ -115,15 +116,19 @@ public class PublicationOperationsService {
           date,
           switch (publication.getStatus()) {
             case SCHEDULED ->
-                new DailyActivity(date, current.scheduled() + 1, current.published(), current.cancelled());
+                new DailyActivity(
+                    date, current.scheduled() + 1, current.published(), current.cancelled());
             case PUBLISHED ->
-                new DailyActivity(date, current.scheduled(), current.published() + 1, current.cancelled());
+                new DailyActivity(
+                    date, current.scheduled(), current.published() + 1, current.cancelled());
             case CANCELLED ->
-                new DailyActivity(date, current.scheduled(), current.published(), current.cancelled() + 1);
+                new DailyActivity(
+                    date, current.scheduled(), current.published(), current.cancelled() + 1);
             default -> current;
           });
     }
-    return new Dashboard(summary(), attentionQueue(), events, List.copyOf(daily.values()), now, windowEnd);
+    return new Dashboard(
+        summary(), attentionQueue(), events, List.copyOf(daily.values()), now, windowEnd);
   }
 
   private double roundOneDecimal(double value) {
@@ -150,6 +155,7 @@ public class PublicationOperationsService {
       long total,
       long pending,
       long sending,
+      long retryWaiting,
       long published,
       long failed,
       long deliveryUnknown,
