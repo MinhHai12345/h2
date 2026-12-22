@@ -44,19 +44,20 @@ public class ContentGenerationService {
     if (providers.isEmpty()) return;
     ContentGenerationProvider provider = providers.get(0);
     if (!breaker.allowRequest()) {
-      record(draft, "SKIPPED", null, null, 0, null, "CIRCUIT_OPEN");
+      record(draft, "SKIPPED", null, null, 0, BigDecimal.ZERO, "CIRCUIT_OPEN");
       return;
     }
     ContentGenerationBudget.Permit permit;
     try {
       permit = budget.acquire(tokenCeiling + estimatePromptTokens(request));
     } catch (RuntimeException budgetException) {
+      record(draft, "SKIPPED", null, null, 0, BigDecimal.ZERO, "BUDGET_CHECK_UNAVAILABLE");
       log.warn("LLM budget check failed for draftId={}; deterministic content retained",
           draft.getId(), budgetException);
       return;
     }
     if (permit == null) {
-      record(draft, "SKIPPED", null, null, 0, null, "BUDGET_OR_CONCURRENCY_LIMIT");
+      record(draft, "SKIPPED", null, null, 0, BigDecimal.ZERO, "BUDGET_OR_CONCURRENCY_LIMIT");
       return;
     }
     long started = System.nanoTime();
