@@ -26,7 +26,8 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
              avg(r.latencyMillis) as averageLatencyMillis,
              avg(r.qualityScore) as averageQualityScore,
              count(r.qualityScore) as qualitySampleCount,
-             sum(r.estimatedCostUsd) as estimatedCostUsd
+             sum(r.estimatedCostUsd) as estimatedCostUsd,
+             count(r.estimatedCostUsd) as costSampleCount
       from ContentGenerationRun r
       where r.createdAt >= :from and r.createdAt < :to
       group by r.status, r.provider, r.model
@@ -58,6 +59,7 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
     Double getAverageQualityScore();
     long getQualitySampleCount();
     java.math.BigDecimal getEstimatedCostUsd();
+    long getCostSampleCount();
   }
 
   interface GenerationDailyAggregate {
