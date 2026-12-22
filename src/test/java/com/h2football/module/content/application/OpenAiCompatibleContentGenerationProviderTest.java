@@ -40,7 +40,7 @@ class OpenAiCompatibleContentGenerationProviderTest {
     when(builder.baseUrl("https://llm.example/v1")).thenReturn(builder);
     when(builder.build()).thenReturn(client);
     when(client.post()).thenReturn(request);
-    when(request.uri("/chat/completions")).thenReturn(requestBody);
+    when(request.uri("chat/completions")).thenReturn(requestBody);
     when(requestBody.header(anyString(), any(String[].class))).thenReturn(requestBody);
     when(requestBody.contentType(MediaType.APPLICATION_JSON)).thenReturn(requestBody);
     when(requestBody.bodyValue(any())).thenReturn(headers);
