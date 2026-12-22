@@ -126,6 +126,12 @@ app:
   analytics:
     operations:
       api-key: ${ANALYTICS_ADMIN_API_KEY:}
+    model-monitoring:
+      automation:
+        automatic-rollback-enabled: ${APP_ANALYTICS_MODEL_AUTO_ROLLBACK_ENABLED:false}
+        consecutive-degradation-runs: ${APP_ANALYTICS_MODEL_AUTO_ROLLBACK_CONSECUTIVE_RUNS:3}
+        drift-window-size: ${APP_ANALYTICS_MODEL_DRIFT_WINDOW_SIZE:20}
+        drift-threshold: ${APP_ANALYTICS_MODEL_DRIFT_THRESHOLD:0.15}
     data-quality:
       job:
         enabled: ${APP_ANALYTICS_DATA_QUALITY_JOB_ENABLED:false}

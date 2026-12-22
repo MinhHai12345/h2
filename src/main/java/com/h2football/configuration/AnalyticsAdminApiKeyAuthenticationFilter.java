@@ -23,16 +23,16 @@ public class AnalyticsAdminApiKeyAuthenticationFilter extends OncePerRequestFilt
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     String method = request.getMethod();
-    if (!"POST".equalsIgnoreCase(method)
-        && !"PUT".equalsIgnoreCase(method)
-        && !"PATCH".equalsIgnoreCase(method)
-        && !"DELETE".equalsIgnoreCase(method)) {
-      return true;
-    }
-
     String path = request.getRequestURI();
-    return !(path.matches("/api/v1/model-registry/[^/]+/challengers")
-        || path.matches("/api/v1/model-registry/[^/]+/challengers/[^/]+/promote")
+    boolean monitoringExecution = "GET".equalsIgnoreCase(method)
+        && path.matches("/api/v1/seasons/\\d+/model-monitoring");
+    boolean stateChangingMethod = "POST".equalsIgnoreCase(method)
+        || "PUT".equalsIgnoreCase(method)
+        || "PATCH".equalsIgnoreCase(method)
+        || "DELETE".equalsIgnoreCase(method);
+    if (!monitoringExecution && !stateChangingMethod) return true;
+    return !(monitoringExecution
+        || path.matches("/api/v1/model-registry/[^/]+/challengers")
         || path.matches("/api/v1/model-registry/[^/]+/rollback")
         || path.matches("/api/v1/model-governance/promotions")
         || path.matches("/api/v1/model-governance/artifacts")

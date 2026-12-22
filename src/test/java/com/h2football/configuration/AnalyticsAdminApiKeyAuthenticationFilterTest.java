@@ -15,7 +15,7 @@ class AnalyticsAdminApiKeyAuthenticationFilterTest {
   @Test
   void acceptsValidKeyForModelPromotion() throws Exception {
     var filter = configuredFilter("analytics-secret");
-    var request = request("POST", "/api/v1/model-registry/SOFASCORE/challengers/v2/promote");
+    var request = request("POST", "/api/v1/model-governance/promotions/5/execute");
     request.addHeader("X-Analytics-Admin-Key", "analytics-secret");
     var response = new MockHttpServletResponse();
     FilterChain chain = mock(FilterChain.class);
@@ -74,6 +74,13 @@ class AnalyticsAdminApiKeyAuthenticationFilterTest {
         .isTrue();
     assertThat(filter.shouldNotFilter(request("POST", "/api/fb/publications/10/retry")))
         .isTrue();
+  }
+
+  @Test
+  void protectsMonitoringExecutionBecauseItPersistsRunsAndMayTriggerRollback() {
+    var filter = configuredFilter("analytics-secret");
+    assertThat(filter.shouldNotFilter(request("GET", "/api/v1/seasons/10/model-monitoring")))
+        .isFalse();
   }
 
   @Test

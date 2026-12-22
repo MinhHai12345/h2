@@ -7,4 +7,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ModelArtifactRepository extends JpaRepository<ModelArtifact,Long> {
   Optional<ModelArtifact> findByProviderAndModelVersion(Provider provider,String modelVersion);
   List<ModelArtifact> findAllByProviderOrderByRegisteredAtDesc(Provider provider);
+  long countByProvider(Provider provider);
 }
