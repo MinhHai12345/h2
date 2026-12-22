@@ -20,6 +20,23 @@ class ContentEditorialEvaluationServiceTest {
   }
 
   @Test
+  void detailedEvaluationReturnsWeightedDimensionsAndActionableRecommendations() {
+    var validation = new ContentEvidenceValidator.ValidationResult(false,
+        List.of("UNSUPPORTED_NUMERIC_CLAIM"));
+    var result = service.evaluateDetailed("Phân tích dữ liệu trận đấu",
+        "Một câu ngắn.", validation);
+
+    assertThat(result.score()).isLessThan(75);
+    assertThat(result.publishableForReview()).isFalse();
+    assertThat(result.dimensions()).extracting(
+        ContentEditorialEvaluationService.DimensionScore::code)
+        .containsExactly("FACTUAL_GROUNDING", "TITLE_QUALITY", "STRUCTURE",
+            "READABILITY", "SOCIAL_FORMAT_FIT");
+    assertThat(result.recommendations()).contains(
+        "Kiểm tra lại mọi số liệu và bảo đảm từng nhận định được hỗ trợ bởi evidence.");
+  }
+
+  @Test
   void blocksContentWithFailedEvidenceValidation() {
     var validation = new ContentEvidenceValidator.ValidationResult(false, List.of("UNSUPPORTED_NUMERIC_CLAIM"));
     var result = service.evaluate("Phân tích dữ liệu trận đấu",
