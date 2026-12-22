@@ -286,6 +286,70 @@ class ModelEvaluationApplicationServiceTest {
     return result;
   }
 
+  @Test
+  void backtestsOnStrictlyLaterMatchesAndExcludesPredictionsComputedAfterKickoff() {
+    List<MatchPredictionSnapshot> source = new java.util.ArrayList<>();
+    for (int index = 0; index < 6; index++) {
+      source.add(temporalSnapshot(index + 1L, index, false));
+    }
+    source.add(temporalSnapshot(99L, 6, true));
+    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
+        5L, Provider.SOFASCORE)).thenReturn(source);
+
+    var report = service.backtestSeasonModels(
+        5L, Provider.SOFASCORE, new BigDecimal("0.70"), 2).get(0);
+
+    assertThat(report.trainingSampleSize()).isEqualTo(4);
+    assertThat(report.holdoutSampleSize()).isEqualTo(2);
+    assertThat(report.excludedForTemporalLeakage()).isEqualTo(1);
+    assertThat(report.selectionEligible()).isTrue();
+    assertThat(report.status()).isEqualTo("ELIGIBLE");
+    assertThat(report.trainingCutoffAt())
+        .isBefore(Instant.parse("2026-01-05T12:00:00Z"));
+    assertThat(report.trainingBrierScore()).isNotNull();
+    assertThat(report.holdoutBrierScore()).isNotNull();
+  }
+
+  @Test
+  void temporalBacktestRequiresEnoughSamplesOnBothSidesOfCutoff() {
+    when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
+        5L, Provider.SOFASCORE))
+        .thenReturn(List.of(temporalSnapshot(1L, 0, false), temporalSnapshot(2L, 1, false)));
+
+    var report = service.backtestSeasonModels(
+        5L, Provider.SOFASCORE, new BigDecimal("0.70"), 2).get(0);
+
+    assertThat(report.selectionEligible()).isFalse();
+    assertThat(report.status()).isEqualTo("INSUFFICIENT_DATA");
+    assertThat(report.trainingBrierScore()).isNull();
+    assertThat(report.holdoutBrierScore()).isNull();
+  }
+
+  @Test
+  void validatesTemporalBacktestConfiguration() {
+    assertThatThrownBy(() -> service.backtestSeasonModels(
+        5L, Provider.SOFASCORE, new BigDecimal("0.40"), 2))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> service.backtestSeasonModels(
+        5L, Provider.SOFASCORE, new BigDecimal("0.70"), 1))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  private MatchPredictionSnapshot temporalSnapshot(
+      Long matchId, int dayOffset, boolean computedAfterKickoff) {
+    Instant kickoff = Instant.parse("2026-01-01T12:00:00Z").plusSeconds(dayOffset * 86400L);
+    Match temporalMatch = mock(Match.class);
+    when(temporalMatch.getId()).thenReturn(matchId);
+    when(temporalMatch.getKickoffAt()).thenReturn(kickoff);
+    Instant computedAt = computedAfterKickoff ? kickoff.plusSeconds(60) : kickoff.minusSeconds(3600);
+    MatchPredictionSnapshot result = new MatchPredictionSnapshot(
+        temporalMatch, Provider.SOFASCORE, "temporal-model-v1", computedAt,
+        new BigDecimal("0.70"), new BigDecimal("0.20"), new BigDecimal("0.10"));
+    result.evaluate(2, 1, new BigDecimal("0.14"), new BigDecimal("0.3566749439"),
+        computedAt.plusSeconds(86400));
+    return result;
+  }
+
   private MatchPredictionSnapshot evaluatedSnapshot(
       String version, String homeProbability, String drawProbability, String awayProbability,
       String homeXg, String awayXg, int homeScore, int awayScore) {
