@@ -13,9 +13,13 @@ class ContentGenerationAlertTest {
     Instant acknowledged = first.plusSeconds(60);
     Instant resolved = acknowledged.plusSeconds(60);
     Instant detectedAgain = resolved.plusSeconds(60);
-    ContentGenerationAlert alert = new ContentGenerationAlert(
-        "LOW_SUCCESS_RATE", "warning", "Success rate is low",
-        "Review provider failures", first);
+    ContentGenerationAlert alert =
+        new ContentGenerationAlert(
+            "LOW_SUCCESS_RATE",
+            "warning",
+            "Success rate is low",
+            "Review provider failures",
+            first);
 
     alert.acknowledge("operator-a", acknowledged);
     assertThat(alert.getStatus()).isEqualTo(ContentGenerationAlertStatus.ACKNOWLEDGED);
@@ -25,8 +29,8 @@ class ContentGenerationAlertTest {
     assertThat(alert.getStatus()).isEqualTo(ContentGenerationAlertStatus.RESOLVED);
     assertThat(alert.getResolvedAt()).isEqualTo(resolved);
 
-    alert.recordDetection("critical", "Success rate remains low",
-        "Inspect provider availability", detectedAgain);
+    alert.recordDetection(
+        "critical", "Success rate remains low", "Inspect provider availability", detectedAgain);
     assertThat(alert.getStatus()).isEqualTo(ContentGenerationAlertStatus.OPEN);
     assertThat(alert.getFirstDetectedAt()).isEqualTo(detectedAgain);
     assertThat(alert.getLastDetectedAt()).isEqualTo(detectedAgain);
@@ -39,9 +43,13 @@ class ContentGenerationAlertTest {
   @Test
   void rejectsInvalidOperatorAndRepeatedResolution() {
     Instant detected = Instant.parse("2026-12-20T10:00:00Z");
-    ContentGenerationAlert alert = new ContentGenerationAlert(
-        "LOW_SUCCESS_RATE", "warning", "Success rate is low",
-        "Review provider failures", detected);
+    ContentGenerationAlert alert =
+        new ContentGenerationAlert(
+            "LOW_SUCCESS_RATE",
+            "warning",
+            "Success rate is low",
+            "Review provider failures",
+            detected);
 
     assertThatThrownBy(() -> alert.acknowledge(" ", detected))
         .isInstanceOf(IllegalArgumentException.class);

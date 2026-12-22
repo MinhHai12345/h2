@@ -34,8 +34,12 @@ public class PublicationOperationsController {
         dashboard.summary(),
         new AttentionQueueResponse(
             dashboard.attention().staleSendingThresholdMinutes(),
-            dashboard.attention().staleSending().stream().map(PublicationItemResponse::from).toList(),
-            dashboard.attention().deliveryUnknown().stream().map(PublicationItemResponse::from).toList()),
+            dashboard.attention().staleSending().stream()
+                .map(PublicationItemResponse::from)
+                .toList(),
+            dashboard.attention().deliveryUnknown().stream()
+                .map(PublicationItemResponse::from)
+                .toList()),
         dashboard.events().stream().map(PublicationCalendarItemResponse::from).toList(),
         dashboard.dailyActivity(),
         dashboard.windowStart(),
@@ -91,11 +95,7 @@ public class PublicationOperationsController {
       Instant windowEnd) {}
 
   public record PublicationPageResponse(
-      List<PublicationItemResponse> items,
-      int page,
-      int size,
-      long totalElements,
-      int totalPages) {
+      List<PublicationItemResponse> items, int page, int size, long totalElements, int totalPages) {
     static PublicationPageResponse from(Page<Publication> page) {
       return new PublicationPageResponse(
           page.getContent().stream().map(PublicationItemResponse::from).toList(),
@@ -112,9 +112,12 @@ public class PublicationOperationsController {
       String channelId,
       PublicationStatus status,
       int attemptCount,
+      String providerPlatform,
+      String providerPostId,
       Long telegramMessageId,
       Instant updatedAt,
       Instant publishedAt,
+      Instant nextRetryAt,
       String lastErrorCode) {
     static PublicationItemResponse from(Publication publication) {
       return new PublicationItemResponse(
@@ -123,9 +126,12 @@ public class PublicationOperationsController {
           publication.getChannelId(),
           publication.getStatus(),
           publication.getAttemptCount(),
+          publication.getProviderPlatform(),
+          publication.getProviderPostId(),
           publication.getTelegramMessageId(),
           publication.getUpdatedAt(),
           publication.getPublishedAt(),
+          publication.getNextRetryAt(),
           publication.getLastErrorCode());
     }
   }

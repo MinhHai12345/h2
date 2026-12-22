@@ -42,11 +42,23 @@ public class Publication extends AuditableEntity {
   @Column(name = "scheduled_at")
   private Instant scheduledAt;
 
+  @Column(name = "next_retry_at")
+  private Instant nextRetryAt;
+
   @Column(name = "attempt_count", nullable = false)
   private int attemptCount;
 
+  @Column(name = "retry_cycle_start_attempt", nullable = false)
+  private int retryCycleStartAttempt;
+
   @Column(name = "telegram_message_id")
   private Long telegramMessageId;
+
+  @Column(name = "provider_post_id", length = 255)
+  private String providerPostId;
+
+  @Column(name = "provider_platform", length = 32)
+  private String providerPlatform;
 
   @Column(name = "published_at")
   private Instant publishedAt;
@@ -62,6 +74,12 @@ public class Publication extends AuditableEntity {
 
   @Column(name = "reconciliation_note", length = 1000)
   private String reconciliationNote;
+
+  @Column(name = "dead_lettered_at")
+  private Instant deadLetteredAt;
+
+  @Column(name = "dead_letter_reason", length = 500)
+  private String deadLetterReason;
 
   protected Publication() {}
 
@@ -83,48 +101,118 @@ public class Publication extends AuditableEntity {
   }
 
   public int beginAttempt() {
+    return beginAttempt("TELEGRAM");
+  }
+
+  public int beginAttempt(String platform) {
     if (status != PublicationStatus.PENDING
         && status != PublicationStatus.FAILED
-        && status != PublicationStatus.SCHEDULED) {
+        && status != PublicationStatus.SCHEDULED
+        && status != PublicationStatus.RETRY_WAIT) {
       throw new IllegalStateException("Publication is not eligible for a new attempt");
     }
+    if (platform == null || platform.isBlank()) {
+      throw new IllegalArgumentException("Provider platform is required");
+    }
     status = PublicationStatus.SENDING;
+    providerPlatform = platform;
+    nextRetryAt = null;
     return ++attemptCount;
   }
 
+  public void scheduleRetry(Instant retryAt) {
+    if (status != PublicationStatus.FAILED || retryAt == null) {
+      throw new IllegalStateException("Only a definitive failed publication can enter retry wait");
+    }
+    status = PublicationStatus.RETRY_WAIT;
+    nextRetryAt = retryAt;
+  }
+
   public void complete(
+      PublicationStatus resultStatus, Long messageId, String errorCode, Instant completedAt) {
+    if (resultStatus == PublicationStatus.PUBLISHED && (messageId == null || messageId <= 0)) {
+      throw new IllegalArgumentException("A valid Telegram message id is required");
+    }
+    completeExternal(
+        resultStatus,
+        "TELEGRAM",
+        messageId == null ? null : messageId.toString(),
+        errorCode,
+        completedAt);
+    telegramMessageId = messageId;
+  }
+
+  public void completeExternal(
       PublicationStatus resultStatus,
-      Long messageId,
+      String platform,
+      String externalPostId,
       String errorCode,
       Instant completedAt) {
     if (status != PublicationStatus.SENDING) {
       throw new IllegalStateException("Publication is not currently sending");
     }
-    if (completedAt == null) {
-      throw new IllegalArgumentException("completedAt is required");
+    if (completedAt == null || platform == null || platform.isBlank()) {
+      throw new IllegalArgumentException("Completion timestamp and provider platform are required");
     }
     if (resultStatus != PublicationStatus.PUBLISHED
         && resultStatus != PublicationStatus.FAILED
         && resultStatus != PublicationStatus.DELIVERY_UNKNOWN) {
       throw new IllegalArgumentException("Invalid attempt result");
     }
-    if (resultStatus == PublicationStatus.PUBLISHED && (messageId == null || messageId <= 0)) {
-      throw new IllegalArgumentException("A valid Telegram message id is required");
+    if (resultStatus == PublicationStatus.PUBLISHED
+        && (externalPostId == null || externalPostId.isBlank())) {
+      throw new IllegalArgumentException("A delivered publication requires an external post id");
     }
-    this.status = resultStatus;
-    this.telegramMessageId = messageId;
-    this.publishedAt = resultStatus == PublicationStatus.PUBLISHED ? completedAt : null;
-    this.lastErrorCode = errorCode;
+    if (externalPostId != null && externalPostId.length() > 255) {
+      throw new IllegalArgumentException("External post id must not exceed 255 characters");
+    }
+    status = resultStatus;
+    providerPlatform = platform;
+    providerPostId = externalPostId;
+    telegramMessageId = "TELEGRAM".equals(platform) ? parseTelegramId(externalPostId) : null;
+    publishedAt = resultStatus == PublicationStatus.PUBLISHED ? completedAt : null;
+    lastErrorCode = errorCode;
+    nextRetryAt = null;
   }
 
-  public void reschedule(Instant nextScheduledAt) {
+  public void moveToDeadLetter(String reason, Instant at) {
+    if (status != PublicationStatus.FAILED || reason == null || reason.isBlank() || at == null) {
+      throw new IllegalStateException("Only a definitive failed publication can enter dead-letter");
+    }
+    status = PublicationStatus.DEAD_LETTER;
+    deadLetterReason = reason.trim().substring(0, Math.min(500, reason.trim().length()));
+    deadLetteredAt = at;
+    nextRetryAt = null;
+  }
+
+  public void requeueFromDeadLetter(Instant at) {
+    if (status != PublicationStatus.DEAD_LETTER || at == null) {
+      throw new IllegalStateException("Only a dead-letter publication can be requeued");
+    }
+    status = PublicationStatus.PENDING;
+    retryCycleStartAttempt = attemptCount;
+    nextRetryAt = null;
+    deadLetterReason = null;
+    deadLetteredAt = null;
+    lastErrorCode = null;
+  }
+
+  public Instant getDeadLetteredAt() {
+    return deadLetteredAt;
+  }
+
+  public String getDeadLetterReason() {
+    return deadLetterReason;
+  }
+
+  public void reschedule(Instant next) {
     if (status != PublicationStatus.CANCELLED || attemptCount != 0) {
       throw new IllegalStateException("Only a cancelled, unstarted publication can be rescheduled");
     }
-    if (nextScheduledAt == null) {
+    if (next == null) {
       throw new IllegalArgumentException("scheduledAt is required");
     }
-    scheduledAt = nextScheduledAt;
+    scheduledAt = next;
     status = PublicationStatus.SCHEDULED;
     lastErrorCode = null;
   }
@@ -138,25 +226,43 @@ public class Publication extends AuditableEntity {
   }
 
   public void reconcilePublished(Long messageId, String operator, String note, Instant at) {
-    requireReconciliationState();
     if (messageId == null || messageId <= 0) {
       throw new IllegalArgumentException("A valid Telegram message id is required");
     }
+    reconcileExternalPublished("TELEGRAM", messageId.toString(), operator, note, at);
+  }
+
+  public void reconcileExternalPublished(
+      String platform, String externalPostId, String operator, String note, Instant at) {
+    requireReconciliationState();
     validateReconciliation(operator, note, at);
-    this.telegramMessageId = messageId;
-    this.status = PublicationStatus.PUBLISHED;
-    this.publishedAt = at;
+    if (platform == null
+        || platform.isBlank()
+        || externalPostId == null
+        || externalPostId.isBlank()
+        || externalPostId.length() > 255) {
+      throw new IllegalArgumentException(
+          "Valid provider platform and external post id are required");
+    }
+    providerPlatform = platform;
+    providerPostId = externalPostId;
+    telegramMessageId = "TELEGRAM".equals(platform) ? parseTelegramId(externalPostId) : null;
+    status = PublicationStatus.PUBLISHED;
+    publishedAt = at;
     applyReconciliation(operator, note, at);
-    this.lastErrorCode = null;
+    lastErrorCode = null;
+    nextRetryAt = null;
   }
 
   public void reconcileNotDelivered(String operator, String reason, Instant at) {
     requireReconciliationState();
     validateReconciliation(operator, reason, at);
-    this.status = PublicationStatus.FAILED;
-    this.telegramMessageId = null;
-    this.publishedAt = null;
-    this.lastErrorCode = "MANUALLY_CONFIRMED_NOT_DELIVERED";
+    status = PublicationStatus.FAILED;
+    telegramMessageId = null;
+    providerPostId = null;
+    publishedAt = null;
+    lastErrorCode = "MANUALLY_CONFIRMED_NOT_DELIVERED";
+    nextRetryAt = null;
     applyReconciliation(operator, reason, at);
   }
 
@@ -179,21 +285,80 @@ public class Publication extends AuditableEntity {
   }
 
   private void applyReconciliation(String operator, String note, Instant at) {
-    this.reconciledBy = operator.trim();
-    this.reconciliationNote = note.trim();
-    this.reconciledAt = at;
+    reconciledBy = operator.trim();
+    reconciliationNote = note.trim();
+    reconciledAt = at;
   }
 
-  public Long getId() { return id; }
-  public ContentDraft getDraft() { return draft; }
-  public String getChannelId() { return channelId; }
-  public PublicationStatus getStatus() { return status; }
-  public Instant getScheduledAt() { return scheduledAt; }
-  public int getAttemptCount() { return attemptCount; }
-  public Long getTelegramMessageId() { return telegramMessageId; }
-  public Instant getPublishedAt() { return publishedAt; }
-  public String getLastErrorCode() { return lastErrorCode; }
-  public String getReconciledBy() { return reconciledBy; }
-  public Instant getReconciledAt() { return reconciledAt; }
-  public String getReconciliationNote() { return reconciliationNote; }
+  private Long parseTelegramId(String value) {
+    try {
+      return value == null ? null : Long.valueOf(value);
+    } catch (NumberFormatException exception) {
+      return null;
+    }
+  }
+
+  public Long getId() {
+    return id;
+  }
+
+  public ContentDraft getDraft() {
+    return draft;
+  }
+
+  public String getChannelId() {
+    return channelId;
+  }
+
+  public PublicationStatus getStatus() {
+    return status;
+  }
+
+  public Instant getScheduledAt() {
+    return scheduledAt;
+  }
+
+  public Instant getNextRetryAt() {
+    return nextRetryAt;
+  }
+
+  public int getAttemptCount() {
+    return attemptCount;
+  }
+
+  public int getRetryCycleAttemptCount() {
+    return attemptCount - retryCycleStartAttempt;
+  }
+
+  public Long getTelegramMessageId() {
+    return telegramMessageId;
+  }
+
+  public String getProviderPostId() {
+    return providerPostId;
+  }
+
+  public String getProviderPlatform() {
+    return providerPlatform;
+  }
+
+  public Instant getPublishedAt() {
+    return publishedAt;
+  }
+
+  public String getLastErrorCode() {
+    return lastErrorCode;
+  }
+
+  public String getReconciledBy() {
+    return reconciledBy;
+  }
+
+  public Instant getReconciledAt() {
+    return reconciledAt;
+  }
+
+  public String getReconciliationNote() {
+    return reconciliationNote;
+  }
 }

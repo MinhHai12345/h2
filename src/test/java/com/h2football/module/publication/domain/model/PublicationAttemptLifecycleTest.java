@@ -20,18 +20,23 @@ class PublicationAttemptLifecycleTest {
     Publication publication = new Publication(draft, "@h2_channel");
     publication.beginAttempt();
     PublicationAttempt attempt = new PublicationAttempt(publication, 1, REQUESTED_AT);
-    attempt.markDeliveryUnknown(
-        COMPLETED_AT, null, "TRANSPORT_OUTCOME_UNKNOWN", "No response");
+    attempt.markDeliveryUnknown(COMPLETED_AT, null, "TRANSPORT_OUTCOME_UNKNOWN", "No response");
 
     attempt.complete(
-        PublicationAttemptStatus.PUBLISHED, COMPLETED_AT, null, 1234L, null,
+        PublicationAttemptStatus.PUBLISHED,
+        COMPLETED_AT,
+        null,
+        1234L,
+        null,
         "Manually reconciled: message exists");
 
     assertThat(attempt.getStatus()).isEqualTo(PublicationAttemptStatus.PUBLISHED);
     assertThat(attempt.getTelegramMessageId()).isEqualTo(1234L);
     assertThat(attempt.getResponseSummary()).contains("Manually reconciled");
-    assertThatThrownBy(() -> attempt.complete(
-        PublicationAttemptStatus.FAILED, COMPLETED_AT, null, null, "ERROR", "retry"))
+    assertThatThrownBy(
+            () ->
+                attempt.complete(
+                    PublicationAttemptStatus.FAILED, COMPLETED_AT, null, null, "ERROR", "retry"))
         .isInstanceOf(IllegalStateException.class);
   }
 }

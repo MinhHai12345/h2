@@ -90,7 +90,30 @@ app:
       bot-token: ${TELEGRAM_BOT_TOKEN:}
       channel-id: ${TELEGRAM_CHANNEL_ID:}
       timeout-millis: ${TELEGRAM_TIMEOUT_MILLIS:15000}
+    facebook:
+      page-access-token: ${APP_SOCIAL_FACEBOOK_PAGE_ACCESS_TOKEN:}
+      graph-version: ${APP_SOCIAL_FACEBOOK_GRAPH_VERSION:v27.0}
+      timeout-millis: ${APP_SOCIAL_FACEBOOK_TIMEOUT_MILLIS:15000}
+    youtube:
+      client-id: ${APP_SOCIAL_YOUTUBE_CLIENT_ID:}
+      client-secret: ${APP_SOCIAL_YOUTUBE_CLIENT_SECRET:}
+      refresh-token: ${APP_SOCIAL_YOUTUBE_REFRESH_TOKEN:}
+      media-pipeline-enabled: ${APP_SOCIAL_YOUTUBE_MEDIA_PIPELINE_ENABLED:false}
+    tiktok:
+      client-key: ${APP_SOCIAL_TIKTOK_CLIENT_KEY:}
+      client-secret: ${APP_SOCIAL_TIKTOK_CLIENT_SECRET:}
+      media-source-enabled: ${APP_SOCIAL_TIKTOK_MEDIA_SOURCE_ENABLED:false}
+      direct-post-enabled: ${APP_SOCIAL_TIKTOK_DIRECT_POST_ENABLED:false}
     publication:
+      operations:
+        api-key: ${PUBLICATION_ADMIN_API_KEY:}
+        minimum-success-rate-percent: ${APP_SOCIAL_PUBLICATION_MINIMUM_SUCCESS_RATE_PERCENT:95.0}
+      idempotency:
+        reservation-lease-seconds: ${APP_SOCIAL_PUBLICATION_IDEMPOTENCY_LEASE_SECONDS:120}
+      retry:
+        maximum-attempts: ${APP_SOCIAL_PUBLICATION_RETRY_MAXIMUM_ATTEMPTS:4}
+        initial-delay-seconds: ${APP_SOCIAL_PUBLICATION_RETRY_INITIAL_DELAY_SECONDS:30}
+        maximum-delay-seconds: ${APP_SOCIAL_PUBLICATION_RETRY_MAXIMUM_DELAY_SECONDS:1800}
       scheduler:
         enabled: ${APP_SOCIAL_PUBLICATION_SCHEDULER_ENABLED:false}
         cron: ${APP_SOCIAL_PUBLICATION_SCHEDULER_CRON:0 * * * * ?}

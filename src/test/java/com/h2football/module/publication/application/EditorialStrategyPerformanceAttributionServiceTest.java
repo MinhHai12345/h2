@@ -29,8 +29,9 @@ class EditorialStrategyPerformanceAttributionServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new EditorialStrategyPerformanceAttributionService(
-        snapshots, Clock.fixed(NOW, ZoneOffset.UTC), 2);
+    service =
+        new EditorialStrategyPerformanceAttributionService(
+            snapshots, Clock.fixed(NOW, ZoneOffset.UTC), 2);
   }
 
   @Test
@@ -41,24 +42,26 @@ class EditorialStrategyPerformanceAttributionServiceTest {
     var fourth = snapshot(4L, 18L, "telegram-main", 100, 20);
     var baseline = snapshot(5L, null, "telegram-main", 100, 5);
     when(snapshots
-        .findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(
-            NOW, NOW.minusSeconds(86400), NOW))
+            .findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(
+                NOW, NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(first, second, third, fourth, baseline));
 
     var report = service.report(NOW.minusSeconds(86400), NOW);
 
     assertThat(report.cohorts()).hasSize(3);
-    assertThat(report.cohorts()).filteredOn(
-        EditorialStrategyPerformanceAttributionService.StrategyAttribution::comparisonEligible)
+    assertThat(report.cohorts())
+        .filteredOn(
+            EditorialStrategyPerformanceAttributionService.StrategyAttribution::comparisonEligible)
         .hasSize(2);
-    assertThat(report.cohorts()).filteredOn(
-        cohort -> Long.valueOf(18L).equals(cohort.strategyProfileVersion()))
+    assertThat(report.cohorts())
+        .filteredOn(cohort -> Long.valueOf(18L).equals(cohort.strategyProfileVersion()))
         .singleElement()
-        .satisfies(cohort -> {
-          assertThat(cohort.interactionRatePercent()).isEqualTo(20.0);
-          assertThat(cohort.sampleSizeQualified()).isTrue();
-          assertThat(cohort.qualifiedProfileCount()).isEqualTo(2);
-        });
+        .satisfies(
+            cohort -> {
+              assertThat(cohort.interactionRatePercent()).isEqualTo(20.0);
+              assertThat(cohort.sampleSizeQualified()).isTrue();
+              assertThat(cohort.qualifiedProfileCount()).isEqualTo(2);
+            });
     assertThat(report.interpretationNote()).contains("không chứng minh");
   }
 
@@ -67,17 +70,19 @@ class EditorialStrategyPerformanceAttributionServiceTest {
     var first = snapshot(1L, 17L, "telegram-main", 100, 10);
     var second = snapshot(2L, 17L, "telegram-main", 100, 10);
     when(snapshots
-        .findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(
-            NOW, NOW.minusSeconds(86400), NOW))
+            .findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(
+                NOW, NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(first, second));
 
     var report = service.report(NOW.minusSeconds(86400), NOW);
 
-    assertThat(report.cohorts()).singleElement()
-        .satisfies(cohort -> {
-          assertThat(cohort.sampleSizeQualified()).isTrue();
-          assertThat(cohort.comparisonEligible()).isFalse();
-        });
+    assertThat(report.cohorts())
+        .singleElement()
+        .satisfies(
+            cohort -> {
+              assertThat(cohort.sampleSizeQualified()).isTrue();
+              assertThat(cohort.comparisonEligible()).isFalse();
+            });
   }
 
   @Test

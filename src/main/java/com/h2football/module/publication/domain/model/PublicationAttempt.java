@@ -50,6 +50,12 @@ public class PublicationAttempt extends AuditableEntity {
   @Column(name = "telegram_message_id")
   private Long telegramMessageId;
 
+  @Column(name = "provider_post_id", length = 255)
+  private String providerPostId;
+
+  @Column(name = "provider_platform", length = 32)
+  private String providerPlatform;
+
   @Column(name = "error_code", length = 80)
   private String errorCode;
 
@@ -75,36 +81,89 @@ public class PublicationAttempt extends AuditableEntity {
       Long telegramMessageId,
       String errorCode,
       String responseSummary) {
-    if (status != PublicationAttemptStatus.STARTED
-        && status != PublicationAttemptStatus.DELIVERY_UNKNOWN) {
-      throw new IllegalStateException("Publication attempt is already complete");
-    }
-    if (resultStatus == null || resultStatus == PublicationAttemptStatus.STARTED
-        || resultStatus == PublicationAttemptStatus.DELIVERY_UNKNOWN || completedAt == null) {
-      throw new IllegalArgumentException("A definitive terminal attempt result is required");
-    }
     if (resultStatus == PublicationAttemptStatus.PUBLISHED
         && (telegramMessageId == null || telegramMessageId <= 0)) {
       throw new IllegalArgumentException("A valid Telegram message id is required");
     }
+    completeExternal(
+        resultStatus,
+        completedAt,
+        httpStatus,
+        "TELEGRAM",
+        telegramMessageId == null ? null : telegramMessageId.toString(),
+        errorCode,
+        responseSummary);
+    this.telegramMessageId = telegramMessageId;
+  }
+
+  public void completeExternal(
+      PublicationAttemptStatus resultStatus,
+      Instant completedAt,
+      Integer httpStatus,
+      String platform,
+      String externalPostId,
+      String errorCode,
+      String responseSummary) {
+    if (status != PublicationAttemptStatus.STARTED
+        && status != PublicationAttemptStatus.DELIVERY_UNKNOWN) {
+      throw new IllegalStateException("Publication attempt is already complete");
+    }
+    if (resultStatus == null
+        || resultStatus == PublicationAttemptStatus.STARTED
+        || resultStatus == PublicationAttemptStatus.DELIVERY_UNKNOWN
+        || completedAt == null
+        || platform == null
+        || platform.isBlank()) {
+      throw new IllegalArgumentException("A definitive attempt result and provider are required");
+    }
+    if (resultStatus == PublicationAttemptStatus.PUBLISHED
+        && (externalPostId == null || externalPostId.isBlank())) {
+      throw new IllegalArgumentException("A delivered attempt requires an external post id");
+    }
     this.status = resultStatus;
     this.completedAt = completedAt;
     this.httpStatus = httpStatus;
-    this.telegramMessageId = telegramMessageId;
+    this.providerPlatform = platform;
+    this.providerPostId = externalPostId;
+    this.telegramMessageId = "TELEGRAM".equals(platform) ? parseTelegramId(externalPostId) : null;
     this.errorCode = trim(errorCode, 80);
     this.responseSummary = trim(responseSummary, 500);
   }
 
   public void markDeliveryUnknown(
       Instant completedAt, Integer httpStatus, String errorCode, String responseSummary) {
-    if (status != PublicationAttemptStatus.STARTED || completedAt == null) {
-      throw new IllegalStateException("Only a started attempt can become delivery-unknown");
+    markDeliveryUnknown(completedAt, httpStatus, "TELEGRAM", errorCode, responseSummary);
+  }
+
+  public void markDeliveryUnknown(
+      Instant completedAt,
+      Integer httpStatus,
+      String platform,
+      String errorCode,
+      String responseSummary) {
+    if (status != PublicationAttemptStatus.STARTED
+        || completedAt == null
+        || platform == null
+        || platform.isBlank()) {
+      throw new IllegalStateException(
+          "Only a started attempt with a provider can become uncertain");
     }
     this.status = PublicationAttemptStatus.DELIVERY_UNKNOWN;
     this.completedAt = completedAt;
     this.httpStatus = httpStatus;
+    this.providerPlatform = platform;
+    this.providerPostId = null;
+    this.telegramMessageId = null;
     this.errorCode = trim(errorCode, 80);
     this.responseSummary = trim(responseSummary, 500);
+  }
+
+  private Long parseTelegramId(String value) {
+    try {
+      return value == null ? null : Long.valueOf(value);
+    } catch (NumberFormatException exception) {
+      return null;
+    }
   }
 
   private static String trim(String value, int maxLength) {
@@ -115,14 +174,51 @@ public class PublicationAttempt extends AuditableEntity {
     return normalized.length() <= maxLength ? normalized : normalized.substring(0, maxLength);
   }
 
-  public Long getId() { return id; }
-  public Publication getPublication() { return publication; }
-  public int getAttemptNumber() { return attemptNumber; }
-  public PublicationAttemptStatus getStatus() { return status; }
-  public Instant getRequestedAt() { return requestedAt; }
-  public Instant getCompletedAt() { return completedAt; }
-  public Integer getHttpStatus() { return httpStatus; }
-  public Long getTelegramMessageId() { return telegramMessageId; }
-  public String getErrorCode() { return errorCode; }
-  public String getResponseSummary() { return responseSummary; }
+  public Long getId() {
+    return id;
+  }
+
+  public Publication getPublication() {
+    return publication;
+  }
+
+  public int getAttemptNumber() {
+    return attemptNumber;
+  }
+
+  public PublicationAttemptStatus getStatus() {
+    return status;
+  }
+
+  public Instant getRequestedAt() {
+    return requestedAt;
+  }
+
+  public Instant getCompletedAt() {
+    return completedAt;
+  }
+
+  public Integer getHttpStatus() {
+    return httpStatus;
+  }
+
+  public Long getTelegramMessageId() {
+    return telegramMessageId;
+  }
+
+  public String getProviderPostId() {
+    return providerPostId;
+  }
+
+  public String getProviderPlatform() {
+    return providerPlatform;
+  }
+
+  public String getErrorCode() {
+    return errorCode;
+  }
+
+  public String getResponseSummary() {
+    return responseSummary;
+  }
 }

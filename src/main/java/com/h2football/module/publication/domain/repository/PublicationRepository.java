@@ -58,29 +58,41 @@ public interface PublicationRepository extends JpaRepository<Publication, Long> 
   List<Publication> findAllByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAsc(
       PublicationStatus status, Instant scheduledAt, Pageable pageable);
 
-  @Query(value = """
-      select date(created_at) as activityDate,
-             channel_id as channelId,
-             status as status,
-             count(*) as publicationCount,
-             sum(attempt_count) as totalAttempts
-      from publications
-      where created_at >= :from and created_at < :to
-      group by date(created_at), channel_id, status
-      order by date(created_at) asc, channel_id asc
-      """, nativeQuery = true)
+  @EntityGraph(attributePaths = {"draft"})
+  List<Publication> findAllByStatusAndNextRetryAtLessThanEqualOrderByNextRetryAtAsc(
+      PublicationStatus status, Instant nextRetryAt, Pageable pageable);
+
+  @Query(
+      value =
+          """
+          select date(created_at) as activityDate,
+                 channel_id as channelId,
+                 status as status,
+                 count(*) as publicationCount,
+                 sum(attempt_count) as totalAttempts
+          from publications
+          where created_at >= :from and created_at < :to
+          group by date(created_at), channel_id, status
+          order by date(created_at) asc, channel_id asc
+          """,
+      nativeQuery = true)
   List<PublicationDailyAggregate> aggregatePublicationTrends(
       @Param("from") Instant from, @Param("to") Instant to);
 
   interface PublicationDailyAggregate {
     java.time.LocalDate getActivityDate();
+
     String getChannelId();
+
     String getStatus();
+
     long getPublicationCount();
+
     Long getTotalAttempts();
   }
 
-  @Query("""
+  @Query(
+      """
       select p.channelId as channelId,
              p.status as status,
              count(p) as publicationCount,
@@ -95,13 +107,17 @@ public interface PublicationRepository extends JpaRepository<Publication, Long> 
 
   interface ChannelStatusAggregate {
     String getChannelId();
+
     PublicationStatus getStatus();
+
     long getPublicationCount();
+
     Long getTotalAttempts();
   }
 
   @EntityGraph(attributePaths = {"draft"})
-  @Query("""
+  @Query(
+      """
       select p from Publication p
       where (
         (p.status in :scheduledStatuses and p.scheduledAt >= :from and p.scheduledAt < :to)

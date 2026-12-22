@@ -44,9 +44,14 @@ class EditorialExperimentPerformanceServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new EditorialExperimentPerformanceService(
-        experiments, variants, assignments, publications, snapshots,
-        Clock.fixed(NOW, ZoneOffset.UTC));
+    service =
+        new EditorialExperimentPerformanceService(
+            experiments,
+            variants,
+            assignments,
+            publications,
+            snapshots,
+            Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @Test
@@ -71,29 +76,31 @@ class EditorialExperimentPerformanceServiceTest {
 
     when(experiments.findById(7L)).thenReturn(Optional.of(experiment));
     List<EditorialExperimentVariant> experimentVariants = List.of(variant("A"), variant("B"));
-    when(variants.findAllByExperimentIdOrderByVariantKeyAsc(7L))
-        .thenReturn(experimentVariants);
+    when(variants.findAllByExperimentIdOrderByVariantKeyAsc(7L)).thenReturn(experimentVariants);
     when(assignments.findAllByExperimentIdOrderByAssignedAtAsc(7L))
         .thenReturn(List.of(assignmentA1, assignmentA2, assignmentB1, assignmentB2));
     when(publications.findAllByDraftIdInAndChannelIdAndStatus(
-        List.of(11L, 12L, 13L, 14L), "telegram-main", PublicationStatus.PUBLISHED))
+            List.of(11L, 12L, 13L, 14L), "telegram-main", PublicationStatus.PUBLISHED))
         .thenReturn(List.of(publicationA1, publicationA2, publicationB1, publicationB2));
     when(snapshots.findAllByPublicationIdInAndObservedAtBetweenOrderByObservedAtAsc(
-        List.of(101L, 102L, 103L, 104L), STARTED.plusSeconds(86400), NOW))
+            List.of(101L, 102L, 103L, 104L), STARTED.plusSeconds(86400), NOW))
         .thenReturn(List.of(snapshotA1, snapshotA2, snapshotB1, snapshotB2));
 
     var report = service.report(7L);
 
     assertThat(report.comparisonEligible()).isTrue();
     assertThat(report.variants()).hasSize(2);
-    assertThat(report.variants()).filteredOn(v -> v.variantKey().equals("A"))
-        .singleElement().satisfies(v -> {
-          assertThat(v.assignedDraftCount()).isEqualTo(2);
-          assertThat(v.publishedCount()).isEqualTo(2);
-          assertThat(v.observedPublicationCount()).isEqualTo(2);
-          assertThat(v.interactionRatePercent()).isEqualTo(20.0);
-          assertThat(v.sampleSizeQualified()).isTrue();
-        });
+    assertThat(report.variants())
+        .filteredOn(v -> v.variantKey().equals("A"))
+        .singleElement()
+        .satisfies(
+            v -> {
+              assertThat(v.assignedDraftCount()).isEqualTo(2);
+              assertThat(v.publishedCount()).isEqualTo(2);
+              assertThat(v.observedPublicationCount()).isEqualTo(2);
+              assertThat(v.interactionRatePercent()).isEqualTo(20.0);
+              assertThat(v.sampleSizeQualified()).isTrue();
+            });
     assertThat(report.interpretationNote()).contains("sai lệch lựa chọn");
   }
 
@@ -107,26 +114,27 @@ class EditorialExperimentPerformanceServiceTest {
     when(publication.getDraft()).thenReturn(draft);
     when(experiments.findById(7L)).thenReturn(Optional.of(experiment));
     List<EditorialExperimentVariant> experimentVariants = List.of(variant("A"), variant("B"));
-    when(variants.findAllByExperimentIdOrderByVariantKeyAsc(7L))
-        .thenReturn(experimentVariants);
-    when(assignments.findAllByExperimentIdOrderByAssignedAtAsc(7L))
-        .thenReturn(List.of(assignment));
+    when(variants.findAllByExperimentIdOrderByVariantKeyAsc(7L)).thenReturn(experimentVariants);
+    when(assignments.findAllByExperimentIdOrderByAssignedAtAsc(7L)).thenReturn(List.of(assignment));
     when(publications.findAllByDraftIdInAndChannelIdAndStatus(
-        List.of(11L), "telegram-main", PublicationStatus.PUBLISHED))
+            List.of(11L), "telegram-main", PublicationStatus.PUBLISHED))
         .thenReturn(List.of(publication));
     when(snapshots.findAllByPublicationIdInAndObservedAtBetweenOrderByObservedAtAsc(
-        List.of(101L), STARTED.plusSeconds(86400), NOW))
+            List.of(101L), STARTED.plusSeconds(86400), NOW))
         .thenReturn(List.of());
 
     var report = service.report(7L);
 
     assertThat(report.comparisonEligible()).isFalse();
-    assertThat(report.variants()).filteredOn(v -> v.variantKey().equals("A"))
-        .singleElement().satisfies(v -> {
-          assertThat(v.publishedCount()).isEqualTo(1);
-          assertThat(v.observedPublicationCount()).isZero();
-          assertThat(v.sampleSizeQualified()).isFalse();
-        });
+    assertThat(report.variants())
+        .filteredOn(v -> v.variantKey().equals("A"))
+        .singleElement()
+        .satisfies(
+            v -> {
+              assertThat(v.publishedCount()).isEqualTo(1);
+              assertThat(v.observedPublicationCount()).isZero();
+              assertThat(v.sampleSizeQualified()).isFalse();
+            });
   }
 
   @Test

@@ -130,4 +130,28 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>pull-request-format-ratchet</id>
+            <activation>
+                <property>
+                    <name>env.GITHUB_EVENT_NAME</name>
+                    <value>pull_request</value>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.diffplug.spotless</groupId>
+                        <artifactId>spotless-maven-plugin</artifactId>
+                        <configuration>
+                            <ratchetFrom>origin/main</ratchetFrom>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+
 </project>

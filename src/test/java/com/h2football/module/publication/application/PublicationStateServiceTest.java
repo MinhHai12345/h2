@@ -33,6 +33,7 @@ class PublicationStateServiceTest {
 
   @Mock private PublicationRepository publications;
   @Mock private PublicationAttemptRepository attempts;
+  @Mock private PublicationAuditService audit;
 
   private PublicationStateService service;
   private ContentDraft draft;
@@ -40,15 +41,20 @@ class PublicationStateServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new PublicationStateService(
-        publications, attempts, Clock.fixed(NOW, ZoneOffset.UTC));
+    service =
+        new PublicationStateService(publications, attempts, Clock.fixed(NOW, ZoneOffset.UTC), audit);
     draft = org.mockito.Mockito.mock(ContentDraft.class);
     lenient().when(draft.getId()).thenReturn(44L);
     publication = new Publication(draft, "@h2_channel");
     ReflectionTestUtils.setField(publication, "id", 88L);
-    lenient().when(publications.saveAndFlush(any(Publication.class)))
+    lenient()
+        .when(publications.saveAndFlush(any(Publication.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
-    lenient().when(attempts.saveAndFlush(any(PublicationAttempt.class)))
+    lenient()
+        .when(publications.save(any(Publication.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    lenient()
+        .when(attempts.saveAndFlush(any(PublicationAttempt.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
   }
 
@@ -76,28 +82,43 @@ class PublicationStateServiceTest {
 
   @Test
   void commitsSendingStateAndStartedAttemptBeforeReturningToPublisher() {
-    when(publications.findForUpdate(44L, "@h2_channel"))
-        .thenReturn(Optional.of(publication));
+    when(publications.findForUpdate(44L, "@h2_channel")).thenReturn(Optional.of(publication));
 
     PublicationStateService.BeginAttemptResult result =
-        service.beginAttempt(draft, "@h2_channel");
+        service.beginAttempt(draft, "@h2_channel", PublicationPlatform.FACEBOOK);
 
     assertThat(result.shouldSend()).isTrue();
     assertThat(result.publicationId()).isEqualTo(88L);
     assertThat(result.attemptNumber()).isEqualTo(1);
     assertThat(publication.getStatus()).isEqualTo(PublicationStatus.SENDING);
+    assertThat(publication.getProviderPlatform()).isEqualTo("FACEBOOK");
 
-    ArgumentCaptor<PublicationAttempt> captor =
-        ArgumentCaptor.forClass(PublicationAttempt.class);
+    ArgumentCaptor<PublicationAttempt> captor = ArgumentCaptor.forClass(PublicationAttempt.class);
     verify(attempts).saveAndFlush(captor.capture());
     assertThat(captor.getValue().getStatus()).isEqualTo(PublicationAttemptStatus.STARTED);
   }
 
   @Test
-  void refusesConcurrentSendWhileAnAttemptIsInProgress() {
-    publication.beginAttempt();
+  void recordsAuditEventWhenAnAttemptStarts() {
     when(publications.findForUpdate(44L, "@h2_channel"))
         .thenReturn(Optional.of(publication));
+
+    service.beginAttempt(draft, "@h2_channel", PublicationPlatform.FACEBOOK);
+
+    verify(audit)
+        .record(
+            publication,
+            "ATTEMPT_STARTED",
+            "PENDING",
+            "SENDING",
+            "SYSTEM",
+            "Provider dispatch started");
+  }
+
+  @Test
+  void refusesConcurrentSendWhileAnAttemptIsInProgress() {
+    publication.beginAttempt();
+    when(publications.findForUpdate(44L, "@h2_channel")).thenReturn(Optional.of(publication));
 
     assertThatThrownBy(() -> service.beginAttempt(draft, "@h2_channel"))
         .isInstanceOf(IllegalStateException.class);
@@ -109,11 +130,11 @@ class PublicationStateServiceTest {
     publication.beginAttempt();
     PublicationAttempt attempt = new PublicationAttempt(publication, 1, NOW.minusSeconds(10));
     when(publications.findByIdForUpdate(88L)).thenReturn(Optional.of(publication));
-    when(attempts.findByPublicationIdAndAttemptNumber(88L, 1))
-        .thenReturn(Optional.of(attempt));
+    when(attempts.findByPublicationIdAndAttemptNumber(88L, 1)).thenReturn(Optional.of(attempt));
 
     service.completeAttempt(
-        88L, 1,
+        88L,
+        1,
         new TelegramPublishResult(
             false, false, null, null, "TRANSPORT_OUTCOME_UNKNOWN", "No response"));
 
@@ -123,14 +144,27 @@ class PublicationStateServiceTest {
   }
 
   @Test
+  void schedulesOnlyFutureRetryAfterDefinitiveFailure() {
+    publication.beginAttempt("FACEBOOK");
+    publication.completeExternal(PublicationStatus.FAILED, "FACEBOOK", null, "FACEBOOK_429", NOW);
+    when(publications.findByIdForUpdate(88L)).thenReturn(Optional.of(publication));
+
+    service.scheduleRetry(88L, 1, NOW.plusSeconds(90));
+
+    assertThat(publication.getStatus()).isEqualTo(PublicationStatus.RETRY_WAIT);
+    assertThat(publication.getNextRetryAt()).isEqualTo(NOW.plusSeconds(90));
+    assertThatThrownBy(() -> service.scheduleRetry(88L, 1, NOW))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void reconciliationUpdatesTheExistingAttemptAndAllowsExplicitRetry() {
     publication.beginAttempt();
     PublicationAttempt attempt = new PublicationAttempt(publication, 1, NOW.minusSeconds(10));
     attempt.markDeliveryUnknown(
         NOW.minusSeconds(5), null, "TRANSPORT_OUTCOME_UNKNOWN", "No response");
     when(publications.findByIdForUpdate(88L)).thenReturn(Optional.of(publication));
-    when(attempts.findByPublicationIdAndAttemptNumber(88L, 1))
-        .thenReturn(Optional.of(attempt));
+    when(attempts.findByPublicationIdAndAttemptNumber(88L, 1)).thenReturn(Optional.of(attempt));
 
     service.reconcileNotDelivered(88L, "editor", "Đã xác nhận channel không có bài viết");
 
