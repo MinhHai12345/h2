@@ -290,7 +290,7 @@ class ContentDraftApplicationServiceTest {
     assertThat(captured.get().evidence())
         .anySatisfy(item -> {
           assertThat(item.key()).isEqualTo("home_win_probability");
-          assertThat(item.value()).isEqualTo("48.0%");
+          assertThat(item.value()).isEqualTo("48.0");
         });
   }
 
