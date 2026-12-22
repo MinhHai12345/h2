@@ -30,9 +30,6 @@ public class PublicationIdempotencyRecord extends AuditableEntity {
   @Column(name = "publication_id")
   private Long publicationId;
 
-  @Column(name = "created_at", nullable = false)
-  private Instant createdAt;
-
   @Column(name = "lease_expires_at")
   private Instant leaseExpiresAt;
 
@@ -52,7 +49,7 @@ public class PublicationIdempotencyRecord extends AuditableEntity {
     }
     this.idempotencyKey = key;
     this.requestFingerprint = fingerprint;
-    this.createdAt = createdAt;
+    setCreatedAt(createdAt);
     this.leaseExpiresAt = leaseExpiresAt;
   }
 
@@ -69,10 +66,6 @@ public class PublicationIdempotencyRecord extends AuditableEntity {
 
   public Long getPublicationId() {
     return publicationId;
-  }
-
-  public Instant getCreatedAt() {
-    return createdAt;
   }
 
   public Instant getLeaseExpiresAt() {
