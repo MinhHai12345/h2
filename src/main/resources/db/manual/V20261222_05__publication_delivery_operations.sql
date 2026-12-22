@@ -28,9 +28,11 @@ CREATE TABLE publication_idempotency (
     publication_id BIGINT NULL,
     created_at DATETIME(6) NOT NULL,
     updated_at DATETIME(6) NULL,
+    lease_expires_at DATETIME(6) NULL,
     PRIMARY KEY (id),
     CONSTRAINT uk_publication_idempotency_key UNIQUE (idempotency_key),
-    CONSTRAINT fk_publication_idempotency_publication FOREIGN KEY (publication_id) REFERENCES publications(id)
+    CONSTRAINT fk_publication_idempotency_publication FOREIGN KEY (publication_id) REFERENCES publications(id),
+    INDEX idx_publication_idempotency_lease (publication_id, lease_expires_at)
 );
 
 CREATE INDEX idx_publications_dead_letter ON publications(status, dead_lettered_at);
