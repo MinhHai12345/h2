@@ -15,6 +15,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.ArrayList;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.Optional;
 import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class ContentDraftApplicationService {
+  private static final Logger log = LoggerFactory.getLogger(ContentDraftApplicationService.class);
   public static final String TEMPLATE_VERSION = "match-preview-vi-v1";
   private static final DateTimeFormatter KICKOFF_FORMAT =
       DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm 'UTC'").withZone(java.time.ZoneOffset.UTC);
@@ -34,23 +38,32 @@ public class ContentDraftApplicationService {
   private final Clock clock;
   private final EditorialStrategyProfileService strategyProfiles;
   private final ContentDraftQualityService quality = new ContentDraftQualityService();
+  private final List<ContentGenerationProvider> generationProviders;
 
   public ContentDraftApplicationService(MatchAnalyticsRepository analytics, ContentDraftRepository drafts) {
-    this(analytics, drafts, Clock.systemUTC(), null);
+    this(analytics, drafts, Clock.systemUTC(), null, List.of());
   }
 
   ContentDraftApplicationService(MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock) {
-    this(analytics, drafts, clock, null);
+    this(analytics, drafts, clock, null, List.of());
+  }
+
+  public ContentDraftApplicationService(
+      MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock,
+      EditorialStrategyProfileService strategyProfiles) {
+    this(analytics, drafts, clock, strategyProfiles, List.of());
   }
 
   @Autowired
   public ContentDraftApplicationService(
       MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock,
-      EditorialStrategyProfileService strategyProfiles) {
+      EditorialStrategyProfileService strategyProfiles,
+      List<ContentGenerationProvider> generationProviders) {
     this.analytics = analytics;
     this.drafts = drafts;
     this.clock = clock;
     this.strategyProfiles = strategyProfiles;
+    this.generationProviders = generationProviders == null ? List.of() : List.copyOf(generationProviders);
   }
 
   public ContentDraft generate(Long matchId, Provider provider) {
@@ -159,6 +172,7 @@ public class ContentDraftApplicationService {
         profile.profileVersion(), resolveStrategyGuidance(profile)));
     if (status == ContentDraftStatus.GENERATED) {
       addEvidence(draft, snapshot);
+      generateEditorialCopy(draft, snapshot, title, body);
     }
     return drafts.save(draft);
   }
@@ -258,6 +272,46 @@ public class ContentDraftApplicationService {
         + snapshot.getProvider()
         + " | Model: "
         + snapshot.getModelVersion();
+  }
+
+  private void generateEditorialCopy(
+      ContentDraft draft, MatchAnalytics snapshot, String baselineTitle, String baselineBody) {
+    if (generationProviders.isEmpty()) {
+      return;
+    }
+    ContentGenerationProvider provider = generationProviders.get(0);
+    List<ContentGenerationProvider.EvidenceItem> evidence =
+        draft.getEvidence().stream()
+            .map(item -> new ContentGenerationProvider.EvidenceItem(
+                item.getClaimKey(), item.getClaimLabel(), item.getSourceValue(), item.getSourceField()))
+            .toList();
+    String matchContext =
+        snapshot.getMatch().getHomeTeam().getName() + " vs "
+            + snapshot.getMatch().getAwayTeam().getName() + " | "
+            + snapshot.getMatch().getSeason().getLeague().getName() + " | "
+            + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt());
+    try {
+      ContentGenerationProvider.GeneratedContent generated =
+          provider.generate(new ContentGenerationProvider.GenerationRequest(
+              "vi", "MATCH_PREVIEW", matchContext, baselineTitle, baselineBody, evidence));
+      draft.replaceGeneratedContent(generated.title(), generated.body());
+      ContentDraftQualityService.QualityReport report = quality.evaluate(draft);
+      if (!report.passed()) {
+        draft.replaceGeneratedContent(baselineTitle, baselineBody);
+        log.warn(
+            "LLM content rejected by evidence validation for matchId={}, blockers={}",
+            snapshot.getMatch().getId(), report.blockers());
+        return;
+      }
+      log.info(
+          "LLM content generated for matchId={}, provider={}, model={}",
+          snapshot.getMatch().getId(), generated.provider(), generated.model());
+    } catch (RuntimeException exception) {
+      draft.replaceGeneratedContent(baselineTitle, baselineBody);
+      log.warn(
+          "LLM content generation failed for matchId={}; deterministic content retained: {}",
+          snapshot.getMatch().getId(), exception.getClass().getSimpleName());
+    }
   }
 
   private void addEvidence(ContentDraft draft, MatchAnalytics snapshot) {
