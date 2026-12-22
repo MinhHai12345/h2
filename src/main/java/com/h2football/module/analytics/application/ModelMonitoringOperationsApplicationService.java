@@ -26,7 +26,7 @@ public class ModelMonitoringOperationsApplicationService {
   private final ModelMonitoringRunRepository runs;
   private final ModelMonitoringAlertRepository alerts;
   private final Clock clock;
-  private final ModelRegistryApplicationService registry;
+  private final ModelAutomaticRollbackApplicationService automaticRollback;
   private final ModelActivationHistoryRepository activationHistory;
   private final ModelMonitoringAutomationProperties automation;
 
@@ -35,10 +35,10 @@ public class ModelMonitoringOperationsApplicationService {
       ModelDegradationMonitoringApplicationService monitoring,
       ModelMonitoringRunRepository runs,
       ModelMonitoringAlertRepository alerts,
-      ModelRegistryApplicationService registry,
+      ModelAutomaticRollbackApplicationService automaticRollback,
       ModelActivationHistoryRepository activationHistory,
       ModelMonitoringAutomationProperties automation) {
-    this(monitoring, runs, alerts, Clock.systemUTC(), registry, activationHistory, automation);
+    this(monitoring, runs, alerts, Clock.systemUTC(), automaticRollback, activationHistory, automation);
   }
 
   ModelMonitoringOperationsApplicationService(
@@ -54,14 +54,14 @@ public class ModelMonitoringOperationsApplicationService {
       ModelMonitoringRunRepository runs,
       ModelMonitoringAlertRepository alerts,
       Clock clock,
-      ModelRegistryApplicationService registry,
+      ModelAutomaticRollbackApplicationService automaticRollback,
       ModelActivationHistoryRepository activationHistory,
       ModelMonitoringAutomationProperties automation) {
     this.monitoring = monitoring;
     this.runs = runs;
     this.alerts = alerts;
     this.clock = clock;
-    this.registry = registry;
+    this.automaticRollback = automaticRollback;
     this.activationHistory = activationHistory;
     this.automation = automation;
   }
@@ -99,7 +99,7 @@ public class ModelMonitoringOperationsApplicationService {
  
   private void attemptAutomaticRollback(
       ModelDegradationMonitoringApplicationService.ModelMonitoringReport report) {
-    if (!automation.isAutomaticRollbackEnabled() || registry == null || activationHistory == null) return;
+    if (!automation.isAutomaticRollbackEnabled() || automaticRollback == null || activationHistory == null) return;
     int requiredRuns = automation.getConsecutiveDegradationRuns();
     if (requiredRuns < 2 || requiredRuns > 20) {
       log.error("Automatic rollback is disabled because consecutiveDegradationRuns must be between 2 and 20");
@@ -129,7 +129,7 @@ public class ModelMonitoringOperationsApplicationService {
       return;
     }
     try {
-      registry.rollback(report.provider(), latest.getPreviousModelVersion(), report.modelVersion(),
+      automaticRollback.rollback(report.provider(), latest.getPreviousModelVersion(), report.modelVersion(),
           "system:model-monitoring",
           "Automatic rollback after " + consecutive
               + " consecutive degradation monitoring runs for model " + report.modelVersion());
