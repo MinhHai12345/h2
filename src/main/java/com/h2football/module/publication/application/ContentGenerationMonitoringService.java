@@ -119,7 +119,7 @@ public class ContentGenerationMonitoringService {
 
   private List<ChannelPerformance> channelPerformance(List<GeneratedContentPerformanceAggregate> rows) {
     List<ChannelPerformance> result = new ArrayList<>();
-    for (PublishedPerformanceAggregate row : rows) {
+    for (GeneratedContentPerformanceAggregate row : rows) {
       long interactions = Math.addExact(Math.addExact(row.getReactions(), row.getForwards()),
           row.getComments());
       result.add(new ChannelPerformance(row.getChannelId(), row.getPublicationCount(),
