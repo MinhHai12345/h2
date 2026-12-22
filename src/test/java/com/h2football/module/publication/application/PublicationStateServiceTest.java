@@ -41,7 +41,8 @@ class PublicationStateServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new PublicationStateService(publications, attempts, Clock.fixed(NOW, ZoneOffset.UTC));
+    service =
+        new PublicationStateService(publications, attempts, Clock.fixed(NOW, ZoneOffset.UTC), audit);
     draft = org.mockito.Mockito.mock(ContentDraft.class);
     lenient().when(draft.getId()).thenReturn(44L);
     publication = new Publication(draft, "@h2_channel");
