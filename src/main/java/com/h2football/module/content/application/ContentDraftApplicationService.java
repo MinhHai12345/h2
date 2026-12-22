@@ -287,7 +287,8 @@ public class ContentDraftApplicationService {
     List<ContentGenerationProvider.EvidenceItem> evidence =
         draft.getEvidence().stream()
             .map(item -> new ContentGenerationProvider.EvidenceItem(
-                item.getClaimKey(), item.getClaimLabel(), item.getSourceValue(), item.getSourceField()))
+                item.getClaimKey(), item.getClaimLabel(), quality.renderEvidenceValue(item),
+                item.getSourceField()))
             .toList();
     String matchContext =
         snapshot.getMatch().getHomeTeam().getName() + " vs "
