@@ -14,12 +14,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Cost and token intelligence for LLM content generation.
- *
- * <p>Partial cost telemetry is reported as observed spend, but is never presented as a complete
- * total or used for monthly projections.</p>
- */
 @Service
 @Transactional(readOnly = true)
 public class LlmCostIntelligenceService {
@@ -51,18 +45,20 @@ public class LlmCostIntelligenceService {
     long coveredRuns = 0;
     long promptTokens = 0;
     long completionTokens = 0;
+    long promptTokenCoverageRuns = 0;
+    long completionTokenCoverageRuns = 0;
     BigDecimal observedCost = BigDecimal.ZERO;
     Map<String, MutableProviderCost> providers = new LinkedHashMap<>();
 
     for (GenerationBreakdown row : rows) {
-      long count = row.getRunCount();
-      totalRuns = Math.addExact(totalRuns, count);
+      totalRuns = Math.addExact(totalRuns, row.getRunCount());
       promptTokens = Math.addExact(promptTokens, value(row.getPromptTokens()));
       completionTokens = Math.addExact(completionTokens, value(row.getCompletionTokens()));
+      promptTokenCoverageRuns = Math.addExact(promptTokenCoverageRuns, row.getPromptTokenSampleCount());
+      completionTokenCoverageRuns = Math.addExact(
+          completionTokenCoverageRuns, row.getCompletionTokenSampleCount());
       coveredRuns = Math.addExact(coveredRuns, row.getCostSampleCount());
-      if (row.getEstimatedCostUsd() != null) {
-        observedCost = observedCost.add(row.getEstimatedCostUsd());
-      }
+      if (row.getEstimatedCostUsd() != null) observedCost = observedCost.add(row.getEstimatedCostUsd());
       String key = row.getProvider() + "\u0000" + row.getModel();
       providers.computeIfAbsent(key,
           ignored -> new MutableProviderCost(row.getProvider(), row.getModel())).add(row);
@@ -88,6 +84,12 @@ public class LlmCostIntelligenceService {
           "Một phần lượt sinh chưa có dữ liệu chi phí.",
           "Kiểm tra usage metadata từ provider và cấu hình đơn giá đầu vào/đầu ra."));
     }
+    if (totalRuns > 0 && (promptTokenCoverageRuns < totalRuns
+        || completionTokenCoverageRuns < totalRuns)) {
+      insights.add(new CostInsight("TOKEN_TELEMETRY_INCOMPLETE", "WARNING",
+          "Usage token chưa được ghi nhận đầy đủ cho mọi lượt sinh.",
+          "Kiểm tra provider usage metadata; không diễn giải token thiếu thành giá trị 0."));
+    }
     if (monthlyBudgetUsd.signum() > 0 && monthlyProjection != null
         && monthlyProjection.compareTo(monthlyBudgetUsd) > 0) {
       insights.add(new CostInsight("MONTHLY_COST_BUDGET_AT_RISK", "CRITICAL",
@@ -102,6 +104,8 @@ public class LlmCostIntelligenceService {
 
     return new CostReport(start, end, totalRuns, coveredRuns,
         percentage(coveredRuns, totalRuns), promptTokens, completionTokens,
+        promptTokenCoverageRuns, percentage(promptTokenCoverageRuns, totalRuns),
+        completionTokenCoverageRuns, percentage(completionTokenCoverageRuns, totalRuns),
         scale(observedCost), completeCost, complete, costPerThousandTokens,
         monthlyProjection, monthlyBudgetUsd.signum() == 0 ? null : scale(monthlyBudgetUsd),
         List.copyOf(insights),
@@ -127,6 +131,8 @@ public class LlmCostIntelligenceService {
     private final String model;
     private long runs;
     private long covered;
+    private long promptCoverage;
+    private long completionCoverage;
     private long tokens;
     private BigDecimal cost = BigDecimal.ZERO;
 
@@ -138,6 +144,8 @@ public class LlmCostIntelligenceService {
     private void add(GenerationBreakdown row) {
       runs = Math.addExact(runs, row.getRunCount());
       covered = Math.addExact(covered, row.getCostSampleCount());
+      promptCoverage = Math.addExact(promptCoverage, row.getPromptTokenSampleCount());
+      completionCoverage = Math.addExact(completionCoverage, row.getCompletionTokenSampleCount());
       tokens = Math.addExact(tokens,
           Math.addExact(value(row.getPromptTokens()), value(row.getCompletionTokens())));
       if (row.getEstimatedCostUsd() != null) cost = cost.add(row.getEstimatedCostUsd());
@@ -146,6 +154,8 @@ public class LlmCostIntelligenceService {
     private ProviderCost toResult() {
       boolean complete = runs > 0 && covered == runs;
       return new ProviderCost(provider, model, runs, covered, percentage(covered, runs),
+          promptCoverage, percentage(promptCoverage, runs),
+          completionCoverage, percentage(completionCoverage, runs),
           tokens, complete ? scale(cost) : null, complete);
     }
   }
@@ -153,11 +163,14 @@ public class LlmCostIntelligenceService {
   public record CostInsight(String code, String severity, String message, String recommendation) {}
 
   public record ProviderCost(String provider, String model, long totalRuns, long costCoveredRuns,
-      double costCoveragePercent, long totalTokens, BigDecimal completeCostUsd,
-      boolean costDataComplete) {}
+      double costCoveragePercent, long promptTokenCoverageRuns, double promptTokenCoveragePercent,
+      long completionTokenCoverageRuns, double completionTokenCoveragePercent,
+      long totalTokens, BigDecimal completeCostUsd, boolean costDataComplete) {}
 
   public record CostReport(Instant from, Instant to, long totalRuns, long costCoveredRuns,
       double costCoveragePercent, long promptTokens, long completionTokens,
+      long promptTokenCoverageRuns, double promptTokenCoveragePercent,
+      long completionTokenCoverageRuns, double completionTokenCoveragePercent,
       BigDecimal observedCostUsd, BigDecimal completeCostUsd, boolean costDataComplete,
       BigDecimal costPerThousandTokensUsd, BigDecimal projectedMonthlyCostUsd,
       BigDecimal monthlyBudgetUsd, List<CostInsight> insights, List<ProviderCost> providers) {
