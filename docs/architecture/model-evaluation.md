@@ -87,3 +87,19 @@ Example:
 `GET /api/v1/seasons/5/model-evaluation/backtesting?provider=SOFASCORE&trainingRatio=0.70&minimumSampleSize=10`
 
 The response includes the training cutoff, training/holdout sample sizes, temporal-leakage exclusions, Brier Score, Log Loss and ECE for both periods.
+
+
+## Probability calibration engine
+
+The calibration engine fits multiclass one-vs-rest calibrators for HOME, DRAW and AWAY. Isotonic Regression uses pool-adjacent-violators monotonic fitting; Platt Scaling fits a regularized-by-bounds logistic transform with deterministic gradient descent. The three calibrated outputs are clipped and normalized to a valid probability simplex.
+
+Calibration is fitted only on the earlier chronological training period. The strictly later holdout period is used only to measure before/after multiclass Brier Score, Log Loss and ECE. The holdout is never passed to the fitting algorithm. At least the configured minimum sample size is required independently in both periods. The calibration operation does not retrain the underlying prediction model.
+
+Each fit creates an immutable, versioned calibration artifact containing the method, serialized parameters, training sample size and temporal cutoff. Artifacts are stored with status `STORED_NOT_ACTIVATED`; this release intentionally does not switch the active model or calibration configuration. Activation remains an explicit governance operation and should be introduced only with runtime prediction-path support and approval controls.
+
+### API
+
+- `POST /api/v1/model-calibration/seasons/{seasonId}/fit?provider=SOFASCORE&modelVersion=v1&method=ISOTONIC&trainingRatio=0.70&minimumSampleSize=30`
+- `GET /api/v1/model-calibration/artifacts?provider=SOFASCORE&modelVersion=v1`
+
+Supported methods are `ISOTONIC` and `PLATT`. The fit response reports the training/holdout sample sizes, training cutoff, holdout metrics before/after calibration and the non-activated artifact version.
