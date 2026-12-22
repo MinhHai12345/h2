@@ -4,9 +4,12 @@ import com.h2football.module.publication.application.ContentGenerationAlertServi
 import com.h2football.module.publication.application.ContentGenerationAlertService.EvaluationResult;
 import com.h2football.module.publication.domain.model.ContentGenerationAlert;
 import com.h2football.module.publication.domain.model.ContentGenerationAlertStatus;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Validated
 @RequestMapping("/api/fb/content/generation/alerts")
 public class ContentGenerationAlertController {
   private final ContentGenerationAlertService alerts;
@@ -35,8 +39,10 @@ public class ContentGenerationAlertController {
 
   @GetMapping
   public List<ContentGenerationAlert> list(
-      @RequestParam(required = false) ContentGenerationAlertStatus status) {
-    return alerts.list(status);
+      @RequestParam(required = false) ContentGenerationAlertStatus status,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
+    return alerts.list(status, page, size);
   }
 
   @PostMapping("/{id}/acknowledge")
