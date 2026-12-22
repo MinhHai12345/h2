@@ -59,8 +59,11 @@ public class EditorialStrategyProfileService {
         active.archive();
       }
     }
-    selected.activate(reviewer, Instant.now(clock));
     profiles.saveAll(activeProfiles);
+    // Release the old active slot before activating the selected profile. The database unique
+    // generated-column constraint remains the final guard against concurrent activations.
+    profiles.flush();
+    selected.activate(reviewer, Instant.now(clock));
     profiles.save(selected);
     return toResponse(selected);
   }
