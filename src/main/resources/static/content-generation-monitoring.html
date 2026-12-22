@@ -26,7 +26,7 @@
     button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: #243b64; color: white; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
     button:disabled { opacity: .55; cursor: wait; }
     .status { min-height: 22px; margin: 12px 2px 18px; color: #64748b; font-size: 13px; }
-    .status.error { color: #b42318; }
+    .status.error { color: #b42318; }\n    .insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin: 0 0 18px; }\n    .insight { padding: 13px 15px; border: 1px solid #e5eaf1; border-left: 4px solid #94a3b8; border-radius: 10px; background: #fff; }\n    .insight.WARNING { border-left-color: #d69e36; }\n    .insight.CRITICAL { border-left-color: #cf4b4b; }\n    .insight-title { font-size: 12px; font-weight: 750; }\n    .insight p { margin: 6px 0 0; color: #64748b; font-size: 12px; line-height: 1.5; }\n    .insight small { display: block; margin-top: 7px; color: #475569; font-size: 11px; line-height: 1.45; }
     .section { margin-top: 25px; }
     .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
     h2 { margin: 0; font-size: 16px; letter-spacing: -.02em; }
@@ -85,7 +85,7 @@
 
     <div id="status" class="status" role="status" aria-live="polite">Đang tải dữ liệu...</div>
 
-    <section class="kpis" aria-label="Tổng quan">
+    <section class="section" aria-label="Khuyến nghị vận hành">\n      <div class="section-head"><h2>Operational insights</h2><span class="hint">Cảnh báo và hành động đề xuất theo dữ liệu báo cáo</span></div>\n      <div id="insights" class="insights"><div class="empty">Đang phân tích...</div></div>\n    </section>\n\n    <section class="kpis" aria-label="Tổng quan">
       <article class="kpi"><div class="kpi-label">Tổng lượt sinh</div><div class="kpi-value" id="totalRuns">—</div><div class="kpi-note">Tất cả trạng thái</div></article>
       <article class="kpi"><div class="kpi-label">Tỷ lệ thành công</div><div class="kpi-value" id="successRate">—</div><div class="kpi-note" id="successCount">—</div></article>
       <article class="kpi"><div class="kpi-label">Token đã sử dụng</div><div class="kpi-value" id="tokens">—</div><div class="kpi-note">Prompt + completion</div></article>
@@ -136,6 +136,16 @@
       start.setUTCDate(start.getUTCDate() - 29);
       document.getElementById('fromDate').value = dateInputValue(start);
       document.getElementById('toDate').value = dateInputValue(today);
+    }
+
+    function renderInsights(rows) {
+      const target = document.getElementById('insights');
+      if (!rows.length) { target.innerHTML = '<div class="empty">Không có khuyến nghị.</div>'; return; }
+      const labels = { INFO: 'Thông tin', WARNING: 'Cần chú ý', CRITICAL: 'Ưu tiên xử lý' };
+      target.innerHTML = rows.map(item => '<article class="insight ' + escapeHtml(item.severity) + '">' +
+        '<div class="insight-title">' + escapeHtml(labels[item.severity] || item.severity) +
+        ' · ' + escapeHtml(item.message) + '</div><small>Đề xuất: ' +
+        escapeHtml(item.recommendation) + '</small></article>').join('');
     }
 
     function renderSummary(data) {
@@ -222,7 +232,7 @@
           throw new Error(error?.message || 'Không thể tải báo cáo (HTTP ' + response.status + ').');
         }
         const report = await response.json();
-        renderSummary(report);
+        renderInsights(report.insights || []);\n        renderSummary(report);
         renderProviders(report.providerModels || []);
         renderDaily(report.daily || []);
         renderChannels(report.publishedPerformance?.channels || []);
