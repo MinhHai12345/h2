@@ -21,7 +21,9 @@ generator remains the default and fallback. The provider is disabled unless
 
 Do not commit API keys or put them in application configuration files. Configure the
 secret in the deployment environment. The provider validates endpoint, key, model and
-positive limits at startup when enabled.
+positive limits at startup when enabled. Successful response token usage is emitted in
+structured application logs when the provider returns token counts. Monetary cost is not
+estimated because pricing differs by provider, model and account agreement.
 
 ## Data and quality boundaries
 
