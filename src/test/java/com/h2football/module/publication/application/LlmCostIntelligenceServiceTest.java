@@ -63,6 +63,27 @@ class LlmCostIntelligenceServiceTest {
         .contains("COST_TELEMETRY_INCOMPLETE", "TOKEN_TELEMETRY_INCOMPLETE");
   }
 
+  @Test
+  void suppressesCostPerThousandTokensWhenTokenCoverageIsIncomplete() {
+    Instant from = Instant.parse("2026-12-01T00:00:00Z");
+    Instant to = Instant.parse("2026-12-11T00:00:00Z");
+    when(monitoring.report(from, to)).thenReturn(report(from, to));
+    when(runs.aggregateGenerationBreakdown(from, to)).thenReturn(List.of(
+        row("provider-a", "model-a", 10, 10, 1000L, 500L,
+            new BigDecimal("0.250000"), 7, 8)));
+
+    var result = new LlmCostIntelligenceService(runs, monitoring, BigDecimal.ZERO)
+        .report(from, to);
+
+    assertThat(result.costDataComplete()).isTrue();
+    assertThat(result.completeCostUsd()).isEqualByComparingTo("0.250000");
+    assertThat(result.costPerThousandTokensUsd()).isNull();
+    assertThat(result.promptTokenCoveragePercent()).isEqualTo(70.0);
+    assertThat(result.completionTokenCoveragePercent()).isEqualTo(80.0);
+    assertThat(result.insights()).extracting(LlmCostIntelligenceService.CostInsight::code)
+        .contains("TOKEN_TELEMETRY_INCOMPLETE");
+  }
+
   private ContentGenerationMonitoringService.MonitoringReport report(Instant from, Instant to) {
     return new ContentGenerationMonitoringService.MonitoringReport(from, to, null,
         List.of(), List.of(), null, List.of());
