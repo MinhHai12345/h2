@@ -58,6 +58,8 @@ public class ContentGenerationRun extends AuditableEntity {
 
   public Long getId() { return id; }
   public String getStatus() { return status; }
+  public String getProvider() { return provider; }
+  public String getModel() { return model; }
   public Integer getPromptTokens() { return promptTokens; }
   public Integer getCompletionTokens() { return completionTokens; }
   public long getLatencyMillis() { return latencyMillis; }
