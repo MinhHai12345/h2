@@ -41,11 +41,27 @@ public class ContentGenerationRun extends AuditableEntity {
   public ContentGenerationRun(ContentDraft draft, String status, String provider, String model,
       Integer promptTokens, Integer completionTokens, long latencyMillis,
       BigDecimal estimatedCostUsd, Integer qualityScore, String failureCode) {
-    if (draft == null || status == null || status.isBlank() || latencyMillis < 0) {
-      throw new IllegalArgumentException("Draft, status and non-negative latency are required");
+    if (draft == null || status == null || status.isBlank() || status.trim().length() > 24
+        || latencyMillis < 0) {
+      throw new IllegalArgumentException("Draft, valid status and non-negative latency are required");
+    }
+    if (provider != null && provider.length() > 80
+        || model != null && model.length() > 120
+        || failureCode != null && failureCode.length() > 80) {
+      throw new IllegalArgumentException("Generation metadata exceeds its storage limit");
+    }
+    if (promptTokens != null && promptTokens < 0
+        || completionTokens != null && completionTokens < 0) {
+      throw new IllegalArgumentException("Token usage cannot be negative");
+    }
+    if (estimatedCostUsd != null && estimatedCostUsd.signum() < 0) {
+      throw new IllegalArgumentException("Estimated cost cannot be negative");
+    }
+    if (qualityScore != null && (qualityScore < 0 || qualityScore > 100)) {
+      throw new IllegalArgumentException("Quality score must be between 0 and 100");
     }
     this.draft = draft;
-    this.status = status;
+    this.status = status.trim().toUpperCase(java.util.Locale.ROOT);
     this.provider = provider;
     this.model = model;
     this.promptTokens = promptTokens;
