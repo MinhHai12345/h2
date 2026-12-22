@@ -30,11 +30,11 @@ public interface PublicationPerformanceSnapshotRepository
       join publications p on p.id = s.publication_id
       where p.status = 'PUBLISHED'
         and p.published_at >= :from and p.published_at < :to
-        and s.observed_at <= :to
+        and s.observed_at < :to
         and s.observed_at = (
           select max(s2.observed_at)
           from publication_performance_snapshots s2
-          where s2.publication_id = p.id and s2.observed_at <= :to
+          where s2.publication_id = p.id and s2.observed_at < :to
         )
         and s.id = (
           select max(s3.id)
