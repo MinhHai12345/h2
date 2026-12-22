@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import org.springframework.stereotype.Component;
 
 /** Multiclass one-vs-rest probability calibration with post-fit normalization. */
+@Component
 public class ProbabilityCalibrationEngine {
   private static final double EPSILON = 1.0e-9;
   private static final int ITERATIONS = 2000;
