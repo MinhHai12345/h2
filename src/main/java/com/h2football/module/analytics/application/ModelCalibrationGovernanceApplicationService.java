@@ -47,12 +47,14 @@ public class ModelCalibrationGovernanceApplicationService {
   }
 
   public ModelCalibrationArtifact activate(Long id) {
-    ModelCalibrationArtifact target = lock(id);
+    ModelCalibrationArtifact reference = find(id);
+    List<ModelCalibrationArtifact> scoped = artifacts
+        .findAllByProviderAndModelVersionForUpdate(reference.getProvider(), reference.getModelVersion());
+    ModelCalibrationArtifact target = scoped.stream().filter(item -> item.getId().equals(id))
+        .findFirst().orElseThrow(() -> new IllegalArgumentException("Calibration artifact was not found"));
     if (target.getStatus() != CalibrationArtifactStatus.APPROVED) {
       throw new IllegalStateException("Only an independently approved calibration artifact can be activated");
     }
-    List<ModelCalibrationArtifact> scoped = artifacts
-        .findAllByProviderAndModelVersionForUpdate(target.getProvider(), target.getModelVersion());
     scoped.stream().filter(item -> item.getStatus() == CalibrationArtifactStatus.ACTIVE)
         .forEach(item -> { item.retire(Instant.now(clock)); artifacts.save(item); });
     target.activate(Instant.now(clock));
@@ -61,16 +63,23 @@ public class ModelCalibrationGovernanceApplicationService {
 
   public ModelCalibrationArtifact rollback(Long targetId, String actor, String reason) {
     validateAudit(actor, reason);
-    ModelCalibrationArtifact target = lock(targetId);
+    ModelCalibrationArtifact reference = find(targetId);
+    List<ModelCalibrationArtifact> scoped = artifacts
+        .findAllByProviderAndModelVersionForUpdate(reference.getProvider(), reference.getModelVersion());
+    ModelCalibrationArtifact target = scoped.stream().filter(item -> item.getId().equals(targetId))
+        .findFirst().orElseThrow(() -> new IllegalArgumentException("Calibration artifact was not found"));
     if (target.getStatus() != CalibrationArtifactStatus.RETIRED) {
       throw new IllegalStateException("Rollback target must be a previously active calibration artifact");
     }
-    List<ModelCalibrationArtifact> scoped = artifacts
-        .findAllByProviderAndModelVersionForUpdate(target.getProvider(), target.getModelVersion());
     scoped.stream().filter(item -> item.getStatus() == CalibrationArtifactStatus.ACTIVE)
         .forEach(item -> { item.retire(Instant.now(clock)); artifacts.save(item); });
     target.restore(Instant.now(clock), actor, reason);
     return artifacts.save(target);
+  }
+
+  private ModelCalibrationArtifact find(Long id) {
+    if (id == null || id < 1) throw new IllegalArgumentException("artifactId must be positive");
+    return artifacts.findById(id).orElseThrow(() -> new IllegalArgumentException("Calibration artifact was not found"));
   }
 
   private ModelCalibrationArtifact lock(Long id) {
