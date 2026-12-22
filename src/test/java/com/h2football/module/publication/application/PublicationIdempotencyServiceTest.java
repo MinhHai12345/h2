@@ -31,8 +31,7 @@ class PublicationIdempotencyServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new PublicationIdempotencyService(
-        records, Clock.fixed(NOW, ZoneOffset.UTC), 120);
+    service = new PublicationIdempotencyService(records, Clock.fixed(NOW, ZoneOffset.UTC), 120);
   }
 
   @Test
@@ -55,9 +54,11 @@ class PublicationIdempotencyServiceTest {
   void reclaimsExpiredReservationForSameRequestAfterProcessFailure() {
     String fingerprint = fingerprint("42|FACEBOOK|123");
     PublicationIdempotencyRecord record =
-        new PublicationIdempotencyRecord(KEY, fingerprint, NOW.minusSeconds(300), NOW.plusSeconds(120));
+        new PublicationIdempotencyRecord(
+            KEY, fingerprint, NOW.minusSeconds(300), NOW.plusSeconds(120));
     when(records.insertIfAbsent(KEY, fingerprint, NOW, NOW.plusSeconds(120))).thenReturn(0);
-    when(records.renewExpiredReservation(KEY, fingerprint, NOW, NOW.plusSeconds(120))).thenReturn(1);
+    when(records.renewExpiredReservation(KEY, fingerprint, NOW, NOW.plusSeconds(120)))
+        .thenReturn(1);
     when(records.findByIdempotencyKey(KEY)).thenReturn(Optional.of(record));
 
     PublicationIdempotencyService.Reservation reservation =
@@ -102,8 +103,9 @@ class PublicationIdempotencyServiceTest {
 
   private static String fingerprint(String value) {
     try {
-      return HexFormat.of().formatHex(
-          MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+      return HexFormat.of()
+          .formatHex(
+              MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
     } catch (Exception exception) {
       throw new IllegalStateException(exception);
     }
