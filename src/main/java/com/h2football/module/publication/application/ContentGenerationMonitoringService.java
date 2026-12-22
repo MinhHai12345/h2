@@ -63,7 +63,6 @@ public class ContentGenerationMonitoringService {
     double latencyWeighted = 0, qualityWeighted = 0;
     long latencySamples = 0, qualitySamples = 0, costSamples = 0;
     BigDecimal cost = BigDecimal.ZERO;
-    boolean hasCost = false;
     for (GenerationBreakdown row : rows) {
       long count = row.getRunCount();
       total += count;
