@@ -5,6 +5,10 @@ on:
     branches:
       - feat/multi-platform-publication-architecture
 
+concurrency:
+  group: publication-format-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
   actions: write
@@ -26,19 +30,22 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Apply repository PR formatting ratchet
+      - name: Apply formatting only to PR Java changes
         env:
           GITHUB_EVENT_NAME: pull_request
         run: |
           set -euo pipefail
           git fetch origin main
-          mvn --batch-mode --no-transfer-progress spotless:apply
+          spotless_files="$(git diff --name-only origin/main...HEAD -- '*.java' | awk -v root="$GITHUB_WORKSPACE/" '{ printf "%s%s", sep, root $0; sep="," }')"
+          if [ -n "$spotless_files" ]; then
+            mvn --batch-mode --no-transfer-progress spotless:apply "-DspotlessFiles=$spotless_files"
+          fi
           if ! git diff --quiet -- src/main/java src/test/java; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add src/main/java src/test/java
             git commit -m "style(publication): apply google java format"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi
 
       - name: Dispatch quality validation for formatted head
@@ -49,7 +56,7 @@ jobs:
           curl --fail-with-body --silent --show-error \
             -X POST \
             -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Authorization: Bearer $GH_TOKEN" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/code-quality.yml/dispatches" \
-            -d "{\"ref\":\"${GITHUB_REF_NAME}\"}"
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/code-quality.yml/dispatches" \
+            -d "{\"ref\":\"$GITHUB_REF_NAME\"}"
