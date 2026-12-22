@@ -31,6 +31,14 @@ public class AnalyticsOperationsDashboardApplicationService {
   private final ModelPromotionApprovalRepository approvals;
   private final ModelActivationHistoryRepository activationHistory;
 
+  AnalyticsOperationsDashboardApplicationService(
+      ModelRegistryApplicationService registry,
+      ModelMonitoringRunRepository monitoringRuns,
+      ModelMonitoringAlertRepository monitoringAlerts,
+      ModelEvaluationApplicationService evaluation) {
+    this(registry, monitoringRuns, monitoringAlerts, evaluation, null, null, null);
+  }
+
   public AnalyticsOperationsDashboardApplicationService(
       ModelRegistryApplicationService registry,
       ModelMonitoringRunRepository monitoringRuns,
@@ -102,14 +110,16 @@ public class AnalyticsOperationsDashboardApplicationService {
         latestRun.getGoalMaeBaseline(), latestRun.getGoalMaeRecent(),
         latestRun.getGoalMaeIncreasePercent());
 
-    GovernanceSummary governance = new GovernanceSummary(
-        artifacts.countByProvider(provider),
-        approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.REQUESTED),
-        approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.APPROVED),
-        approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.REJECTED),
-        approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.COMPLETED),
-        activationHistory.findAllByProviderOrderByActivatedAtDescIdDesc(provider).stream()
-            .findFirst().orElse(null));
+    GovernanceSummary governance = artifacts == null
+        ? new GovernanceSummary(0, 0, 0, 0, 0, null)
+        : new GovernanceSummary(
+            artifacts.countByProvider(provider),
+            approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.REQUESTED),
+            approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.APPROVED),
+            approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.REJECTED),
+            approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.COMPLETED),
+            activationHistory.findAllByProviderOrderByActivatedAtDescIdDesc(provider).stream()
+                .findFirst().orElse(null));
     return new AnalyticsOperationsDashboard(
         seasonId, provider, championSummary, monitoringSummary, alertSummary,
         new EvaluationCoverage(predictionSnapshots, evaluatedSnapshots, pendingSnapshots,
