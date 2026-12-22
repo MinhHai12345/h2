@@ -10,7 +10,7 @@ The snapshot preserves the original home/draw/away probabilities. Rebuilding Mat
 
 - **Multiclass Brier Score:** sum of squared errors across HOME, DRAW and AWAY. The score ranges from 0 to 2; lower is better.
 - **Log Loss:** negative natural logarithm of the probability assigned to the actual outcome. A floor of 1e-15 prevents an infinite result when the model assigns zero probability.
-- **Calibration:** snapshots are grouped into ten buckets by maximum predicted outcome probability. Each bucket reports average confidence, observed accuracy and sample count.
+- **Calibration:** snapshots are grouped into ten buckets by maximum predicted outcome probability. Each bucket reports average confidence, observed accuracy, sample count and a two-sided 95% Wilson score confidence interval for observed accuracy. The interval is intentionally retained for small buckets (rather than relying on a normal approximation); a wide interval signals that the bucket's observed accuracy is uncertain.
 
 Reports are grouped by model version. Results from different model versions must not be combined into a single aggregate. Calibration is descriptive and should be interpreted with sample size in mind.
 
