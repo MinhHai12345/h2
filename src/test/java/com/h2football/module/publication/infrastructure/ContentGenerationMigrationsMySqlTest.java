@@ -47,6 +47,8 @@ class ContentGenerationMigrationsMySqlTest {
       // Migration 02 is deliberately safe to repeat after a complete application.
       ScriptUtils.executeSqlScript(connection,
           new ClassPathResource("db/manual/V20261222_02__content_generation_intelligence.sql"));
+      ScriptUtils.executeSqlScript(connection,
+          new ClassPathResource("db/manual/V20261222_03__single_active_editorial_strategy_profile.sql"));
     }
   }
 
@@ -64,6 +66,18 @@ class ContentGenerationMigrationsMySqlTest {
         .isEqualTo(1);
     assertThat(indexCount("editorial_strategy_profiles", "idx_editorial_strategy_profile_status"))
         .isEqualTo(1);
+    assertThat(indexCount("editorial_strategy_profiles",
+        "uk_editorial_strategy_profile_single_active")).isEqualTo(1);
+  }
+
+  @Test
+  void enforcesAtMostOneActiveEditorialStrategyProfile() {
+    insertStrategyProfile("DRAFT");
+    insertStrategyProfile("DRAFT");
+    jdbc.update("UPDATE editorial_strategy_profiles SET status = 'ACTIVE' WHERE id = 1");
+    assertThatThrownBy(() ->
+        jdbc.update("UPDATE editorial_strategy_profiles SET status = 'ACTIVE' WHERE id = 2"))
+        .isInstanceOf(DataAccessException.class);
   }
 
   @Test
@@ -99,6 +113,16 @@ class ContentGenerationMigrationsMySqlTest {
           AND index_name = ?
         """, Integer.class, table, index);
     return count == null ? 0 : count;
+  }
+
+  private void insertStrategyProfile(String status) {
+    jdbc.update("""
+        INSERT INTO editorial_strategy_profiles
+          (report_from, report_to, minimum_sample_size, status, payload_json,
+           created_at, updated_at)
+        VALUES (CURRENT_TIMESTAMP(6), DATE_ADD(CURRENT_TIMESTAMP(6), INTERVAL 1 DAY),
+                5, ?, '{}', CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
+        """, status);
   }
 
   private void insertAlert(String alertCode) {
