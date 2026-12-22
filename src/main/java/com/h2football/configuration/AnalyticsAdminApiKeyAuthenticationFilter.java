@@ -32,7 +32,6 @@ public class AnalyticsAdminApiKeyAuthenticationFilter extends OncePerRequestFilt
 
     String path = request.getRequestURI();
     return !(path.matches("/api/v1/model-registry/[^/]+/challengers")
-        || path.matches("/api/v1/model-registry/[^/]+/challengers/[^/]+/promote")
         || path.matches("/api/v1/model-registry/[^/]+/rollback")
         || path.matches("/api/v1/model-governance/promotions")
         || path.matches("/api/v1/model-governance/artifacts")
