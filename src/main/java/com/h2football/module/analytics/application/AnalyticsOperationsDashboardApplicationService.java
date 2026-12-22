@@ -17,6 +17,7 @@ import com.h2football.module.identity.domain.model.Provider;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +40,7 @@ public class AnalyticsOperationsDashboardApplicationService {
     this(registry, monitoringRuns, monitoringAlerts, evaluation, null, null, null);
   }
 
+  @Autowired
   public AnalyticsOperationsDashboardApplicationService(
       ModelRegistryApplicationService registry,
       ModelMonitoringRunRepository monitoringRuns,
