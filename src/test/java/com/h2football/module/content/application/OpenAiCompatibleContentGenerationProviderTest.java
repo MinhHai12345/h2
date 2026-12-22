@@ -61,7 +61,7 @@ class OpenAiCompatibleContentGenerationProviderTest {
           "usage": {"prompt_tokens": 123, "completion_tokens": 45}
         }
         """);
-    when(response.bodyToMono(JsonNode.class)).thenReturn(Mono.just(payload));
+    when(response.bodyToMono(String.class)).thenReturn(Mono.just(payload.toString()));
 
     ContentGenerationProvider.GeneratedContent generated =
         provider.generate(new ContentGenerationProvider.GenerationRequest(
@@ -83,7 +83,7 @@ class OpenAiCompatibleContentGenerationProviderTest {
     JsonNode payload = mapper.readTree("""
         {"choices":[{"message":{"content":"not-json"}}]}
         """);
-    when(response.bodyToMono(JsonNode.class)).thenReturn(Mono.just(payload));
+    when(response.bodyToMono(String.class)).thenReturn(Mono.just(payload.toString()));
 
     assertThatThrownBy(() -> provider.generate(new ContentGenerationProvider.GenerationRequest(
         "vi", "MATCH_PREVIEW", "Home FC vs Away FC", "Baseline title",
