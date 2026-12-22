@@ -40,10 +40,8 @@ public class EditorialStrategyProfileService {
     } catch (JsonProcessingException exception) {
       throw new IllegalStateException("Unable to serialize editorial strategy feedback", exception);
     }
-    EditorialStrategyProfile profile =
-        profiles.save(
-            new EditorialStrategyProfile(
-                brief.from(), brief.to(), brief.minimumSampleSize(), payload));
+    EditorialStrategyProfile profile = profiles.save(new EditorialStrategyProfile(
+        brief.from(), brief.to(), brief.minimumSampleSize(), payload));
     return toResponse(profile);
   }
 
@@ -52,10 +50,8 @@ public class EditorialStrategyProfileService {
     if (profileId == null || profileId <= 0) {
       throw new IllegalArgumentException("Positive profileId is required");
     }
-    EditorialStrategyProfile selected =
-        profiles
-            .findByIdForUpdate(profileId)
-            .orElseThrow(() -> new EditorialStrategyProfileNotFoundException(profileId));
+    EditorialStrategyProfile selected = profiles.findByIdForUpdate(profileId)
+        .orElseThrow(() -> new EditorialStrategyProfileNotFoundException(profileId));
     List<EditorialStrategyProfile> activeProfiles =
         profiles.findAllByStatus(EditorialStrategyProfileStatus.ACTIVE);
     for (EditorialStrategyProfile active : activeProfiles) {
@@ -74,20 +70,15 @@ public class EditorialStrategyProfileService {
 
   @Transactional(readOnly = true)
   public Optional<ProfileResponse> findActive() {
-    return profiles
-        .findFirstByStatusOrderByIdDesc(EditorialStrategyProfileStatus.ACTIVE)
+    return profiles.findFirstByStatusOrderByIdDesc(EditorialStrategyProfileStatus.ACTIVE)
         .map(this::toResponse);
   }
 
   @Transactional(readOnly = true)
   public ProfileResponse getActive() {
-    EditorialStrategyProfile profile =
-        profiles
-            .findFirstByStatusOrderByIdDesc(EditorialStrategyProfileStatus.ACTIVE)
-            .orElseThrow(
-                () ->
-                    new EditorialStrategyProfileNotFoundException(
-                        "No active editorial strategy profile"));
+    EditorialStrategyProfile profile = profiles
+        .findFirstByStatusOrderByIdDesc(EditorialStrategyProfileStatus.ACTIVE)
+        .orElseThrow(() -> new EditorialStrategyProfileNotFoundException("No active editorial strategy profile"));
     return toResponse(profile);
   }
 
@@ -96,24 +87,17 @@ public class EditorialStrategyProfileService {
     if (profileId == null || profileId <= 0) {
       throw new IllegalArgumentException("Positive profileId is required");
     }
-    EditorialStrategyProfile profile =
-        profiles
-            .findById(profileId)
-            .orElseThrow(() -> new EditorialStrategyProfileNotFoundException(profileId));
+    EditorialStrategyProfile profile = profiles.findById(profileId)
+        .orElseThrow(() -> new EditorialStrategyProfileNotFoundException(profileId));
     return toResponse(profile);
   }
 
   private ProfileResponse toResponse(EditorialStrategyProfile profile) {
     try {
       return new ProfileResponse(
-          profile.getId(),
-          profile.getStatus(),
-          profile.getReportFrom(),
-          profile.getReportTo(),
-          profile.getMinimumSampleSize(),
-          objectMapper.readTree(profile.getPayloadJson()),
-          profile.getActivatedBy(),
-          profile.getActivatedAt());
+          profile.getId(), profile.getStatus(), profile.getReportFrom(), profile.getReportTo(),
+          profile.getMinimumSampleSize(), objectMapper.readTree(profile.getPayloadJson()),
+          profile.getActivatedBy(), profile.getActivatedAt());
     } catch (JsonProcessingException exception) {
       throw new IllegalStateException("Stored editorial strategy profile is invalid", exception);
     }

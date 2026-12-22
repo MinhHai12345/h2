@@ -48,43 +48,23 @@ class ContentDraftQualityServiceTest {
   @Test
   void blocksDraftWhenAnalyticsSnapshotHasBeenRebuilt() {
     ContentDraft draft = draft();
-    ReflectionTestUtils.setField(
-        draft.getAnalytics(), "computedAt", Instant.parse("2026-12-07T11:00:00Z"));
+    ReflectionTestUtils.setField(draft.getAnalytics(), "computedAt", Instant.parse("2026-12-07T11:00:00Z"));
     assertThat(service.evaluate(draft).blockers()).contains("ANALYTICS_SNAPSHOT_STALE");
   }
 
   private ContentDraft draft() {
     Match match = mock(Match.class);
-    MatchAnalytics analytics =
-        new MatchAnalytics(
-            match,
-            Provider.SOFASCORE,
-            MatchAnalyticsStatus.READY,
-            new BigDecimal("1.65"),
-            new BigDecimal("1.10"),
-            new BigDecimal("0.62"),
-            new BigDecimal("0.58"),
-            new BigDecimal("0.72"),
-            new BigDecimal("0.55"),
-            new BigDecimal("0.48"),
-            new BigDecimal("0.4"),
-            new BigDecimal("0.25"),
-            new BigDecimal("76.2"),
-            5,
-            5,
-            "model-v1",
-            null,
-            Instant.parse("2026-12-07T09:00:00Z"));
+    MatchAnalytics analytics = new MatchAnalytics(
+        match, Provider.SOFASCORE, MatchAnalyticsStatus.READY,
+        new BigDecimal("1.65"), new BigDecimal("1.10"), new BigDecimal("0.62"),
+        new BigDecimal("0.58"), new BigDecimal("0.72"), new BigDecimal("0.55"),
+        new BigDecimal("0.48"), new BigDecimal("0.4"), new BigDecimal("0.25"),
+        new BigDecimal("76.2"), 5, 5, "model-v1", null,
+        Instant.parse("2026-12-07T09:00:00Z"));
     ReflectionTestUtils.setField(analytics, "id", 901L);
-    return new ContentDraft(
-        match,
-        analytics,
-        Provider.SOFASCORE,
-        ContentDraftStatus.GENERATED,
-        "Home vs Away",
-        "1.65 - 1.10 | 72.0% | 55.0% | 48.0% | 25.0% | 76.20/100 | 0.62 | 0.58 | 5 / 5",
-        "model-v1",
-        "template-v1");
+    return new ContentDraft(match, analytics, Provider.SOFASCORE, ContentDraftStatus.GENERATED,
+        "Home vs Away", "1.65 - 1.10 | 72.0% | 55.0% | 48.0% | 25.0% | 76.20/100 | 0.62 | 0.58 | 5 / 5",
+        "model-v1", "template-v1");
   }
 
   private void add(ContentDraft draft, String key, String field, String value) {

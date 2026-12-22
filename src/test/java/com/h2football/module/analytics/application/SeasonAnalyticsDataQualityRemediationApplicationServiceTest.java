@@ -36,14 +36,9 @@ class SeasonAnalyticsDataQualityRemediationApplicationServiceTest {
     matches = mock(MatchRepository.class);
     analytics = mock(MatchAnalyticsRepository.class);
     matchAnalytics = mock(MatchAnalyticsApplicationService.class);
-    service =
-        new SeasonAnalyticsDataQualityRemediationApplicationService(
-            coverage,
-            backfill,
-            matches,
-            analytics,
-            matchAnalytics,
-            Clock.fixed(NOW, ZoneOffset.UTC));
+    service = new SeasonAnalyticsDataQualityRemediationApplicationService(
+        coverage, backfill, matches, analytics, matchAnalytics,
+        Clock.fixed(NOW, ZoneOffset.UTC));
     when(coverage.assess(5L, Provider.SOFASCORE)).thenReturn(coverageReport());
   }
 
@@ -54,8 +49,7 @@ class SeasonAnalyticsDataQualityRemediationApplicationServiceTest {
     when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L)).thenReturn(seasonMatches);
     List<MatchAnalytics> analyticsRows = List.of(readyAnalytics(1L));
     when(analytics.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(
-            5L, Provider.SOFASCORE))
-        .thenReturn(analyticsRows);
+        5L, Provider.SOFASCORE)).thenReturn(analyticsRows);
 
     var result = service.remediate(5L, Provider.SOFASCORE, 100, true);
 
@@ -74,8 +68,7 @@ class SeasonAnalyticsDataQualityRemediationApplicationServiceTest {
     when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L)).thenReturn(seasonMatches);
     List<MatchAnalytics> analyticsRows = List.of(readyAnalytics(1L));
     when(analytics.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(
-            5L, Provider.SOFASCORE))
-        .thenReturn(analyticsRows);
+        5L, Provider.SOFASCORE)).thenReturn(analyticsRows);
     MatchAnalytics rebuilt = mock(MatchAnalytics.class);
     when(rebuilt.getStatus()).thenReturn(MatchAnalyticsStatus.READY);
     when(rebuilt.getComputedAt()).thenReturn(NOW);
@@ -98,8 +91,7 @@ class SeasonAnalyticsDataQualityRemediationApplicationServiceTest {
     List<Match> seasonMatches = List.of(upcoming(1L), upcoming(2L));
     when(matches.findAllBySeasonIdOrderByKickoffAtAsc(5L)).thenReturn(seasonMatches);
     when(analytics.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(
-            5L, Provider.SOFASCORE))
-        .thenReturn(List.of());
+        5L, Provider.SOFASCORE)).thenReturn(List.of());
     when(matchAnalytics.rebuild(1L, Provider.SOFASCORE))
         .thenThrow(new IllegalStateException("history not ready"));
     MatchAnalytics ready = mock(MatchAnalytics.class);
@@ -111,7 +103,8 @@ class SeasonAnalyticsDataQualityRemediationApplicationServiceTest {
 
     assertThat(result.analyticsFailed()).isEqualTo(1);
     assertThat(result.analyticsReady()).isEqualTo(1);
-    assertThat(result.analyticsResults()).extracting("status").containsExactly("FAILED", "READY");
+    assertThat(result.analyticsResults()).extracting("status")
+        .containsExactly("FAILED", "READY");
   }
 
   @Test
@@ -123,40 +116,17 @@ class SeasonAnalyticsDataQualityRemediationApplicationServiceTest {
     verifyNoInteractions(coverage, backfill, matches, analytics, matchAnalytics);
   }
 
-  private SeasonMatchStatisticsCoverageApplicationService.SeasonStatisticsCoverage
-      coverageReport() {
+  private SeasonMatchStatisticsCoverageApplicationService.SeasonStatisticsCoverage coverageReport() {
     return new SeasonMatchStatisticsCoverageApplicationService.SeasonStatisticsCoverage(
-        5L,
-        Provider.SOFASCORE,
-        10,
-        10,
-        0,
-        8,
-        2,
-        8,
-        2,
-        0,
-        2,
-        new BigDecimal("80.00"),
-        new BigDecimal("80.00"),
-        List.of());
+        5L, Provider.SOFASCORE, 10, 10, 0, 8, 2, 8, 2, 0, 2,
+        new BigDecimal("80.00"), new BigDecimal("80.00"), List.of());
   }
 
   private SeasonHistoricalMatchStatisticsBackfillApplicationService.BackfillResult backfillResult(
       boolean dryRun) {
     return new SeasonHistoricalMatchStatisticsBackfillApplicationService.BackfillResult(
-        5L,
-        Provider.SOFASCORE,
-        dryRun,
-        2,
-        2,
-        dryRun ? 0 : 2,
-        0,
-        0,
-        0,
-        coverageReport(),
-        coverageReport(),
-        List.of());
+        5L, Provider.SOFASCORE, dryRun, 2, 2, dryRun ? 0 : 2, 0, 0,
+        0, coverageReport(), coverageReport(), List.of());
   }
 
   private Match upcoming(Long id) {

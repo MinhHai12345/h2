@@ -46,7 +46,8 @@ public class PublicationReconciliationController {
   public ReconciliationResponse confirmNotDelivered(
       @PathVariable Long publicationId, @Valid @RequestBody NotDeliveredRequest request) {
     return ReconciliationResponse.from(
-        reconciliation.confirmNotDelivered(publicationId, request.operator(), request.reason()));
+        reconciliation.confirmNotDelivered(
+            publicationId, request.operator(), request.reason()));
   }
 
   public record DeliveredRequest(
@@ -56,7 +57,8 @@ public class PublicationReconciliationController {
       @NotBlank @Size(max = 1000) String note) {}
 
   public record NotDeliveredRequest(
-      @NotBlank @Size(max = 120) String operator, @NotBlank @Size(max = 1000) String reason) {}
+      @NotBlank @Size(max = 120) String operator,
+      @NotBlank @Size(max = 1000) String reason) {}
 
   public record ReconciliationResponse(
       Long publicationId,

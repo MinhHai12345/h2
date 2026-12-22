@@ -15,15 +15,14 @@ public class ContentGenerationBudget {
   private final Semaphore permits;
   private final Clock clock;
 
-  public ContentGenerationBudget(
-      ContentGenerationRunRepository runs,
+  public ContentGenerationBudget(ContentGenerationRunRepository runs,
       @Value("${app.content.llm.daily-token-budget:100000}") long dailyTokenLimit,
       @Value("${app.content.llm.max-concurrent-requests:2}") int maxConcurrent) {
     this(runs, dailyTokenLimit, maxConcurrent, Clock.systemUTC());
   }
 
-  ContentGenerationBudget(
-      ContentGenerationRunRepository runs, long dailyTokenLimit, int maxConcurrent, Clock clock) {
+  ContentGenerationBudget(ContentGenerationRunRepository runs, long dailyTokenLimit,
+      int maxConcurrent, Clock clock) {
     if (dailyTokenLimit < 1 || maxConcurrent < 1) {
       throw new IllegalArgumentException("LLM budget and concurrency limits must be positive");
     }
@@ -35,9 +34,8 @@ public class ContentGenerationBudget {
 
   public Permit acquire(int requestedTokenCeiling) {
     if (requestedTokenCeiling < 1) return null;
-    long used =
-        runs.sumSuccessfulTokensSince(
-            LocalDate.now(clock.withZone(ZoneOffset.UTC)).atStartOfDay(ZoneOffset.UTC).toInstant());
+    long used = runs.sumSuccessfulTokensSince(
+        LocalDate.now(clock.withZone(ZoneOffset.UTC)).atStartOfDay(ZoneOffset.UTC).toInstant());
     if (used + requestedTokenCeiling > dailyTokenLimit || !permits.tryAcquire()) return null;
     return new Permit(permits);
   }
@@ -45,17 +43,9 @@ public class ContentGenerationBudget {
   public static final class Permit implements AutoCloseable {
     private final Semaphore semaphore;
     private boolean closed;
-
-    private Permit(Semaphore semaphore) {
-      this.semaphore = semaphore;
-    }
-
-    @Override
-    public void close() {
-      if (!closed) {
-        closed = true;
-        semaphore.release();
-      }
+    private Permit(Semaphore semaphore) { this.semaphore = semaphore; }
+    @Override public void close() {
+      if (!closed) { closed = true; semaphore.release(); }
     }
   }
 }

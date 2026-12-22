@@ -44,10 +44,10 @@ class SofaScoreMasterDataProviderTest {
 
     assertThat(result).extracting("externalId").containsExactly("1", "2", "3");
     assertThat(result).extracting("name").containsExactly("Alpha FC", "Beta FC", "Gamma FC");
-    verify(client)
-        .fetchEvents(17L, 52186L, "england", "premier-league", SofaScoreEventWindow.LAST, 1);
-    verify(client)
-        .fetchEvents(17L, 52186L, "england", "premier-league", SofaScoreEventWindow.NEXT, 0);
+    verify(client).fetchEvents(
+        17L, 52186L, "england", "premier-league", SofaScoreEventWindow.LAST, 1);
+    verify(client).fetchEvents(
+        17L, 52186L, "england", "premier-league", SofaScoreEventWindow.NEXT, 0);
   }
 
   @Test
@@ -56,9 +56,7 @@ class SofaScoreMasterDataProviderTest {
         .thenReturn(
             List.of(
                 new SofaScoreDtos.StandingGroup(
-                    7L,
-                    "total",
-                    "Overall",
+                    7L, "total", "Overall",
                     List.of(
                         new SofaScoreDtos.StandingRow(team(10L, "Delta FC")),
                         new SofaScoreDtos.StandingRow(team(11L, "Epsilon FC"))))));
@@ -76,21 +74,11 @@ class SofaScoreMasterDataProviderTest {
         .thenReturn(
             List.of(
                 new SofaScoreDtos.StandingGroup(
-                    280504L,
-                    "total",
-                    "Premier League 26/27",
+                    280504L, "total", "Premier League 26/27",
                     List.of(
                         new SofaScoreDtos.StandingRow(
-                            1,
-                            team(17L, "Manchester City"),
-                            9,
-                            8,
-                            0,
-                            1,
-                            20,
-                            5,
-                            24,
-                            new SofaScoreDtos.Promotion("Champions League", 1L))))));
+                            1, team(17L, "Manchester City"), 9, 8, 0, 1,
+                            20, 5, 24, new SofaScoreDtos.Promotion("Champions League", 1L))))));
 
     var result = provider.fetchStandings(17L, 96668L, "england", "premier-league");
 
@@ -100,7 +88,8 @@ class SofaScoreMasterDataProviderTest {
     assertThat(result.get(0).points()).isEqualTo(24);
   }
 
-  private SofaScoreDtos.Event event(long id, SofaScoreDtos.Team home, SofaScoreDtos.Team away) {
+  private SofaScoreDtos.Event event(
+      long id, SofaScoreDtos.Team home, SofaScoreDtos.Team away) {
     return new SofaScoreDtos.Event(id, null, home, away, null, null, null, null);
   }
 

@@ -5,6 +5,7 @@ import com.h2football.module.analytics.domain.model.MatchAnalyticsStatus;
 import com.h2football.module.analytics.domain.repository.MatchAnalyticsRepository;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.ingestion.application.SeasonHistoricalMatchStatisticsBackfillApplicationService;
+import com.h2football.module.match.domain.model.Match;
 import com.h2football.module.match.domain.model.MatchStatus;
 import com.h2football.module.match.domain.repository.MatchRepository;
 import java.time.Clock;
@@ -16,8 +17,8 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 /**
- * Coordinates existing statistics backfill and analytics rebuild use cases. Preview mode is
- * non-mutating; execution only rebuilds future matches without READY analytics.
+ * Coordinates existing statistics backfill and analytics rebuild use cases.
+ * Preview mode is non-mutating; execution only rebuilds future matches without READY analytics.
  */
 @Service
 public class SeasonAnalyticsDataQualityRemediationApplicationService {
@@ -43,7 +44,8 @@ public class SeasonAnalyticsDataQualityRemediationApplicationService {
     this.clock = clock;
   }
 
-  public RemediationResult remediate(Long seasonId, Provider provider, int limit, boolean dryRun) {
+  public RemediationResult remediate(
+      Long seasonId, Provider provider, int limit, boolean dryRun) {
     validate(seasonId, provider, limit);
 
     var coverageBefore = statisticsCoverage.assess(seasonId, provider);
@@ -55,24 +57,21 @@ public class SeasonAnalyticsDataQualityRemediationApplicationService {
       for (AnalyticsCandidate candidate : findAnalyticsCandidates(seasonId, limit)) {
         try {
           MatchAnalytics rebuilt = matchAnalytics.rebuild(candidate.matchId(), provider);
-          analyticsResults.add(
-              new AnalyticsRemediationResult(
-                  candidate.matchId(), rebuilt.getStatus().name(), rebuilt.getComputedAt(), null));
+          analyticsResults.add(new AnalyticsRemediationResult(
+              candidate.matchId(), rebuilt.getStatus().name(), rebuilt.getComputedAt(), null));
         } catch (RuntimeException exception) {
-          analyticsResults.add(
-              new AnalyticsRemediationResult(
-                  candidate.matchId(), "FAILED", null, safeMessage(exception)));
+          analyticsResults.add(new AnalyticsRemediationResult(
+              candidate.matchId(), "FAILED", null, safeMessage(exception)));
         }
       }
     }
 
     var coverageAfter = dryRun ? coverageBefore : statisticsCoverage.assess(seasonId, provider);
-    int finishedMatchesMissingScores =
-        (int)
-            matches.findAllBySeasonIdOrderByKickoffAtAsc(seasonId).stream()
-                .filter(match -> match.getStatus() == MatchStatus.FINISHED)
-                .filter(match -> match.getHomeScore() == null || match.getAwayScore() == null)
-                .count();
+    int finishedMatchesMissingScores = (int) matches
+        .findAllBySeasonIdOrderByKickoffAtAsc(seasonId).stream()
+        .filter(match -> match.getStatus() == MatchStatus.FINISHED)
+        .filter(match -> match.getHomeScore() == null || match.getAwayScore() == null)
+        .count();
 
     return new RemediationResult(
         seasonId,
@@ -88,10 +87,7 @@ public class SeasonAnalyticsDataQualityRemediationApplicationService {
         initialAnalyticsCandidates.size(),
         dryRun ? 0 : analyticsResults.size(),
         (int) analyticsResults.stream().filter(item -> "READY".equals(item.status())).count(),
-        (int)
-            analyticsResults.stream()
-                .filter(item -> "INSUFFICIENT_DATA".equals(item.status()))
-                .count(),
+        (int) analyticsResults.stream().filter(item -> "INSUFFICIENT_DATA".equals(item.status())).count(),
         (int) analyticsResults.stream().filter(item -> "FAILED".equals(item.status())).count(),
         finishedMatchesMissingScores,
         List.copyOf(initialAnalyticsCandidates),
@@ -101,39 +97,33 @@ public class SeasonAnalyticsDataQualityRemediationApplicationService {
   private List<AnalyticsCandidate> findAnalyticsCandidates(Long seasonId, int limit) {
     Instant now = Instant.now(clock);
     Map<Long, MatchAnalytics> existing = new HashMap<>();
-    analytics
-        .findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(seasonId, Provider.SOFASCORE)
+    analytics.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(
+            seasonId, Provider.SOFASCORE)
         .forEach(item -> existing.put(item.getMatch().getId(), item));
 
     return matches.findAllBySeasonIdOrderByKickoffAtAsc(seasonId).stream()
         .filter(match -> match.getStatus() == MatchStatus.NOT_STARTED)
         .filter(match -> match.getKickoffAt() != null && match.getKickoffAt().isAfter(now))
-        .filter(
-            match -> {
-              MatchAnalytics snapshot = existing.get(match.getId());
-              return snapshot == null || snapshot.getStatus() != MatchAnalyticsStatus.READY;
-            })
+        .filter(match -> {
+          MatchAnalytics snapshot = existing.get(match.getId());
+          return snapshot == null || snapshot.getStatus() != MatchAnalyticsStatus.READY;
+        })
         .limit(limit)
-        .map(
-            match -> {
-              MatchAnalytics snapshot = existing.get(match.getId());
-              String reason =
-                  snapshot == null
-                      ? "MISSING_ANALYTICS"
-                      : "ANALYTICS_" + snapshot.getStatus().name();
-              return new AnalyticsCandidate(
-                  match.getId(),
-                  match.getHomeTeam().getName(),
-                  match.getAwayTeam().getName(),
-                  match.getKickoffAt(),
-                  reason);
-            })
+        .map(match -> {
+          MatchAnalytics snapshot = existing.get(match.getId());
+          String reason = snapshot == null ? "MISSING_ANALYTICS"
+              : "ANALYTICS_" + snapshot.getStatus().name();
+          return new AnalyticsCandidate(
+              match.getId(), match.getHomeTeam().getName(), match.getAwayTeam().getName(),
+              match.getKickoffAt(), reason);
+        })
         .toList();
   }
 
   private void validate(Long seasonId, Provider provider, int limit) {
     if (seasonId == null || seasonId <= 0 || provider != Provider.SOFASCORE) {
-      throw new IllegalArgumentException("Positive seasonId and SOFASCORE provider are required");
+      throw new IllegalArgumentException(
+          "Positive seasonId and SOFASCORE provider are required");
     }
     if (limit < 1 || limit > 500) {
       throw new IllegalArgumentException("limit must be between 1 and 500");

@@ -86,7 +86,11 @@ public class SofaScoreMatchLineupIngestionService {
     return players.upsertFromProvider(
         PROVIDER,
         player.externalId(),
-        new PlayerInput(player.name(), player.shortName(), player.slug(), player.position()));
+        new PlayerInput(
+            player.name(),
+            player.shortName(),
+            player.slug(),
+            player.position()));
   }
 
   private Long findCanonicalMatchId(long eventId) {

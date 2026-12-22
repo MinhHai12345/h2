@@ -27,9 +27,8 @@ class SofaScoreSessionImplTest {
   void prepareLoadsTheRequestedPageAndWaitsForDocumentCompletion() {
     when(page.isClosed()).thenReturn(false);
     when(page.evaluate("() => document.readyState")).thenReturn("complete");
-    var spec =
-        SofaScorePageSpecs.standings(
-            "https://www.sofascore.com", 17, 52186, "england", "premier-league");
+    var spec = SofaScorePageSpecs.standings(
+        "https://www.sofascore.com", 17, 52186, "england", "premier-league");
 
     session.prepare(spec);
 
@@ -42,10 +41,8 @@ class SofaScoreSessionImplTest {
   void prepareRejectsAnInactiveSession() {
     session.closeFromManager();
 
-    assertThatThrownBy(
-            () ->
-                session.prepare(
-                    SofaScorePageSpecs.leagueCatalogue("https://www.sofascore.com", "EN")))
+    assertThatThrownBy(() -> session.prepare(
+        SofaScorePageSpecs.leagueCatalogue("https://www.sofascore.com", "EN")))
         .isInstanceOf(SofaScoreFetchException.class)
         .hasMessageContaining("inactive");
   }
@@ -54,8 +51,10 @@ class SofaScoreSessionImplTest {
   void pageNavigationAndFetchAreOneSerializedOperation() {
     when(page.isClosed()).thenReturn(false);
     when(page.evaluate("() => document.readyState")).thenReturn("complete");
-    when(page.evaluate(anyString(), any())).thenReturn(Map.of("status", 200, "body", "{}"));
-    var spec = SofaScorePageSpecs.eventDetails("https://www.sofascore.com", 123L, "statistics");
+    when(page.evaluate(anyString(), any()))
+        .thenReturn(Map.of("status", 200, "body", "{}"));
+    var spec =
+        SofaScorePageSpecs.eventDetails("https://www.sofascore.com", 123L, "statistics");
 
     var response = session.fetch(spec, "/api/v1/event/123/statistics");
 

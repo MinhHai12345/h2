@@ -19,7 +19,8 @@ public class ContentPerformanceIntelligenceController {
 
   @GetMapping("/intelligence")
   public ContentPerformanceIntelligenceService.IntelligenceReport report(
-      @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to) {
+      @RequestParam(required = false) Instant from,
+      @RequestParam(required = false) Instant to) {
     return intelligence.report(from, to);
   }
 }

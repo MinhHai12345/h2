@@ -82,43 +82,19 @@ public class Season extends AuditableEntity {
   }
 
   private static String required(String value, String field, int max) {
-    if (value == null || value.isBlank())
-      throw new IllegalArgumentException(field + " is required");
+    if (value == null || value.isBlank()) throw new IllegalArgumentException(field + " is required");
     String normalized = value.trim();
     if (normalized.length() > max)
       throw new IllegalArgumentException(field + " exceeds " + max + " characters");
     return normalized;
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public League getLeague() {
-    return league;
-  }
-
-  public String getSeasonCode() {
-    return seasonCode;
-  }
-
-  public String getDisplayName() {
-    return displayName;
-  }
-
-  public LocalDate getStartDate() {
-    return startDate;
-  }
-
-  public LocalDate getEndDate() {
-    return endDate;
-  }
-
-  public String getStatus() {
-    return status;
-  }
-
-  public boolean isCurrent() {
-    return current;
-  }
+  public Long getId() { return id; }
+  public League getLeague() { return league; }
+  public String getSeasonCode() { return seasonCode; }
+  public String getDisplayName() { return displayName; }
+  public LocalDate getStartDate() { return startDate; }
+  public LocalDate getEndDate() { return endDate; }
+  public String getStatus() { return status; }
+  public boolean isCurrent() { return current; }
 }

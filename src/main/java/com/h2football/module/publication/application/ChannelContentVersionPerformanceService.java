@@ -56,7 +56,8 @@ public class ChannelContentVersionPerformanceService {
                 end, start, end);
     Map<Long, PublicationPerformanceSnapshot> latestByPublication = new LinkedHashMap<>();
     for (PublicationPerformanceSnapshot observation : observations) {
-      latestByPublication.putIfAbsent(observation.getPublication().getId(), observation);
+      latestByPublication.putIfAbsent(
+          observation.getPublication().getId(), observation);
     }
 
     Map<VariantKey, Aggregate> aggregates = new LinkedHashMap<>();
@@ -69,39 +70,35 @@ public class ChannelContentVersionPerformanceService {
         continue;
       }
       ContentDraft draft = publication.getDraft();
-      VariantKey key =
-          new VariantKey(
-              publication.getChannelId(),
-              draft.getModelVersion(),
-              draft.getTemplateVersion(),
-              draft.getRevision());
+      VariantKey key = new VariantKey(
+          publication.getChannelId(),
+          draft.getModelVersion(),
+          draft.getTemplateVersion(),
+          draft.getRevision());
       aggregates.computeIfAbsent(key, ignored -> new Aggregate()).add(observation);
     }
 
     Map<ComparisonKey, Long> qualifiedVariantCounts = new LinkedHashMap<>();
-    aggregates.forEach(
-        (key, aggregate) -> {
-          if (aggregate.publicationCount >= minimumSampleSize) {
-            qualifiedVariantCounts.merge(key.comparisonKey(), 1L, Long::sum);
-          }
-        });
+    aggregates.forEach((key, aggregate) -> {
+      if (aggregate.publicationCount >= minimumSampleSize) {
+        qualifiedVariantCounts.merge(key.comparisonKey(), 1L, Long::sum);
+      }
+    });
 
     List<VersionVariant> variants = new ArrayList<>();
-    aggregates.forEach(
-        (key, aggregate) -> {
-          long qualifiedCount = qualifiedVariantCounts.getOrDefault(key.comparisonKey(), 0L);
-          variants.add(
-              aggregate.toResult(key, minimumSampleSize, qualifiedCount >= 2, qualifiedCount));
-        });
-    variants.sort(
-        Comparator.comparing(VersionVariant::sampleSizeQualified)
-            .reversed()
-            .thenComparing(VersionVariant::interactionRatePercent, Comparator.reverseOrder())
-            .thenComparing(VersionVariant::views, Comparator.reverseOrder())
-            .thenComparing(VersionVariant::channelId)
-            .thenComparing(VersionVariant::modelVersion)
-            .thenComparing(VersionVariant::templateVersion)
-            .thenComparingInt(VersionVariant::revision));
+    aggregates.forEach((key, aggregate) -> {
+      long qualifiedCount = qualifiedVariantCounts.getOrDefault(key.comparisonKey(), 0L);
+      variants.add(aggregate.toResult(
+          key, minimumSampleSize, qualifiedCount >= 2, qualifiedCount));
+    });
+    variants.sort(Comparator
+        .comparing(VersionVariant::sampleSizeQualified).reversed()
+        .thenComparing(VersionVariant::interactionRatePercent, Comparator.reverseOrder())
+        .thenComparing(VersionVariant::views, Comparator.reverseOrder())
+        .thenComparing(VersionVariant::channelId)
+        .thenComparing(VersionVariant::modelVersion)
+        .thenComparing(VersionVariant::templateVersion)
+        .thenComparingInt(VersionVariant::revision));
 
     return new VersionComparisonReport(start, end, minimumSampleSize, variants);
   }
@@ -131,45 +128,23 @@ public class ChannelContentVersionPerformanceService {
     }
 
     VersionVariant toResult(
-        VariantKey key,
-        int minimumSampleSize,
-        boolean comparisonEligible,
+        VariantKey key, int minimumSampleSize, boolean comparisonEligible,
         long qualifiedVariantCount) {
       long interactions = Math.addExact(Math.addExact(reactions, forwards), comments);
       double rate = views == 0 ? 0.0 : Math.round(interactions * 1000.0 / views) / 10.0;
       return new VersionVariant(
-          key.channelId(),
-          key.modelVersion(),
-          key.templateVersion(),
-          key.revision(),
-          publicationCount,
-          views,
-          reactions,
-          forwards,
-          comments,
-          rate,
-          minimumSampleSize,
-          publicationCount >= minimumSampleSize,
-          comparisonEligible,
-          qualifiedVariantCount);
+          key.channelId(), key.modelVersion(), key.templateVersion(), key.revision(),
+          publicationCount, views, reactions, forwards, comments, rate,
+          minimumSampleSize, publicationCount >= minimumSampleSize,
+          comparisonEligible, qualifiedVariantCount);
     }
   }
 
   public record VersionVariant(
-      String channelId,
-      String modelVersion,
-      String templateVersion,
-      int revision,
-      long publicationCount,
-      long views,
-      long reactions,
-      long forwards,
-      long comments,
-      double interactionRatePercent,
-      int minimumSampleSize,
-      boolean sampleSizeQualified,
-      boolean comparisonEligible,
-      long qualifiedVariantCount) {}
+      String channelId, String modelVersion, String templateVersion, int revision,
+      long publicationCount, long views, long reactions, long forwards, long comments,
+      double interactionRatePercent, int minimumSampleSize, boolean sampleSizeQualified,
+      boolean comparisonEligible, long qualifiedVariantCount) {}
 
   public record VersionComparisonReport(
       Instant from, Instant to, int minimumSampleSize, List<VersionVariant> variants) {

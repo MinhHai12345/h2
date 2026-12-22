@@ -22,12 +22,8 @@ public class CanonicalRelationshipApplicationService {
   private final CoachTeamMembershipRepository coachMemberships;
 
   public CanonicalRelationshipApplicationService(
-      TeamRepository teams,
-      SeasonRepository seasons,
-      PlayerRepository players,
-      CoachRepository coaches,
-      VenueRepository venues,
-      TeamSeasonRepository teamSeasons,
+      TeamRepository teams, SeasonRepository seasons, PlayerRepository players,
+      CoachRepository coaches, VenueRepository venues, TeamSeasonRepository teamSeasons,
       PlayerTeamMembershipRepository playerMemberships,
       CoachTeamMembershipRepository coachMemberships) {
     this.teams = teams;
@@ -49,23 +45,19 @@ public class CanonicalRelationshipApplicationService {
   }
 
   public Team assignHomeVenue(Long teamId, Long venueId) {
-    Team team =
-        teams.findById(teamId).orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
-    Venue venue =
-        venues
-            .findById(venueId)
-            .orElseThrow(() -> new MasterDataNotFoundException("Venue", venueId));
+    Team team = teams.findById(teamId)
+        .orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
+    Venue venue = venues.findById(venueId)
+        .orElseThrow(() -> new MasterDataNotFoundException("Venue", venueId));
     team.assignHomeVenue(venue);
     return teams.save(team);
   }
 
   public TeamSeason registerTeamSeason(Long teamId, Long seasonId, LocalDate joinedAt) {
-    Team team =
-        teams.findById(teamId).orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
-    Season season =
-        seasons
-            .findById(seasonId)
-            .orElseThrow(() -> new MasterDataNotFoundException("Season", seasonId));
+    Team team = teams.findById(teamId)
+        .orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
+    Season season = seasons.findById(seasonId)
+        .orElseThrow(() -> new MasterDataNotFoundException("Season", seasonId));
     if (teamSeasons.findByTeamIdAndSeasonId(teamId, seasonId).isPresent())
       throw new DuplicateMasterDataException(
           "Team " + teamId + " is already registered in season " + seasonId);
@@ -73,39 +65,24 @@ public class CanonicalRelationshipApplicationService {
   }
 
   public PlayerTeamMembership registerPlayerMembership(
-      Long playerId,
-      Long teamId,
-      Long seasonId,
-      Integer shirtNumber,
-      String position,
-      String membershipType,
-      LocalDate startDate,
-      LocalDate endDate) {
-    var player =
-        players
-            .findById(playerId)
-            .orElseThrow(() -> new MasterDataNotFoundException("Player", playerId));
-    Team team =
-        teams.findById(teamId).orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
-    Season season =
-        seasonId == null
-            ? null
-            : seasons
-                .findById(seasonId)
-                .orElseThrow(() -> new MasterDataNotFoundException("Season", seasonId));
-    return playerMemberships.save(
-        new PlayerTeamMembership(
-            player, team, season, shirtNumber, position, membershipType, startDate, endDate));
+      Long playerId, Long teamId, Long seasonId, Integer shirtNumber, String position,
+      String membershipType, LocalDate startDate, LocalDate endDate) {
+    var player = players.findById(playerId)
+        .orElseThrow(() -> new MasterDataNotFoundException("Player", playerId));
+    Team team = teams.findById(teamId)
+        .orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
+    Season season = seasonId == null ? null : seasons.findById(seasonId)
+        .orElseThrow(() -> new MasterDataNotFoundException("Season", seasonId));
+    return playerMemberships.save(new PlayerTeamMembership(
+        player, team, season, shirtNumber, position, membershipType, startDate, endDate));
   }
 
   public CoachTeamMembership registerCoachMembership(
       Long coachId, Long teamId, String role, LocalDate startDate, LocalDate endDate) {
-    Coach coach =
-        coaches
-            .findById(coachId)
-            .orElseThrow(() -> new MasterDataNotFoundException("Coach", coachId));
-    Team team =
-        teams.findById(teamId).orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
+    Coach coach = coaches.findById(coachId)
+        .orElseThrow(() -> new MasterDataNotFoundException("Coach", coachId));
+    Team team = teams.findById(teamId)
+        .orElseThrow(() -> new MasterDataNotFoundException("Team", teamId));
     return coachMemberships.save(new CoachTeamMembership(coach, team, role, startDate, endDate));
   }
 }

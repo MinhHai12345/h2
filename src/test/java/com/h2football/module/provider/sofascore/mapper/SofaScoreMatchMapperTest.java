@@ -21,7 +21,8 @@ class SofaScoreMatchMapperTest {
             new SofaScoreDtos.Score(4, 4, 1, 3, 4, 0, null),
             new SofaScoreDtos.Score(1, 1, 0, 1, 1, 0, null),
             new SofaScoreDtos.RoundInfo(2),
-            new SofaScoreDtos.Venue(5L, "National Stadium", new SofaScoreDtos.City("Capital City")),
+            new SofaScoreDtos.Venue(5L, "National Stadium",
+                new SofaScoreDtos.City("Capital City")),
             new SofaScoreDtos.Referee(8L, "Referee Name"),
             42000,
             false,
@@ -64,10 +65,7 @@ class SofaScoreMatchMapperTest {
             1_700_000_100L,
             new SofaScoreDtos.Team(10L, "Home", null, null),
             new SofaScoreDtos.Team(20L, "Away", null, null),
-            null,
-            null,
-            null,
-            null);
+            null, null, null, null);
 
     assertThat(mapper.toSnapshot(event, 7).round()).isEqualTo(7);
   }
@@ -80,10 +78,7 @@ class SofaScoreMatchMapperTest {
             1_700_000_100L,
             new SofaScoreDtos.Team(10L, "Home", null, null),
             new SofaScoreDtos.Team(20L, "Away", null, null),
-            null,
-            null,
-            null,
-            new SofaScoreDtos.RoundInfo(8));
+            null, null, null, new SofaScoreDtos.RoundInfo(8));
 
     assertThat(mapper.toSnapshot(event, 7).round()).isEqualTo(8);
   }

@@ -50,8 +50,8 @@ public class PublicationApiKeyAuthenticationFilter extends OncePerRequestFilter 
     chain.doFilter(request, response);
   }
 
-  private void reject(HttpServletResponse response, HttpStatus status, String message)
-      throws IOException {
+  private void reject(
+      HttpServletResponse response, HttpStatus status, String message) throws IOException {
     response.setStatus(status.value());
     response.setContentType("application/json");
     response.setCharacterEncoding(StandardCharsets.UTF_8.name());

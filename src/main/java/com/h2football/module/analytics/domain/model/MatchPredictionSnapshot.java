@@ -1,6 +1,7 @@
 package com.h2football.module.analytics.domain.model;
 
 import com.h2football.entity.AuditableEntity;
+
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.match.domain.model.Match;
 import jakarta.persistence.Column;
@@ -108,28 +109,14 @@ public class MatchPredictionSnapshot extends AuditableEntity {
       BigDecimal homeWinProbability,
       BigDecimal drawProbability,
       BigDecimal awayWinProbability) {
-    this(
-        match,
-        provider,
-        modelVersion,
-        computedAt,
-        homeWinProbability,
-        drawProbability,
-        awayWinProbability,
-        null,
-        null);
+    this(match, provider, modelVersion, computedAt, homeWinProbability, drawProbability,
+        awayWinProbability, null, null);
   }
 
   public MatchPredictionSnapshot(
-      Match match,
-      Provider provider,
-      String modelVersion,
-      Instant computedAt,
-      BigDecimal homeWinProbability,
-      BigDecimal drawProbability,
-      BigDecimal awayWinProbability,
-      BigDecimal predictedHomeExpectedGoals,
-      BigDecimal predictedAwayExpectedGoals) {
+      Match match, Provider provider, String modelVersion, Instant computedAt,
+      BigDecimal homeWinProbability, BigDecimal drawProbability, BigDecimal awayWinProbability,
+      BigDecimal predictedHomeExpectedGoals, BigDecimal predictedAwayExpectedGoals) {
     if (match == null || provider == null || computedAt == null) {
       throw new IllegalArgumentException("Match, provider and computedAt are required");
     }
@@ -151,10 +138,8 @@ public class MatchPredictionSnapshot extends AuditableEntity {
     this.drawProbability = drawProbability;
     if ((predictedHomeExpectedGoals == null) != (predictedAwayExpectedGoals == null)
         || (predictedHomeExpectedGoals != null
-            && (predictedHomeExpectedGoals.signum() < 0
-                || predictedAwayExpectedGoals.signum() < 0))) {
-      throw new IllegalArgumentException(
-          "Both predicted expected-goals values must be present and non-negative");
+            && (predictedHomeExpectedGoals.signum() < 0 || predictedAwayExpectedGoals.signum() < 0))) {
+      throw new IllegalArgumentException("Both predicted expected-goals values must be present and non-negative");
     }
     this.awayWinProbability = awayWinProbability;
     this.predictedHomeExpectedGoals = predictedHomeExpectedGoals;
@@ -171,15 +156,9 @@ public class MatchPredictionSnapshot extends AuditableEntity {
   }
 
   public void evaluate(
-      int homeScore,
-      int awayScore,
-      BigDecimal brierScore,
-      BigDecimal logLoss,
-      BigDecimal homeGoalAbsoluteError,
-      BigDecimal awayGoalAbsoluteError,
-      BigDecimal homeGoalLogLoss,
-      BigDecimal awayGoalLogLoss,
-      Instant evaluatedAt) {
+      int homeScore, int awayScore, BigDecimal brierScore, BigDecimal logLoss,
+      BigDecimal homeGoalAbsoluteError, BigDecimal awayGoalAbsoluteError,
+      BigDecimal homeGoalLogLoss, BigDecimal awayGoalLogLoss, Instant evaluatedAt) {
     if (homeScore < 0
         || awayScore < 0
         || brierScore == null
@@ -200,10 +179,8 @@ public class MatchPredictionSnapshot extends AuditableEntity {
     validateOptionalMetric(homeGoalLogLoss, "homeGoalLogLoss");
     validateOptionalMetric(awayGoalLogLoss, "awayGoalLogLoss");
     if (predictedHomeExpectedGoals == null
-        && (homeGoalAbsoluteError != null
-            || awayGoalAbsoluteError != null
-            || homeGoalLogLoss != null
-            || awayGoalLogLoss != null)) {
+        && (homeGoalAbsoluteError != null || awayGoalAbsoluteError != null
+            || homeGoalLogLoss != null || awayGoalLogLoss != null)) {
       throw new IllegalArgumentException("Goal metrics require stored pre-match expected goals");
     }
     this.homeGoalAbsoluteError = homeGoalAbsoluteError;
@@ -222,8 +199,7 @@ public class MatchPredictionSnapshot extends AuditableEntity {
   }
 
   private void validateOptionalMetric(BigDecimal value, String field) {
-    if (value != null && value.signum() < 0)
-      throw new IllegalArgumentException(field + " must not be negative");
+    if (value != null && value.signum() < 0) throw new IllegalArgumentException(field + " must not be negative");
   }
 
   private void validateProbability(BigDecimal value, String field) {
@@ -266,29 +242,12 @@ public class MatchPredictionSnapshot extends AuditableEntity {
     return awayWinProbability;
   }
 
-  public BigDecimal getPredictedHomeExpectedGoals() {
-    return predictedHomeExpectedGoals;
-  }
-
-  public BigDecimal getPredictedAwayExpectedGoals() {
-    return predictedAwayExpectedGoals;
-  }
-
-  public BigDecimal getHomeGoalAbsoluteError() {
-    return homeGoalAbsoluteError;
-  }
-
-  public BigDecimal getAwayGoalAbsoluteError() {
-    return awayGoalAbsoluteError;
-  }
-
-  public BigDecimal getHomeGoalLogLoss() {
-    return homeGoalLogLoss;
-  }
-
-  public BigDecimal getAwayGoalLogLoss() {
-    return awayGoalLogLoss;
-  }
+  public BigDecimal getPredictedHomeExpectedGoals() { return predictedHomeExpectedGoals; }
+  public BigDecimal getPredictedAwayExpectedGoals() { return predictedAwayExpectedGoals; }
+  public BigDecimal getHomeGoalAbsoluteError() { return homeGoalAbsoluteError; }
+  public BigDecimal getAwayGoalAbsoluteError() { return awayGoalAbsoluteError; }
+  public BigDecimal getHomeGoalLogLoss() { return homeGoalLogLoss; }
+  public BigDecimal getAwayGoalLogLoss() { return awayGoalLogLoss; }
 
   public Integer getActualHomeScore() {
     return actualHomeScore;

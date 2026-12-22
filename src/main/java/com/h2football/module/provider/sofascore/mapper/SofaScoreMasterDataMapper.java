@@ -19,7 +19,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class SofaScoreMasterDataMapper {
-  private static final Pattern YEAR = Pattern.compile("(?<!\\d)((?:19|20)\\d{2}|\\d{2})(?!\\d)");
+  private static final Pattern YEAR =
+      Pattern.compile("(?<!\\d)((?:19|20)\\d{2}|\\d{2})(?!\\d)");
 
   public SofaScoreLeagueSnapshot toLeagueSnapshot(
       SofaScoreDtos.Tournament tournament, List<SofaScoreDtos.Season> sourceSeasons) {
@@ -111,7 +112,8 @@ public class SofaScoreMasterDataMapper {
         || team.id() == null
         || team.id() <= 0
         || team.name() == null
-        || team.name().isBlank()) return null;
+        || team.name().isBlank())
+      return null;
     return new SofaScoreTeamSnapshot(
         team.id().toString(),
         ProviderDataStandardizer.teamName(team.name()),

@@ -22,15 +22,8 @@ class CanonicalRelationshipApplicationServiceTest {
       mock(CoachTeamMembershipRepository.class);
 
   private final CanonicalRelationshipApplicationService service =
-      new CanonicalRelationshipApplicationService(
-          teams,
-          seasons,
-          players,
-          coaches,
-          venues,
-          teamSeasons,
-          playerMemberships,
-          coachMemberships);
+      new CanonicalRelationshipApplicationService(teams, seasons, players, coaches, venues,
+          teamSeasons, playerMemberships, coachMemberships);
 
   @Test
   void rejectsUnknownTeamBeforeCreatingTeamSeason() {
@@ -43,21 +36,15 @@ class CanonicalRelationshipApplicationServiceTest {
 
   @Test
   void rejectsDuplicateTeamSeasonRegistration() {
-    when(teams.findById(1L))
-        .thenReturn(Optional.of(new com.h2football.module.masterdata.domain.model.Team("Arsenal")));
-    when(seasons.findById(2L))
-        .thenReturn(
-            Optional.of(
-                new com.h2football.module.masterdata.domain.model.Season(
-                    new com.h2football.module.masterdata.domain.model.League(
-                        "EPL", "Premier League"),
-                    "2026/2027",
-                    "2026/27",
-                    java.time.LocalDate.of(2026, 8, 1),
-                    java.time.LocalDate.of(2027, 5, 31))));
+    when(teams.findById(1L)).thenReturn(Optional.of(
+        new com.h2football.module.masterdata.domain.model.Team("Arsenal")));
+    when(seasons.findById(2L)).thenReturn(Optional.of(
+        new com.h2football.module.masterdata.domain.model.Season(
+            new com.h2football.module.masterdata.domain.model.League("EPL", "Premier League"),
+            "2026/2027", "2026/27", java.time.LocalDate.of(2026, 8, 1),
+            java.time.LocalDate.of(2027, 5, 31))));
     when(teamSeasons.findByTeamIdAndSeasonId(1L, 2L))
-        .thenReturn(
-            Optional.of(mock(com.h2football.module.masterdata.domain.model.TeamSeason.class)));
+        .thenReturn(Optional.of(mock(com.h2football.module.masterdata.domain.model.TeamSeason.class)));
     assertThatThrownBy(() -> service.registerTeamSeason(1L, 2L, null))
         .isInstanceOf(DuplicateMasterDataException.class);
     verify(teamSeasons, never()).save(any());

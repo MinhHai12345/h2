@@ -29,12 +29,9 @@ class SeasonAnalyticsDataQualityApplicationServiceTest {
     statisticsCoverage = mock(SeasonMatchStatisticsCoverageApplicationService.class);
     matches = mock(MatchRepository.class);
     analytics = mock(MatchAnalyticsRepository.class);
-    service =
-        new SeasonAnalyticsDataQualityApplicationService(
-            statisticsCoverage,
-            matches,
-            analytics,
-            Clock.fixed(Instant.parse("2026-12-07T10:00:00Z"), ZoneOffset.UTC));
+    service = new SeasonAnalyticsDataQualityApplicationService(
+        statisticsCoverage, matches, analytics,
+        Clock.fixed(Instant.parse("2026-12-07T10:00:00Z"), ZoneOffset.UTC));
   }
 
   @Test
@@ -45,28 +42,14 @@ class SeasonAnalyticsDataQualityApplicationServiceTest {
     MatchAnalytics ready = analytics(complete, MatchAnalyticsStatus.READY);
     MatchAnalytics insufficient = analytics(upcoming, MatchAnalyticsStatus.INSUFFICIENT_DATA);
 
-    when(statisticsCoverage.assess(7L, Provider.SOFASCORE))
-        .thenReturn(
-            new SeasonMatchStatisticsCoverageApplicationService.SeasonStatisticsCoverage(
-                7L,
-                Provider.SOFASCORE,
-                2,
-                1,
-                1,
-                0,
-                1,
-                0,
-                1,
-                1,
-                1,
-                new java.math.BigDecimal("0.00"),
-                new java.math.BigDecimal("0.00"),
-                List.of()));
+    when(statisticsCoverage.assess(7L, Provider.SOFASCORE)).thenReturn(
+        new SeasonMatchStatisticsCoverageApplicationService.SeasonStatisticsCoverage(
+            7L, Provider.SOFASCORE, 2, 1, 1, 0, 1, 0, 1, 1, 1,
+            new java.math.BigDecimal("0.00"), new java.math.BigDecimal("0.00"), List.of()));
     when(matches.findAllBySeasonIdOrderByKickoffAtAsc(7L))
         .thenReturn(List.of(complete, missingScore, upcoming));
     when(analytics.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(
-            7L, Provider.SOFASCORE))
-        .thenReturn(List.of(ready, insufficient));
+        7L, Provider.SOFASCORE)).thenReturn(List.of(ready, insufficient));
 
     var result = service.assess(7L, Provider.SOFASCORE);
 
@@ -80,56 +63,34 @@ class SeasonAnalyticsDataQualityApplicationServiceTest {
     assertThat(result.insufficientAnalytics()).isEqualTo(1);
     assertThat(result.matchesWithoutAnalytics()).isEqualTo(1);
     assertThat(result.blockers()).hasSize(4);
-    assertThat(result.issues())
-        .extracting("code")
+    assertThat(result.issues()).extracting("code")
         .contains("FINISHED_MATCH_MISSING_SCORE", "MATCH_ANALYTICS_NOT_GENERATED");
     assertThat(result.assessedAt()).isEqualTo(Instant.parse("2026-12-07T10:00:00Z"));
   }
 
   @Test
   void reportsInsufficientDataWhenSeasonHasNoEligibleFinishedMatches() {
-    when(statisticsCoverage.assess(8L, Provider.SOFASCORE))
-        .thenReturn(
-            new SeasonMatchStatisticsCoverageApplicationService.SeasonStatisticsCoverage(
-                8L,
-                Provider.SOFASCORE,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                new java.math.BigDecimal("0.00"),
-                new java.math.BigDecimal("0.00"),
-                List.of()));
+    when(statisticsCoverage.assess(8L, Provider.SOFASCORE)).thenReturn(
+        new SeasonMatchStatisticsCoverageApplicationService.SeasonStatisticsCoverage(
+            8L, Provider.SOFASCORE, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            new java.math.BigDecimal("0.00"), new java.math.BigDecimal("0.00"), List.of()));
     when(matches.findAllBySeasonIdOrderByKickoffAtAsc(8L)).thenReturn(List.of());
     when(analytics.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAsc(
-            8L, Provider.SOFASCORE))
-        .thenReturn(List.of());
+        8L, Provider.SOFASCORE)).thenReturn(List.of());
 
     var result = service.assess(8L, Provider.SOFASCORE);
 
     assertThat(result.status())
-        .isEqualTo(
-            SeasonAnalyticsDataQualityApplicationService.DataQualityStatus.INSUFFICIENT_DATA);
-    assertThat(result.blockers())
-        .contains(
-            "Season has no synchronized matches",
-            "No finished matches with complete scores are available for historical statistics");
+        .isEqualTo(SeasonAnalyticsDataQualityApplicationService.DataQualityStatus.INSUFFICIENT_DATA);
+    assertThat(result.blockers()).contains(
+        "Season has no synchronized matches",
+        "No finished matches with complete scores are available for historical statistics");
     assertThat(result.expectedGoalsCoveragePercentage()).isEqualByComparingTo("0.00");
     assertThat(result.analyticsCoveragePercentage()).isEqualByComparingTo("0.00");
   }
 
-  private Match match(
-      Long id,
-      MatchStatus status,
-      Integer homeScore,
-      Integer awayScore,
-      String homeName,
-      String awayName) {
+  private Match match(Long id, MatchStatus status, Integer homeScore, Integer awayScore,
+      String homeName, String awayName) {
     Match match = mock(Match.class);
     when(match.getId()).thenReturn(id);
     when(match.getStatus()).thenReturn(status);

@@ -1,7 +1,7 @@
 package com.h2football.module.masterdata.domain.model;
 
-import com.h2football.entity.AuditableEntity;
 import com.h2football.module.identity.domain.model.Provider;
+import com.h2football.entity.AuditableEntity;
 import jakarta.persistence.*;
 
 @Entity
@@ -82,20 +82,8 @@ public class TeamSeasonStanding extends AuditableEntity {
       Integer points,
       String promotion) {
     apply(
-        season,
-        team,
-        provider,
-        tableType,
-        groupName,
-        position,
-        matchesPlayed,
-        wins,
-        draws,
-        losses,
-        goalsFor,
-        goalsAgainst,
-        points,
-        promotion);
+        season, team, provider, tableType, groupName, position, matchesPlayed,
+        wins, draws, losses, goalsFor, goalsAgainst, points, promotion);
   }
 
   public void apply(
@@ -138,10 +126,10 @@ public class TeamSeasonStanding extends AuditableEntity {
     this.losses = losses;
     this.goalsFor = goalsFor;
     this.goalsAgainst = goalsAgainst;
-    this.goalDifference = goalsFor == null || goalsAgainst == null ? null : goalsFor - goalsAgainst;
+    this.goalDifference =
+        goalsFor == null || goalsAgainst == null ? null : goalsFor - goalsAgainst;
     this.points = points;
-    this.promotion =
-        promotion == null || promotion.isBlank() ? null : required(promotion, "promotion", 160);
+    this.promotion = promotion == null || promotion.isBlank() ? null : required(promotion, "promotion", 160);
   }
 
   private static String required(String value, String field, int maxLength) {
@@ -157,67 +145,20 @@ public class TeamSeasonStanding extends AuditableEntity {
     }
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public Season getSeason() {
-    return season;
-  }
-
-  public Team getTeam() {
-    return team;
-  }
-
-  public Provider getProvider() {
-    return provider;
-  }
-
-  public String getTableType() {
-    return tableType;
-  }
-
-  public String getGroupName() {
-    return groupName;
-  }
-
-  public Integer getPosition() {
-    return position;
-  }
-
-  public Integer getMatchesPlayed() {
-    return matchesPlayed;
-  }
-
-  public Integer getWins() {
-    return wins;
-  }
-
-  public Integer getDraws() {
-    return draws;
-  }
-
-  public Integer getLosses() {
-    return losses;
-  }
-
-  public Integer getGoalsFor() {
-    return goalsFor;
-  }
-
-  public Integer getGoalsAgainst() {
-    return goalsAgainst;
-  }
-
-  public Integer getGoalDifference() {
-    return goalDifference;
-  }
-
-  public Integer getPoints() {
-    return points;
-  }
-
-  public String getPromotion() {
-    return promotion;
-  }
+  public Long getId() { return id; }
+  public Season getSeason() { return season; }
+  public Team getTeam() { return team; }
+  public Provider getProvider() { return provider; }
+  public String getTableType() { return tableType; }
+  public String getGroupName() { return groupName; }
+  public Integer getPosition() { return position; }
+  public Integer getMatchesPlayed() { return matchesPlayed; }
+  public Integer getWins() { return wins; }
+  public Integer getDraws() { return draws; }
+  public Integer getLosses() { return losses; }
+  public Integer getGoalsFor() { return goalsFor; }
+  public Integer getGoalsAgainst() { return goalsAgainst; }
+  public Integer getGoalDifference() { return goalDifference; }
+  public Integer getPoints() { return points; }
+  public String getPromotion() { return promotion; }
 }

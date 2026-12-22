@@ -17,12 +17,8 @@ public interface ContentGenerationProvider {
   record EvidenceItem(String key, String label, String value, String sourceField) {}
 
   record GeneratedContent(
-      String title,
-      String body,
-      String provider,
-      String model,
-      Integer promptTokens,
-      Integer completionTokens) {
+      String title, String body, String provider, String model,
+      Integer promptTokens, Integer completionTokens) {
     public GeneratedContent(String title, String body, String provider, String model) {
       this(title, body, provider, model, null, null);
     }

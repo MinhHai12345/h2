@@ -8,12 +8,10 @@ import org.springframework.stereotype.Service;
 public class ContentEditorialEvaluationService {
   private static final int PUBLISHABLE_THRESHOLD = 75;
 
-  public Evaluation evaluate(
-      String title, String body, ContentEvidenceValidator.ValidationResult validation) {
+  public Evaluation evaluate(String title, String body,
+      ContentEvidenceValidator.ValidationResult validation) {
     DetailedEvaluation detailed = evaluateDetailed(title, body, validation);
-    return new Evaluation(
-        detailed.score(),
-        detailed.publishableForReview(),
+    return new Evaluation(detailed.score(), detailed.publishableForReview(),
         detailed.dimensions().stream().map(DimensionScore::code).toList());
   }
 
@@ -21,36 +19,28 @@ public class ContentEditorialEvaluationService {
    * Evaluates editorial quality across factual grounding, title, structure, readability and
    * social-format suitability. Scores are deterministic and do not infer audience sentiment.
    */
-  public DetailedEvaluation evaluateDetailed(
-      String title, String body, ContentEvidenceValidator.ValidationResult validation) {
+  public DetailedEvaluation evaluateDetailed(String title, String body,
+      ContentEvidenceValidator.ValidationResult validation) {
     if (title == null || body == null || validation == null) {
       throw new IllegalArgumentException("Content and validation result are required");
     }
 
     List<DimensionScore> dimensions = new ArrayList<>();
-    dimensions.add(new DimensionScore("FACTUAL_GROUNDING", validation.valid() ? 100 : 0, 35));
+    dimensions.add(new DimensionScore("FACTUAL_GROUNDING",
+        validation.valid() ? 100 : 0, 35));
     dimensions.add(new DimensionScore("TITLE_QUALITY", titleScore(title), 15));
     dimensions.add(new DimensionScore("STRUCTURE", structureScore(body), 20));
     dimensions.add(new DimensionScore("READABILITY", readabilityScore(body), 15));
     dimensions.add(new DimensionScore("SOCIAL_FORMAT_FIT", socialFitScore(body), 15));
 
-    int weightedScore =
-        (int)
-            Math.round(
-                dimensions.stream()
-                        .mapToDouble(dimension -> dimension.score() * dimension.weight())
-                        .sum()
-                    / 100.0);
-    List<String> recommendations =
-        dimensions.stream()
-            .filter(dimension -> dimension.score() < 80)
-            .map(dimension -> recommendation(dimension.code()))
-            .toList();
-    return new DetailedEvaluation(
-        weightedScore,
-        weightedScore >= PUBLISHABLE_THRESHOLD,
-        List.copyOf(dimensions),
-        recommendations);
+    int weightedScore = (int) Math.round(dimensions.stream()
+        .mapToDouble(dimension -> dimension.score() * dimension.weight()).sum() / 100.0);
+    List<String> recommendations = dimensions.stream()
+        .filter(dimension -> dimension.score() < 80)
+        .map(dimension -> recommendation(dimension.code()))
+        .toList();
+    return new DetailedEvaluation(weightedScore, weightedScore >= PUBLISHABLE_THRESHOLD,
+        List.copyOf(dimensions), recommendations);
   }
 
   private int titleScore(String title) {
@@ -76,11 +66,9 @@ public class ContentEditorialEvaluationService {
     String normalized = body.trim();
     if (normalized.isEmpty()) return 0;
     String[] sentences = normalized.split("(?<=[.!?])\\s+");
-    double averageWords =
-        java.util.Arrays.stream(sentences)
-            .mapToInt(sentence -> sentence.trim().split("\\s+").length)
-            .average()
-            .orElse(0);
+    double averageWords = java.util.Arrays.stream(sentences)
+        .mapToInt(sentence -> sentence.trim().split("\\s+").length)
+        .average().orElse(0);
     if (averageWords <= 24) return 100;
     if (averageWords <= 32) return 85;
     if (averageWords <= 40) return 70;
@@ -101,10 +89,12 @@ public class ContentEditorialEvaluationService {
           "Kiểm tra lại mọi số liệu và bảo đảm từng nhận định được hỗ trợ bởi evidence.";
       case "TITLE_QUALITY" ->
           "Viết tiêu đề ngắn gọn, mô tả đúng trọng tâm và phù hợp giới hạn hiển thị.";
-      case "STRUCTURE" -> "Chia nội dung thành các đoạn rõ ràng, có mở đầu, phân tích và kết luận.";
+      case "STRUCTURE" ->
+          "Chia nội dung thành các đoạn rõ ràng, có mở đầu, phân tích và kết luận.";
       case "READABILITY" ->
           "Rút gọn câu dài và ưu tiên cách diễn đạt dễ đọc trên thiết bị di động.";
-      case "SOCIAL_FORMAT_FIT" -> "Điều chỉnh độ dài để phù hợp định dạng phân phối dự kiến.";
+      case "SOCIAL_FORMAT_FIT" ->
+          "Điều chỉnh độ dài để phù hợp định dạng phân phối dự kiến.";
       default -> "Rà soát chất lượng biên tập trước khi gửi duyệt.";
     };
   }
@@ -113,11 +103,8 @@ public class ContentEditorialEvaluationService {
 
   public record DimensionScore(String code, int score, int weight) {}
 
-  public record DetailedEvaluation(
-      int score,
-      boolean publishableForReview,
-      List<DimensionScore> dimensions,
-      List<String> recommendations) {
+  public record DetailedEvaluation(int score, boolean publishableForReview,
+      List<DimensionScore> dimensions, List<String> recommendations) {
     public DetailedEvaluation {
       dimensions = List.copyOf(dimensions);
       recommendations = List.copyOf(recommendations);

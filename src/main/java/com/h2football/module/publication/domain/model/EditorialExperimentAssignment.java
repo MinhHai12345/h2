@@ -97,39 +97,13 @@ public class EditorialExperimentAssignment extends AuditableEntity {
     this.allocationCountsBefore = allocationCountsBefore;
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public EditorialExperiment getExperiment() {
-    return experiment;
-  }
-
-  public ContentDraft getDraft() {
-    return draft;
-  }
-
-  public String getVariantKey() {
-    return variantKey;
-  }
-
-  public Instant getAssignedAt() {
-    return assignedAt;
-  }
-
-  public String getRequestKey() {
-    return requestKey;
-  }
-
-  public Long getAllocationSequence() {
-    return allocationSequence;
-  }
-
-  public String getAllocationAlgorithmVersion() {
-    return allocationAlgorithmVersion;
-  }
-
-  public String getAllocationCountsBefore() {
-    return allocationCountsBefore;
-  }
+  public Long getId() { return id; }
+  public EditorialExperiment getExperiment() { return experiment; }
+  public ContentDraft getDraft() { return draft; }
+  public String getVariantKey() { return variantKey; }
+  public Instant getAssignedAt() { return assignedAt; }
+  public String getRequestKey() { return requestKey; }
+  public Long getAllocationSequence() { return allocationSequence; }
+  public String getAllocationAlgorithmVersion() { return allocationAlgorithmVersion; }
+  public String getAllocationCountsBefore() { return allocationCountsBefore; }
 }

@@ -54,19 +54,10 @@ class SofaScoreStandingMapperTest {
                 null,
                 null,
                 List.of(
+                    new SofaScoreDtos.StandingRow(0, null, null, null, null, null, null, null, null, null),
                     new SofaScoreDtos.StandingRow(
-                        0, null, null, null, null, null, null, null, null, null),
-                    new SofaScoreDtos.StandingRow(
-                        1,
-                        new SofaScoreDtos.Team(0L, "Invalid", null, null),
-                        1,
-                        1,
-                        0,
-                        0,
-                        1,
-                        0,
-                        3,
-                        null))));
+                        1, new SofaScoreDtos.Team(0L, "Invalid", null, null),
+                        1, 1, 0, 0, 1, 0, 3, null))));
     assertThat(mapper.toSnapshots(groups)).isEmpty();
   }
 }

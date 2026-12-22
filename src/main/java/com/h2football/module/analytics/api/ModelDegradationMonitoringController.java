@@ -28,8 +28,7 @@ public class ModelDegradationMonitoringController {
   }
 
   @GetMapping
-  public ModelMonitoringReport monitor(
-      @PathVariable Long seasonId,
+  public ModelMonitoringReport monitor(@PathVariable Long seasonId,
       @RequestParam(defaultValue = "SOFASCORE") Provider provider,
       @RequestParam(defaultValue = "20") int windowSize,
       @RequestParam(defaultValue = "25") BigDecimal thresholdPercent) {
@@ -37,41 +36,34 @@ public class ModelDegradationMonitoringController {
   }
 
   @GetMapping("/history")
-  public List<ModelMonitoringRun> history(
-      @PathVariable Long seasonId, @RequestParam(defaultValue = "SOFASCORE") Provider provider) {
+  public List<ModelMonitoringRun> history(@PathVariable Long seasonId,
+      @RequestParam(defaultValue = "SOFASCORE") Provider provider) {
     return operations.history(seasonId, provider);
   }
 
   @GetMapping("/alerts")
-  public List<ModelMonitoringAlert> alerts(
-      @PathVariable Long seasonId, @RequestParam(defaultValue = "SOFASCORE") Provider provider) {
+  public List<ModelMonitoringAlert> alerts(@PathVariable Long seasonId,
+      @RequestParam(defaultValue = "SOFASCORE") Provider provider) {
     return operations.alerts(seasonId, provider);
   }
 
   @PostMapping("/alerts/{alertId}/acknowledge")
-  public ModelMonitoringAlert acknowledge(
-      @PathVariable Long alertId,
-      @RequestParam String actor,
-      @RequestHeader("X-Ingestion-Admin-Key") String suppliedKey) {
+  public ModelMonitoringAlert acknowledge(@PathVariable Long alertId,
+      @RequestParam String actor, @RequestHeader("X-Ingestion-Admin-Key") String suppliedKey) {
     requireAdmin(suppliedKey);
     return operations.acknowledge(alertId, actor);
   }
 
   @PostMapping("/alerts/{alertId}/resolve")
-  public ModelMonitoringAlert resolve(
-      @PathVariable Long alertId,
-      @RequestParam String actor,
-      @RequestHeader("X-Ingestion-Admin-Key") String suppliedKey) {
+  public ModelMonitoringAlert resolve(@PathVariable Long alertId,
+      @RequestParam String actor, @RequestHeader("X-Ingestion-Admin-Key") String suppliedKey) {
     requireAdmin(suppliedKey);
     return operations.resolve(alertId, actor);
   }
 
   private void requireAdmin(String suppliedKey) {
-    if (adminKey == null
-        || adminKey.isBlank()
-        || suppliedKey == null
-        || !MessageDigest.isEqual(
-            adminKey.getBytes(StandardCharsets.UTF_8),
+    if (adminKey == null || adminKey.isBlank() || suppliedKey == null
+        || !MessageDigest.isEqual(adminKey.getBytes(StandardCharsets.UTF_8),
             suppliedKey.getBytes(StandardCharsets.UTF_8))) {
       throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Invalid operations key");
     }

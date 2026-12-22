@@ -37,10 +37,8 @@ public class EditorialExperimentIntegrityService {
     if (experimentId == null || experimentId <= 0) {
       throw new IllegalArgumentException("A positive experimentId is required");
     }
-    EditorialExperiment experiment =
-        experiments
-            .findById(experimentId)
-            .orElseThrow(() -> new IllegalArgumentException("Editorial experiment does not exist"));
+    EditorialExperiment experiment = experiments.findById(experimentId)
+        .orElseThrow(() -> new IllegalArgumentException("Editorial experiment does not exist"));
 
     List<EditorialExperimentVariant> experimentVariants =
         variants.findAllByExperimentIdOrderByVariantKeyAsc(experimentId);
@@ -49,10 +47,8 @@ public class EditorialExperimentIntegrityService {
 
     Map<String, MutableVariant> aggregates = new LinkedHashMap<>();
     for (EditorialExperimentVariant variant : experimentVariants) {
-      aggregates.put(
-          variant.getVariantKey(),
-          new MutableVariant(
-              variant.getVariantKey(), variant.getName(), experiment.getMinimumSampleSize()));
+      aggregates.put(variant.getVariantKey(), new MutableVariant(
+          variant.getVariantKey(), variant.getName(), experiment.getMinimumSampleSize()));
     }
 
     long audited = 0;
@@ -66,12 +62,11 @@ public class EditorialExperimentIntegrityService {
       } else {
         aggregate.assigned++;
       }
-      boolean hasAudit =
-          assignment.getAllocationSequence() != null
-              && assignment.getAllocationAlgorithmVersion() != null
-              && !assignment.getAllocationAlgorithmVersion().isBlank()
-              && assignment.getAllocationCountsBefore() != null
-              && !assignment.getAllocationCountsBefore().isBlank();
+      boolean hasAudit = assignment.getAllocationSequence() != null
+          && assignment.getAllocationAlgorithmVersion() != null
+          && !assignment.getAllocationAlgorithmVersion().isBlank()
+          && assignment.getAllocationCountsBefore() != null
+          && !assignment.getAllocationCountsBefore().isBlank();
       if (hasAudit) {
         audited++;
       } else {
@@ -85,8 +80,8 @@ public class EditorialExperimentIntegrityService {
     EditorialExperimentPerformanceService.ExperimentPerformanceReport performanceReport = null;
     if (experiment.getStatus() != EditorialExperimentStatus.DRAFT) {
       performanceReport = performance.report(experimentId);
-      for (EditorialExperimentPerformanceService.VariantPerformance result :
-          performanceReport.variants()) {
+      for (EditorialExperimentPerformanceService.VariantPerformance result
+          : performanceReport.variants()) {
         MutableVariant aggregate = aggregates.get(result.variantKey());
         if (aggregate != null) {
           aggregate.published = result.publishedCount();
@@ -96,74 +91,66 @@ public class EditorialExperimentIntegrityService {
     }
 
     List<VariantIntegrity> variantResults = new ArrayList<>();
-    long minimumAssigned =
-        aggregates.values().stream().mapToLong(value -> value.assigned).min().orElse(0);
-    long maximumAssigned =
-        aggregates.values().stream().mapToLong(value -> value.assigned).max().orElse(0);
-    long minimumObserved =
-        aggregates.values().stream().mapToLong(value -> value.observed).min().orElse(0);
-    boolean allVariantsMeetSample =
-        !aggregates.isEmpty()
-            && aggregates.values().stream()
-                .allMatch(value -> value.observed >= experiment.getMinimumSampleSize());
+    long minimumAssigned = aggregates.values().stream()
+        .mapToLong(value -> value.assigned).min().orElse(0);
+    long maximumAssigned = aggregates.values().stream()
+        .mapToLong(value -> value.assigned).max().orElse(0);
+    long minimumObserved = aggregates.values().stream()
+        .mapToLong(value -> value.observed).min().orElse(0);
+    boolean allVariantsMeetSample = !aggregates.isEmpty()
+        && aggregates.values().stream()
+            .allMatch(value -> value.observed >= experiment.getMinimumSampleSize());
 
     for (MutableVariant aggregate : aggregates.values()) {
-      double share =
-          experimentAssignments.isEmpty()
-              ? 0.0
-              : Math.round(aggregate.assigned * 1000.0 / experimentAssignments.size()) / 10.0;
-      variantResults.add(
-          new VariantIntegrity(
-              aggregate.variantKey,
-              aggregate.name,
-              aggregate.assigned,
-              share,
-              aggregate.published,
-              aggregate.observed,
-              aggregate.assigned - aggregate.published,
-              aggregate.published - aggregate.observed,
-              aggregate.observed >= experiment.getMinimumSampleSize()));
+      double share = experimentAssignments.isEmpty()
+          ? 0.0
+          : Math.round(aggregate.assigned * 1000.0 / experimentAssignments.size()) / 10.0;
+      variantResults.add(new VariantIntegrity(
+          aggregate.variantKey,
+          aggregate.name,
+          aggregate.assigned,
+          share,
+          aggregate.published,
+          aggregate.observed,
+          aggregate.assigned - aggregate.published,
+          aggregate.published - aggregate.observed,
+          aggregate.observed >= experiment.getMinimumSampleSize()));
     }
 
     long assignmentCount = experimentAssignments.size();
-    double auditCoverage =
-        assignmentCount == 0 ? 100.0 : Math.round(audited * 1000.0 / assignmentCount) / 10.0;
+    double auditCoverage = assignmentCount == 0
+        ? 100.0
+        : Math.round(audited * 1000.0 / assignmentCount) / 10.0;
     List<String> findings = new ArrayList<>();
     if (experimentVariants.size() < 2) {
       findings.add("Experiment cần ít nhất hai biến thể để so sánh.");
     }
     if (maximumAssigned - minimumAssigned > 1) {
-      findings.add(
-          "Phân bổ giữa các biến thể đang mất cân bằng; cần kiểm tra các lần gán thủ công.");
+      findings.add("Phân bổ giữa các biến thể đang mất cân bằng; cần kiểm tra các lần gán thủ công.");
     }
     if (missingAudit > 0) {
-      findings.add(
-          "Một số assignment thiếu metadata kiểm toán; các assignment thủ công/legacy có thể không có metadata này.");
+      findings.add("Một số assignment thiếu metadata kiểm toán; các assignment thủ công/legacy có thể không có metadata này.");
     }
     if (unknownVariantAssignments > 0) {
-      findings.add(
-          "Có assignment tham chiếu biến thể không còn tồn tại trong cấu hình experiment.");
+      findings.add("Có assignment tham chiếu biến thể không còn tồn tại trong cấu hình experiment.");
     }
     if (assignmentCount == 0) {
       findings.add("Chưa có draft nào được phân vào experiment.");
     }
     if (performanceReport != null && !allVariantsMeetSample) {
-      findings.add(
-          "Chưa đủ publication có snapshot hiệu suất hợp lệ ở mọi biến thể để đánh giá thống kê.");
+      findings.add("Chưa đủ publication có snapshot hiệu suất hợp lệ ở mọi biến thể để đánh giá thống kê.");
     }
     if (findings.isEmpty()) {
       findings.add("Không phát hiện vấn đề toàn vẹn dữ liệu theo các kiểm tra hiện có.");
     }
 
-    boolean assignmentIntegrity =
-        experimentVariants.size() >= 2
-            && unknownVariantAssignments == 0
-            && maximumAssigned - minimumAssigned <= 1;
-    boolean statisticalDataReady =
-        performanceReport != null
-            && performanceReport.comparisonEligible()
-            && allVariantsMeetSample
-            && unknownVariantAssignments == 0;
+    boolean assignmentIntegrity = experimentVariants.size() >= 2
+        && unknownVariantAssignments == 0
+        && maximumAssigned - minimumAssigned <= 1;
+    boolean statisticalDataReady = performanceReport != null
+        && performanceReport.comparisonEligible()
+        && allVariantsMeetSample
+        && unknownVariantAssignments == 0;
 
     return new ExperimentIntegrityReport(
         experiment.getId(),

@@ -72,22 +72,17 @@ public class PublicationPerformanceService {
       throw new IllegalStateException("Only confirmed published content can receive metrics");
     }
     PublicationPerformanceSnapshot existing =
-        snapshots
-            .findByPublicationIdAndObservedAtAndSource(publicationId, observedAt, source)
+        snapshots.findByPublicationIdAndObservedAtAndSource(publicationId, observedAt, source)
             .orElse(null);
     if (existing != null) {
-      if (existing.getViews() == views
-          && existing.getReactions() == reactions
-          && existing.getForwards() == forwards
-          && existing.getComments() == comments) {
+      if (existing.getViews() == views && existing.getReactions() == reactions
+          && existing.getForwards() == forwards && existing.getComments() == comments) {
         return existing;
       }
-      throw new IllegalStateException(
-          "An observation already exists for this timestamp and source");
+      throw new IllegalStateException("An observation already exists for this timestamp and source");
     }
-    return snapshots.save(
-        new PublicationPerformanceSnapshot(
-            publication, observedAt, views, reactions, forwards, comments, source));
+    return snapshots.save(new PublicationPerformanceSnapshot(
+        publication, observedAt, views, reactions, forwards, comments, source));
   }
 
   @Transactional(readOnly = true)
@@ -125,8 +120,7 @@ public class PublicationPerformanceService {
     }
 
     List<VersionPerformance> versions = new ArrayList<>();
-    aggregates.forEach(
-        (key, aggregate) -> versions.add(aggregate.toResult(key, minimumSampleSize)));
+    aggregates.forEach((key, aggregate) -> versions.add(aggregate.toResult(key, minimumSampleSize)));
     versions.sort(Comparator.comparingLong(VersionPerformance::views).reversed());
     return new PerformanceReport(start, end, versions);
   }
@@ -161,15 +155,8 @@ public class PublicationPerformanceService {
       long interactions = Math.addExact(Math.addExact(reactions, forwards), comments);
       double engagementRate = views == 0 ? 0.0 : roundOneDecimal(interactions * 100.0 / views);
       return new VersionPerformance(
-          key.modelVersion(),
-          key.templateVersion(),
-          publicationCount,
-          views,
-          reactions,
-          forwards,
-          comments,
-          engagementRate,
-          minimumSampleSize,
+          key.modelVersion(), key.templateVersion(), publicationCount, views,
+          reactions, forwards, comments, engagementRate, minimumSampleSize,
           publicationCount >= minimumSampleSize);
     }
 
@@ -190,7 +177,10 @@ public class PublicationPerformanceService {
       int minimumSampleSize,
       boolean sampleSizeQualified) {}
 
-  public record PerformanceReport(Instant from, Instant to, List<VersionPerformance> versions) {
+  public record PerformanceReport(
+      Instant from,
+      Instant to,
+      List<VersionPerformance> versions) {
     public PerformanceReport {
       versions = List.copyOf(versions);
     }

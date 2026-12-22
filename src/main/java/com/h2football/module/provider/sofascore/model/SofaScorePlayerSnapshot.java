@@ -22,21 +22,8 @@ public record SofaScorePlayerSnapshot(
   public SofaScorePlayerSnapshot(
       String externalId, String name, String shortName, String slug, String position) {
     this(
-        externalId,
-        name,
-        shortName,
-        slug,
-        position,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
+        externalId, name, shortName, slug, position, null, null, null, null, null, null, null,
+        null, null, null);
   }
 
   public SofaScorePlayerSnapshot(
@@ -48,20 +35,7 @@ public record SofaScorePlayerSnapshot(
       Integer shirtNumber,
       String photoUrl) {
     this(
-        externalId,
-        name,
-        shortName,
-        slug,
-        position,
-        shirtNumber,
-        photoUrl,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
+        externalId, name, shortName, slug, position, shirtNumber, photoUrl, null, null, null,
+        null, null, null, null, null);
   }
 }

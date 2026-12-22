@@ -115,43 +115,14 @@ public class PlayerTeamMembership extends AuditableEntity {
     return result;
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public Player getPlayer() {
-    return player;
-  }
-
-  public Team getTeam() {
-    return team;
-  }
-
-  public Season getSeason() {
-    return season;
-  }
-
-  public Integer getShirtNumber() {
-    return shirtNumber;
-  }
-
-  public String getPosition() {
-    return position;
-  }
-
-  public String getMembershipType() {
-    return membershipType;
-  }
-
-  public LocalDate getStartDate() {
-    return startDate;
-  }
-
-  public LocalDate getEndDate() {
-    return endDate;
-  }
-
-  public boolean isCurrent() {
-    return current;
-  }
+  public Long getId() { return id; }
+  public Player getPlayer() { return player; }
+  public Team getTeam() { return team; }
+  public Season getSeason() { return season; }
+  public Integer getShirtNumber() { return shirtNumber; }
+  public String getPosition() { return position; }
+  public String getMembershipType() { return membershipType; }
+  public LocalDate getStartDate() { return startDate; }
+  public LocalDate getEndDate() { return endDate; }
+  public boolean isCurrent() { return current; }
 }

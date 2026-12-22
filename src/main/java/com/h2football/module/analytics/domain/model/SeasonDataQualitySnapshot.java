@@ -22,9 +22,7 @@ import java.time.Instant;
       @UniqueConstraint(name = "uk_data_quality_snapshot_execution", columnNames = "execution_id")
     },
     indexes = {
-      @Index(
-          name = "idx_data_quality_snapshot_season_time",
-          columnList = "season_id, provider, captured_at")
+      @Index(name = "idx_data_quality_snapshot_season_time", columnList = "season_id, provider, captured_at")
     })
 public class SeasonDataQualitySnapshot extends AuditableEntity {
   @Id
@@ -115,28 +113,14 @@ public class SeasonDataQualitySnapshot extends AuditableEntity {
       BigDecimal analyticsCoveragePercentage,
       BigDecimal readyAnalyticsPercentage,
       int totalIssueCount) {
-    if (executionId == null
-        || executionId <= 0
-        || seasonId == null
-        || seasonId <= 0
-        || provider == null
-        || capturedAt == null
-        || status == null
-        || status.isBlank()) {
-      throw new IllegalArgumentException(
-          "Snapshot execution, season, provider and timestamp are required");
+    if (executionId == null || executionId <= 0 || seasonId == null || seasonId <= 0
+        || provider == null || capturedAt == null || status == null || status.isBlank()) {
+      throw new IllegalArgumentException("Snapshot execution, season, provider and timestamp are required");
     }
-    if (totalMatches < 0
-        || finishedMatches < 0
-        || finishedMatchesMissingScores < 0
-        || eligibleFinishedMatches < 0
-        || matchesWithExpectedGoalsForBothTeams < 0
-        || matchesMissingExpectedGoals < 0
-        || matchesWithAnalytics < 0
-        || readyAnalytics < 0
-        || insufficientAnalytics < 0
-        || matchesWithoutAnalytics < 0
-        || totalIssueCount < 0) {
+    if (totalMatches < 0 || finishedMatches < 0 || finishedMatchesMissingScores < 0
+        || eligibleFinishedMatches < 0 || matchesWithExpectedGoalsForBothTeams < 0
+        || matchesMissingExpectedGoals < 0 || matchesWithAnalytics < 0 || readyAnalytics < 0
+        || insufficientAnalytics < 0 || matchesWithoutAnalytics < 0 || totalIssueCount < 0) {
       throw new IllegalArgumentException("Snapshot counters must not be negative");
     }
     this.executionId = executionId;
@@ -161,87 +145,25 @@ public class SeasonDataQualitySnapshot extends AuditableEntity {
     this.totalIssueCount = totalIssueCount;
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public Long getExecutionId() {
-    return executionId;
-  }
-
-  public Long getSeasonId() {
-    return seasonId;
-  }
-
-  public Provider getProvider() {
-    return provider;
-  }
-
-  public Instant getCapturedAt() {
-    return capturedAt;
-  }
-
-  public String getStatus() {
-    return status;
-  }
-
-  public int getTotalMatches() {
-    return totalMatches;
-  }
-
-  public int getFinishedMatches() {
-    return finishedMatches;
-  }
-
-  public int getFinishedMatchesMissingScores() {
-    return finishedMatchesMissingScores;
-  }
-
-  public BigDecimal getScoreCompletenessPercentage() {
-    return scoreCompletenessPercentage;
-  }
-
-  public int getEligibleFinishedMatches() {
-    return eligibleFinishedMatches;
-  }
-
-  public int getMatchesWithExpectedGoalsForBothTeams() {
-    return matchesWithExpectedGoalsForBothTeams;
-  }
-
-  public int getMatchesMissingExpectedGoals() {
-    return matchesMissingExpectedGoals;
-  }
-
-  public BigDecimal getExpectedGoalsCoveragePercentage() {
-    return expectedGoalsCoveragePercentage;
-  }
-
-  public int getMatchesWithAnalytics() {
-    return matchesWithAnalytics;
-  }
-
-  public int getReadyAnalytics() {
-    return readyAnalytics;
-  }
-
-  public int getInsufficientAnalytics() {
-    return insufficientAnalytics;
-  }
-
-  public int getMatchesWithoutAnalytics() {
-    return matchesWithoutAnalytics;
-  }
-
-  public BigDecimal getAnalyticsCoveragePercentage() {
-    return analyticsCoveragePercentage;
-  }
-
-  public BigDecimal getReadyAnalyticsPercentage() {
-    return readyAnalyticsPercentage;
-  }
-
-  public int getTotalIssueCount() {
-    return totalIssueCount;
-  }
+  public Long getId() { return id; }
+  public Long getExecutionId() { return executionId; }
+  public Long getSeasonId() { return seasonId; }
+  public Provider getProvider() { return provider; }
+  public Instant getCapturedAt() { return capturedAt; }
+  public String getStatus() { return status; }
+  public int getTotalMatches() { return totalMatches; }
+  public int getFinishedMatches() { return finishedMatches; }
+  public int getFinishedMatchesMissingScores() { return finishedMatchesMissingScores; }
+  public BigDecimal getScoreCompletenessPercentage() { return scoreCompletenessPercentage; }
+  public int getEligibleFinishedMatches() { return eligibleFinishedMatches; }
+  public int getMatchesWithExpectedGoalsForBothTeams() { return matchesWithExpectedGoalsForBothTeams; }
+  public int getMatchesMissingExpectedGoals() { return matchesMissingExpectedGoals; }
+  public BigDecimal getExpectedGoalsCoveragePercentage() { return expectedGoalsCoveragePercentage; }
+  public int getMatchesWithAnalytics() { return matchesWithAnalytics; }
+  public int getReadyAnalytics() { return readyAnalytics; }
+  public int getInsufficientAnalytics() { return insufficientAnalytics; }
+  public int getMatchesWithoutAnalytics() { return matchesWithoutAnalytics; }
+  public BigDecimal getAnalyticsCoveragePercentage() { return analyticsCoveragePercentage; }
+  public BigDecimal getReadyAnalyticsPercentage() { return readyAnalyticsPercentage; }
+  public int getTotalIssueCount() { return totalIssueCount; }
 }

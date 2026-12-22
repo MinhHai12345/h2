@@ -19,7 +19,8 @@ public class EditorialStrategyRecommendationController {
 
   @GetMapping("/editorial-strategy")
   public EditorialStrategyRecommendationService.StrategyReport recommend(
-      @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to) {
+      @RequestParam(required = false) Instant from,
+      @RequestParam(required = false) Instant to) {
     return recommendations.recommend(from, to);
   }
 }

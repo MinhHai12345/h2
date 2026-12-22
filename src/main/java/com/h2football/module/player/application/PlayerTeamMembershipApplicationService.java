@@ -33,21 +33,22 @@ public class PlayerTeamMembershipApplicationService {
   }
 
   public PlayerTeamMembership upsertRosterMembership(
-      Long playerId, Long teamId, Long seasonId, Integer shirtNumber, String position) {
+      Long playerId,
+      Long teamId,
+      Long seasonId,
+      Integer shirtNumber,
+      String position) {
     if (playerId == null || teamId == null || seasonId == null)
       throw new IllegalArgumentException("playerId, teamId and seasonId are required");
 
     Player player =
-        players
-            .findById(playerId)
+        players.findById(playerId)
             .orElseThrow(() -> new IllegalStateException("Player not found: " + playerId));
     Team team =
-        teams
-            .findById(teamId)
+        teams.findById(teamId)
             .orElseThrow(() -> new IllegalStateException("Team not found: " + teamId));
     Season season =
-        seasons
-            .findById(seasonId)
+        seasons.findById(seasonId)
             .orElseThrow(() -> new IllegalStateException("Season not found: " + seasonId));
 
     var currentMembership =
@@ -61,7 +62,8 @@ public class PlayerTeamMembershipApplicationService {
 
     boolean hasPreviousMembership =
         !memberships
-            .findAllByPlayerIdAndTeamIdAndSeasonIdOrderByStartDateDesc(playerId, teamId, seasonId)
+            .findAllByPlayerIdAndTeamIdAndSeasonIdOrderByStartDateDesc(
+                playerId, teamId, seasonId)
             .isEmpty();
     LocalDate startDate =
         hasPreviousMembership || season.getStartDate() == null
@@ -78,8 +80,7 @@ public class PlayerTeamMembershipApplicationService {
       throw new IllegalArgumentException(
           "teamId, seasonId, activePlayerIds and observedAt are required");
     int closedMemberships = 0;
-    for (PlayerTeamMembership membership :
-        memberships.findAllByTeamIdAndSeasonId(teamId, seasonId)) {
+    for (PlayerTeamMembership membership : memberships.findAllByTeamIdAndSeasonId(teamId, seasonId)) {
       if (membership.isCurrent() && !activePlayerIds.contains(membership.getPlayer().getId())) {
         membership.close(observedAt);
         closedMemberships++;

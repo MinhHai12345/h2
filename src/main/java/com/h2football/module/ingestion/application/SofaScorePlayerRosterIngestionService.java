@@ -120,7 +120,12 @@ public class SofaScorePlayerRosterIngestionService {
               LocalDate.now());
     }
     return new PlayerRosterSyncResult(
-        sofaScoreTeamId, snapshots.size(), imported, skipped, membershipRecords, closedMemberships);
+        sofaScoreTeamId,
+        snapshots.size(),
+        imported,
+        skipped,
+        membershipRecords,
+        closedMemberships);
   }
 
   public record PlayerRosterSyncResult(
@@ -141,13 +146,7 @@ public class SofaScorePlayerRosterIngestionService {
         int importedPlayers,
         int skippedPlayers,
         int upsertedMemberships) {
-      this(
-          sofaScoreTeamId,
-          discoveredPlayers,
-          importedPlayers,
-          skippedPlayers,
-          upsertedMemberships,
-          0);
+      this(sofaScoreTeamId, discoveredPlayers, importedPlayers, skippedPlayers, upsertedMemberships, 0);
     }
   }
 }

@@ -69,31 +69,11 @@ public class ContentDraftEvidence extends AuditableEntity {
     return value.trim();
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public String getClaimKey() {
-    return claimKey;
-  }
-
-  public String getClaimLabel() {
-    return claimLabel;
-  }
-
-  public String getSourceType() {
-    return sourceType;
-  }
-
-  public Long getSourceRecordId() {
-    return sourceRecordId;
-  }
-
-  public String getSourceField() {
-    return sourceField;
-  }
-
-  public String getSourceValue() {
-    return sourceValue;
-  }
+  public Long getId() { return id; }
+  public String getClaimKey() { return claimKey; }
+  public String getClaimLabel() { return claimLabel; }
+  public String getSourceType() { return sourceType; }
+  public Long getSourceRecordId() { return sourceRecordId; }
+  public String getSourceField() { return sourceField; }
+  public String getSourceValue() { return sourceValue; }
 }

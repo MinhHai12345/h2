@@ -28,7 +28,8 @@ class SofaScoreCurrentSeasonMatchIngestionServiceTest {
     identities = mock(ExternalIdentityService.class);
     seasonMatchIngestion = mock(SofaScoreSeasonMatchIngestionService.class);
     service =
-        new SofaScoreCurrentSeasonMatchIngestionService(seasons, identities, seasonMatchIngestion);
+        new SofaScoreCurrentSeasonMatchIngestionService(
+            seasons, identities, seasonMatchIngestion);
   }
 
   @Test
@@ -77,8 +78,8 @@ class SofaScoreCurrentSeasonMatchIngestionServiceTest {
     assertThat(result.totalCurrentSeasons()).isEqualTo(2);
     assertThat(result.succeededSeasons()).isEqualTo(1);
     assertThat(result.failedSeasons()).isEqualTo(1);
-    assertThat(result.seasons())
-        .extracting(SofaScoreCurrentSeasonMatchIngestionService.SeasonSyncItem::success)
+    assertThat(result.seasons()).extracting(
+        SofaScoreCurrentSeasonMatchIngestionService.SeasonSyncItem::success)
         .containsExactly(false, true);
     verify(seasonMatchIngestion).sync(8L, 61627L, 202L);
   }
@@ -109,17 +110,6 @@ class SofaScoreCurrentSeasonMatchIngestionServiceTest {
   private SofaScoreSeasonMatchIngestionService.SeasonMatchSyncResult syncResult(
       int discovered, int created, int updated) {
     return new SofaScoreSeasonMatchIngestionService.SeasonMatchSyncResult(
-        17L,
-        52186L,
-        101L,
-        2,
-        discovered,
-        created,
-        updated,
-        0,
-        discovered,
-        true,
-        List.of(),
-        List.of());
+        17L, 52186L, 101L, 2, discovered, created, updated, 0, discovered, true, List.of(), List.of());
   }
 }

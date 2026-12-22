@@ -9,6 +9,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ProviderEntityAliasRepository extends JpaRepository<ProviderEntityAlias, Long> {
   Optional<ProviderEntityAlias> findByExternalIdentityIdAndAliasTypeAndNormalizedValue(
       Long externalIdentityId, AliasType aliasType, String normalizedValue);
-
   List<ProviderEntityAlias> findAllByExternalIdentityId(Long externalIdentityId);
 }

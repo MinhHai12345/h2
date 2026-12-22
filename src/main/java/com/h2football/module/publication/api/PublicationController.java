@@ -62,19 +62,16 @@ public class PublicationController {
 
   @PostMapping("/{publicationId}/reconcile/published")
   public PublicationResponse reconcilePublished(
-      @PathVariable @Positive Long publicationId,
-      @Valid @RequestBody PublishedReconciliation request) {
-    return PublicationResponse.from(
-        service.reconcilePublished(
-            publicationId, request.telegramMessageId(), request.operator(), request.note()));
+      @PathVariable @Positive Long publicationId, @Valid @RequestBody PublishedReconciliation request) {
+    return PublicationResponse.from(service.reconcilePublished(
+        publicationId, request.telegramMessageId(), request.operator(), request.note()));
   }
 
   @PostMapping("/{publicationId}/reconcile/not-delivered")
   public PublicationResponse reconcileNotDelivered(
-      @PathVariable @Positive Long publicationId,
-      @Valid @RequestBody FailedReconciliation request) {
-    return PublicationResponse.from(
-        service.reconcileNotDelivered(publicationId, request.operator(), request.reason()));
+      @PathVariable @Positive Long publicationId, @Valid @RequestBody FailedReconciliation request) {
+    return PublicationResponse.from(service.reconcileNotDelivered(
+        publicationId, request.operator(), request.reason()));
   }
 
   public record ScheduleRequest(@NotNull @Future Instant scheduledAt) {}
@@ -85,7 +82,8 @@ public class PublicationController {
       @NotBlank @Size(max = 1000) String note) {}
 
   public record FailedReconciliation(
-      @NotBlank @Size(max = 120) String operator, @NotBlank @Size(max = 1000) String reason) {}
+      @NotBlank @Size(max = 120) String operator,
+      @NotBlank @Size(max = 1000) String reason) {}
 
   public record PublicationResponse(
       Long id,
@@ -102,18 +100,10 @@ public class PublicationController {
       String reconciliationNote) {
     static PublicationResponse from(Publication publication) {
       return new PublicationResponse(
-          publication.getId(),
-          publication.getDraft().getId(),
-          publication.getChannelId(),
-          publication.getStatus(),
-          publication.getScheduledAt(),
-          publication.getAttemptCount(),
-          publication.getTelegramMessageId(),
-          publication.getPublishedAt(),
-          publication.getLastErrorCode(),
-          publication.getReconciledBy(),
-          publication.getReconciledAt(),
-          publication.getReconciliationNote());
+          publication.getId(), publication.getDraft().getId(), publication.getChannelId(),
+          publication.getStatus(), publication.getScheduledAt(), publication.getAttemptCount(), publication.getTelegramMessageId(),
+          publication.getPublishedAt(), publication.getLastErrorCode(), publication.getReconciledBy(),
+          publication.getReconciledAt(), publication.getReconciliationNote());
     }
   }
 
@@ -129,15 +119,9 @@ public class PublicationController {
       String responseSummary) {
     static AttemptResponse from(PublicationAttempt attempt) {
       return new AttemptResponse(
-          attempt.getId(),
-          attempt.getAttemptNumber(),
-          attempt.getStatus().name(),
-          attempt.getRequestedAt(),
-          attempt.getCompletedAt(),
-          attempt.getHttpStatus(),
-          attempt.getTelegramMessageId(),
-          attempt.getErrorCode(),
-          attempt.getResponseSummary());
+          attempt.getId(), attempt.getAttemptNumber(), attempt.getStatus().name(),
+          attempt.getRequestedAt(), attempt.getCompletedAt(), attempt.getHttpStatus(),
+          attempt.getTelegramMessageId(), attempt.getErrorCode(), attempt.getResponseSummary());
     }
   }
 }

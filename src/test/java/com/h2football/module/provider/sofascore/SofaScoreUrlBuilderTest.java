@@ -10,7 +10,9 @@ class SofaScoreUrlBuilderTest {
 
   @Test
   void buildsTournamentSeasonPageUrlFromStoredSlugsAndIds() {
-    assertThat(builder.buildTournamentSeasonUrl("england", "premier-league", "17", "96668"))
+    assertThat(
+            builder.buildTournamentSeasonUrl(
+                "england", "premier-league", "17", "96668"))
         .isEqualTo(
             "https://www.sofascore.com/football/tournament/england/premier-league/17#id:96668");
   }

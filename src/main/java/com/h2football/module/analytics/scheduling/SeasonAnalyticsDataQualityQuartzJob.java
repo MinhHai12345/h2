@@ -36,19 +36,13 @@ public class SeasonAnalyticsDataQualityQuartzJob extends QuartzJobBean {
     boolean dryRun = parameters.getBoolean(DRY_RUN);
 
     var results = executions.executeScheduledBatch(seasonIds, limit, dryRun);
-    int completed =
-        (int) results.stream().filter(item -> "COMPLETED".equals(item.status())).count();
-    int partial =
-        (int) results.stream().filter(item -> "PARTIAL_FAILURE".equals(item.status())).count();
+    int completed = (int) results.stream().filter(item -> "COMPLETED".equals(item.status())).count();
+    int partial = (int) results.stream().filter(item -> "PARTIAL_FAILURE".equals(item.status())).count();
     int failed = (int) results.stream().filter(item -> "FAILED".equals(item.status())).count();
 
     log.info(
         "Season data-quality scheduled run persisted: seasonCount={}, completed={}, partialFailure={}, failed={}, dryRun={}",
-        results.size(),
-        completed,
-        partial,
-        failed,
-        dryRun);
+        results.size(), completed, partial, failed, dryRun);
     if (completed + partial == 0 && failed > 0) {
       throw new JobExecutionException(
           "Data-quality remediation failed for all configured seasons", false);
@@ -60,20 +54,18 @@ public class SeasonAnalyticsDataQualityQuartzJob extends QuartzJobBean {
       throw new JobExecutionException("No season identifiers configured for data-quality job");
     }
     try {
-      List<Long> seasonIds =
-          Arrays.stream(configuredSeasonIds.split(","))
-              .map(String::trim)
-              .filter(value -> !value.isEmpty())
-              .map(Long::parseLong)
-              .distinct()
-              .toList();
+      List<Long> seasonIds = Arrays.stream(configuredSeasonIds.split(","))
+          .map(String::trim)
+          .filter(value -> !value.isEmpty())
+          .map(Long::parseLong)
+          .distinct()
+          .toList();
       if (seasonIds.isEmpty() || seasonIds.stream().anyMatch(id -> id <= 0)) {
         throw new IllegalArgumentException("Season identifiers must be positive");
       }
       return seasonIds;
     } catch (RuntimeException exception) {
-      throw new JobExecutionException(
-          "Invalid seasonIds configured for data-quality job", exception);
+      throw new JobExecutionException("Invalid seasonIds configured for data-quality job", exception);
     }
   }
 }

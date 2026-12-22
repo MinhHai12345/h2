@@ -175,8 +175,7 @@ public class ProviderSeasonPersistenceService {
                     null,
                     null,
                     null));
-        identities.registerWithinCurrentTransaction(
-            ResourceType.MATCH, provider, record.externalMatchId(), match.getId());
+        identities.registerWithinCurrentTransaction(ResourceType.MATCH, provider, record.externalMatchId(), match.getId());
         canonicalMatches.add(match);
         created++;
       } else {
@@ -226,7 +225,8 @@ public class ProviderSeasonPersistenceService {
   private static Integer parseRoundNumber(String sourceRound) {
     if (sourceRound == null || sourceRound.isBlank()) return null;
     java.util.regex.Matcher matcher =
-        java.util.regex.Pattern.compile("(?:^|\\D)(\\d+)(?:\\D|$)").matcher(sourceRound.trim());
+        java.util.regex.Pattern.compile("(?:^|\\D)(\\d+)(?:\\D|$)")
+            .matcher(sourceRound.trim());
     if (!matcher.find()) return null;
     try {
       return Integer.valueOf(matcher.group(1));
@@ -282,8 +282,7 @@ public class ProviderSeasonPersistenceService {
     }
     Team canonical = candidates.isEmpty() ? teams.save(new Team(canonicalName)) : candidates.get(0);
     if (candidates.isEmpty()) knownTeams.add(canonical);
-    identities.registerWithinCurrentTransaction(
-        ResourceType.TEAM, provider, normalizedExternalId, canonical.getId());
+    identities.registerWithinCurrentTransaction(ResourceType.TEAM, provider, normalizedExternalId, canonical.getId());
     return canonical;
   }
 

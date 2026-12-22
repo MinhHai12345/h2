@@ -10,8 +10,7 @@ import org.junit.jupiter.api.Test;
 class ModelRegistryEntryTest {
   @Test
   void registersAsChallengerAndSupportsPromotionAndRetirement() {
-    ModelRegistryEntry entry =
-        new ModelRegistryEntry(Provider.SOFASCORE, "model-v4", " New model ");
+    ModelRegistryEntry entry = new ModelRegistryEntry(Provider.SOFASCORE, "model-v4", " New model ");
     assertThat(entry.getStatus()).isEqualTo(ModelRegistryStatus.CHALLENGER);
     assertThat(entry.getDescription()).isEqualTo("New model");
 
@@ -33,7 +32,9 @@ class ModelRegistryEntryTest {
     assertThatThrownBy(() -> new ModelRegistryEntry(Provider.SOFASCORE, " ", null))
         .isInstanceOf(IllegalArgumentException.class);
     ModelRegistryEntry entry = new ModelRegistryEntry(Provider.SOFASCORE, "v1", null);
-    assertThatThrownBy(() -> entry.retire(Instant.now())).isInstanceOf(IllegalStateException.class);
-    assertThatThrownBy(() -> entry.promote(null)).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> entry.retire(Instant.now()))
+        .isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(() -> entry.promote(null))
+        .isInstanceOf(IllegalStateException.class);
   }
 }

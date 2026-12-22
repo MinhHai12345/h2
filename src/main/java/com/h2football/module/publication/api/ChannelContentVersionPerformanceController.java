@@ -19,7 +19,8 @@ public class ChannelContentVersionPerformanceController {
 
   @GetMapping("/content-versions")
   public ChannelContentVersionPerformanceService.VersionComparisonReport report(
-      @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to) {
+      @RequestParam(required = false) Instant from,
+      @RequestParam(required = false) Instant to) {
     return performance.report(from, to);
   }
 }

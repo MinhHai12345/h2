@@ -20,10 +20,8 @@ public class ContentGenerationAlertService {
   private final ContentGenerationMonitoringService monitoring;
   private final Clock clock;
 
-  public ContentGenerationAlertService(
-      ContentGenerationAlertRepository alerts,
-      ContentGenerationMonitoringService monitoring,
-      Clock clock) {
+  public ContentGenerationAlertService(ContentGenerationAlertRepository alerts,
+      ContentGenerationMonitoringService monitoring, Clock clock) {
     this.alerts = alerts;
     this.monitoring = monitoring;
     this.clock = clock;
@@ -38,16 +36,12 @@ public class ContentGenerationAlertService {
           || "NO_GENERATION_DATA".equals(insight.code())) {
         continue;
       }
-      alerts.recordDetection(
-          insight.code(),
-          insight.severity(),
-          insight.message(),
-          insight.recommendation(),
-          detectedAt);
+      alerts.recordDetection(insight.code(), insight.severity(), insight.message(),
+          insight.recommendation(), detectedAt);
       detected++;
     }
-    return new EvaluationResult(
-        detected, alerts.findAllByOrderByLastDetectedAtDesc(PageRequest.of(0, DEFAULT_PAGE_SIZE)));
+    return new EvaluationResult(detected,
+        alerts.findAllByOrderByLastDetectedAtDesc(PageRequest.of(0, DEFAULT_PAGE_SIZE)));
   }
 
   @Transactional(readOnly = true)
@@ -81,8 +75,7 @@ public class ContentGenerationAlertService {
     if (id == null || id <= 0) {
       throw new IllegalArgumentException("A valid alert id is required");
     }
-    return alerts
-        .findById(id)
+    return alerts.findById(id)
         .orElseThrow(() -> new IllegalArgumentException("Content generation alert not found"));
   }
 

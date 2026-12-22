@@ -34,8 +34,7 @@ public class EntityAliasService {
             resourceType, canonicalId, aliasType, normalized);
     if (existing.isPresent()) return existing.get();
     return aliases.save(
-        new EntityAlias(
-            resourceType, canonicalId, aliasType, alias, normalized, language, preferred));
+        new EntityAlias(resourceType, canonicalId, aliasType, alias, normalized, language, preferred));
   }
 
   @Transactional(readOnly = true)

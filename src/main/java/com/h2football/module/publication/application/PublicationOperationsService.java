@@ -29,9 +29,11 @@ public class PublicationOperationsService {
   public PublicationOperationsService(
       PublicationRepository publications,
       Clock clock,
-      @Value("${app.publication.operations.stale-sending-minutes:15}") long staleSendingMinutes) {
+      @Value("${app.publication.operations.stale-sending-minutes:15}")
+          long staleSendingMinutes) {
     if (staleSendingMinutes < 1 || staleSendingMinutes > 1440) {
-      throw new IllegalArgumentException("staleSendingMinutes must be between 1 and 1440");
+      throw new IllegalArgumentException(
+          "staleSendingMinutes must be between 1 and 1440");
     }
     this.publications = publications;
     this.clock = clock;
@@ -108,7 +110,8 @@ public class PublicationOperationsService {
         continue;
       }
       LocalDate date = eventAt.atZone(ZoneOffset.UTC).toLocalDate();
-      DailyActivity current = daily.getOrDefault(date, new DailyActivity(date, 0, 0, 0));
+      DailyActivity current =
+          daily.getOrDefault(date, new DailyActivity(date, 0, 0, 0));
       daily.put(
           date,
           switch (publication.getStatus()) {
@@ -145,7 +148,8 @@ public class PublicationOperationsService {
     }
   }
 
-  public record DailyActivity(LocalDate date, long scheduled, long published, long cancelled) {}
+  public record DailyActivity(
+      LocalDate date, long scheduled, long published, long cancelled) {}
 
   public record Summary(
       long total,

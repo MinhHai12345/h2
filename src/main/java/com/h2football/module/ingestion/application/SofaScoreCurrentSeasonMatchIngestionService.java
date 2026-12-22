@@ -14,9 +14,9 @@ import org.springframework.stereotype.Service;
 /**
  * Synchronizes every current season belonging to an active canonical league.
  *
- * <p>Provider identifiers are resolved exclusively through external identities; canonical database
- * IDs are never assumed to be SofaScore IDs. A failure is isolated to its season so remaining
- * leagues and seasons can still be ingested.
+ * <p>Provider identifiers are resolved exclusively through external identities; canonical
+ * database IDs are never assumed to be SofaScore IDs. A failure is isolated to its season so
+ * remaining leagues and seasons can still be ingested.
  */
 @Service
 public class SofaScoreCurrentSeasonMatchIngestionService {
@@ -70,7 +70,8 @@ public class SofaScoreCurrentSeasonMatchIngestionService {
 
         long tournamentId = parseProviderId(tournamentExternalId, "league");
         long sofaSeasonId = parseProviderId(seasonExternalId, "season");
-        var syncResult = seasonMatchIngestion.sync(tournamentId, sofaSeasonId, canonicalSeasonId);
+        var syncResult =
+            seasonMatchIngestion.sync(tournamentId, sofaSeasonId, canonicalSeasonId);
 
         succeeded++;
         discoveredMatches += syncResult.discoveredEvents();
@@ -173,7 +174,11 @@ public class SofaScoreCurrentSeasonMatchIngestionService {
     }
 
     static SeasonSyncItem failed(
-        long leagueId, String leagueName, long seasonId, String seasonName, String error) {
+        long leagueId,
+        String leagueName,
+        long seasonId,
+        String seasonName,
+        String error) {
       return new SeasonSyncItem(
           leagueId, leagueName, seasonId, seasonName, null, null, false, error, null);
     }

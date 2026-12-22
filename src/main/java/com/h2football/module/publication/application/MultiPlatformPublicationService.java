@@ -11,8 +11,8 @@ import java.time.Instant;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 public class MultiPlatformPublicationService {
@@ -142,7 +142,8 @@ public class MultiPlatformPublicationService {
               "No definitive provider response was received");
     }
 
-    state.completeExternalAttempt(begin.publicationId(), begin.attemptNumber(), platform, delivery);
+    state.completeExternalAttempt(
+        begin.publicationId(), begin.attemptNumber(), platform, delivery);
     Publication completed = state.get(begin.publicationId());
 
     if (delivery.outcome() == PublicationDeliveryResult.Outcome.DEFINITIVE_FAILURE) {
@@ -151,10 +152,8 @@ public class MultiPlatformPublicationService {
           retryPolicy.evaluate(retryCycleAttempt, delivery, Instant.now(clock));
       if (decision.retryAllowed()) {
         state.scheduleRetry(begin.publicationId(), begin.attemptNumber(), decision.retryAt());
-      } else if (retryPolicy.isRetryLimitReached(retryCycleAttempt, delivery)
-          && deadLetters != null) {
-        deadLetters.moveToDeadLetter(
-            begin.publicationId(), "Automatic retry limit reached: " + delivery.errorCode());
+      } else if (retryPolicy.isRetryLimitReached(retryCycleAttempt, delivery) && deadLetters != null) {
+        deadLetters.moveToDeadLetter(begin.publicationId(), "Automatic retry limit reached: " + delivery.errorCode());
       }
     }
     return state.get(begin.publicationId());

@@ -79,35 +79,12 @@ public class EditorialStrategyProfile extends AuditableEntity {
     this.status = EditorialStrategyProfileStatus.ARCHIVED;
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public Instant getReportFrom() {
-    return reportFrom;
-  }
-
-  public Instant getReportTo() {
-    return reportTo;
-  }
-
-  public int getMinimumSampleSize() {
-    return minimumSampleSize;
-  }
-
-  public EditorialStrategyProfileStatus getStatus() {
-    return status;
-  }
-
-  public String getPayloadJson() {
-    return payloadJson;
-  }
-
-  public String getActivatedBy() {
-    return activatedBy;
-  }
-
-  public Instant getActivatedAt() {
-    return activatedAt;
-  }
+  public Long getId() { return id; }
+  public Instant getReportFrom() { return reportFrom; }
+  public Instant getReportTo() { return reportTo; }
+  public int getMinimumSampleSize() { return minimumSampleSize; }
+  public EditorialStrategyProfileStatus getStatus() { return status; }
+  public String getPayloadJson() { return payloadJson; }
+  public String getActivatedBy() { return activatedBy; }
+  public Instant getActivatedAt() { return activatedAt; }
 }

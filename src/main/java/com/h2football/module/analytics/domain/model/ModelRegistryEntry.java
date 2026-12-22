@@ -17,11 +17,12 @@ import java.time.Instant;
 @Entity
 @Table(
     name = "model_registry_entries",
-    uniqueConstraints =
-        @UniqueConstraint(
-            name = "uk_model_registry_provider_version",
-            columnNames = {"provider", "model_version"}),
-    indexes = @Index(name = "idx_model_registry_provider_status", columnList = "provider, status"))
+    uniqueConstraints = @UniqueConstraint(
+        name = "uk_model_registry_provider_version",
+        columnNames = {"provider", "model_version"}),
+    indexes = @Index(
+        name = "idx_model_registry_provider_status",
+        columnList = "provider, status"))
 public class ModelRegistryEntry extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -95,31 +96,11 @@ public class ModelRegistryEntry extends AuditableEntity {
     return value == null || value.isBlank() ? null : value.trim();
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public Provider getProvider() {
-    return provider;
-  }
-
-  public String getModelVersion() {
-    return modelVersion;
-  }
-
-  public ModelRegistryStatus getStatus() {
-    return status;
-  }
-
-  public String getDescription() {
-    return description;
-  }
-
-  public Instant getPromotedAt() {
-    return promotedAt;
-  }
-
-  public Instant getRetiredAt() {
-    return retiredAt;
-  }
+  public Long getId() { return id; }
+  public Provider getProvider() { return provider; }
+  public String getModelVersion() { return modelVersion; }
+  public ModelRegistryStatus getStatus() { return status; }
+  public String getDescription() { return description; }
+  public Instant getPromotedAt() { return promotedAt; }
+  public Instant getRetiredAt() { return retiredAt; }
 }

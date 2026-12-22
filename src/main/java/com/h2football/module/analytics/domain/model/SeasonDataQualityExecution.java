@@ -17,9 +17,7 @@ import java.time.Instant;
 @Table(
     name = "season_data_quality_executions",
     indexes = {
-      @Index(
-          name = "idx_data_quality_execution_group",
-          columnList = "execution_group_id, created_at"),
+      @Index(name = "idx_data_quality_execution_group", columnList = "execution_group_id, created_at"),
       @Index(name = "idx_data_quality_execution_season", columnList = "season_id, created_at"),
       @Index(name = "idx_data_quality_execution_status", columnList = "status, created_at"),
       @Index(name = "idx_data_quality_execution_retry", columnList = "retry_of_execution_id")
@@ -99,17 +97,10 @@ public class SeasonDataQualityExecution extends AuditableEntity {
       int attemptNumber,
       Long retryOfExecutionId,
       Instant startedAt) {
-    if (executionGroupId == null
-        || executionGroupId.isBlank()
-        || seasonId == null
-        || seasonId <= 0
-        || provider == null
-        || batchLimit < 1
-        || batchLimit > 500
-        || attemptNumber < 1
-        || startedAt == null) {
-      throw new IllegalArgumentException(
-          "Valid execution identity, season, provider and timestamps are required");
+    if (executionGroupId == null || executionGroupId.isBlank()
+        || seasonId == null || seasonId <= 0 || provider == null
+        || batchLimit < 1 || batchLimit > 500 || attemptNumber < 1 || startedAt == null) {
+      throw new IllegalArgumentException("Valid execution identity, season, provider and timestamps are required");
     }
     this.executionGroupId = executionGroupId;
     this.seasonId = seasonId;
@@ -152,90 +143,29 @@ public class SeasonDataQualityExecution extends AuditableEntity {
 
   public void fail(String message, Instant completedAt) {
     this.status = SeasonDataQualityExecutionStatus.FAILED;
-    this.lastError =
-        message == null
-            ? "Execution failed"
-            : message.substring(0, Math.min(2000, message.length()));
+    this.lastError = message == null ? "Execution failed"
+        : message.substring(0, Math.min(2000, message.length()));
     this.completedAt = completedAt;
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public String getExecutionGroupId() {
-    return executionGroupId;
-  }
-
-  public Long getSeasonId() {
-    return seasonId;
-  }
-
-  public Provider getProvider() {
-    return provider;
-  }
-
-  public SeasonDataQualityExecutionStatus getStatus() {
-    return status;
-  }
-
-  public boolean isDryRun() {
-    return dryRun;
-  }
-
-  public int getBatchLimit() {
-    return batchLimit;
-  }
-
-  public int getAttemptNumber() {
-    return attemptNumber;
-  }
-
-  public Long getRetryOfExecutionId() {
-    return retryOfExecutionId;
-  }
-
-  public Instant getStartedAt() {
-    return startedAt;
-  }
-
-  public Instant getCompletedAt() {
-    return completedAt;
-  }
-
-  public int getStatisticsCandidates() {
-    return statisticsCandidates;
-  }
-
-  public int getStatisticsSynchronized() {
-    return statisticsSynchronized;
-  }
-
-  public int getStatisticsFailed() {
-    return statisticsFailed;
-  }
-
-  public int getAnalyticsCandidates() {
-    return analyticsCandidates;
-  }
-
-  public int getAnalyticsReady() {
-    return analyticsReady;
-  }
-
-  public int getAnalyticsInsufficient() {
-    return analyticsInsufficient;
-  }
-
-  public int getAnalyticsFailed() {
-    return analyticsFailed;
-  }
-
-  public String getResultPayload() {
-    return resultPayload;
-  }
-
-  public String getLastError() {
-    return lastError;
-  }
+  public Long getId() { return id; }
+  public String getExecutionGroupId() { return executionGroupId; }
+  public Long getSeasonId() { return seasonId; }
+  public Provider getProvider() { return provider; }
+  public SeasonDataQualityExecutionStatus getStatus() { return status; }
+  public boolean isDryRun() { return dryRun; }
+  public int getBatchLimit() { return batchLimit; }
+  public int getAttemptNumber() { return attemptNumber; }
+  public Long getRetryOfExecutionId() { return retryOfExecutionId; }
+  public Instant getStartedAt() { return startedAt; }
+  public Instant getCompletedAt() { return completedAt; }
+  public int getStatisticsCandidates() { return statisticsCandidates; }
+  public int getStatisticsSynchronized() { return statisticsSynchronized; }
+  public int getStatisticsFailed() { return statisticsFailed; }
+  public int getAnalyticsCandidates() { return analyticsCandidates; }
+  public int getAnalyticsReady() { return analyticsReady; }
+  public int getAnalyticsInsufficient() { return analyticsInsufficient; }
+  public int getAnalyticsFailed() { return analyticsFailed; }
+  public String getResultPayload() { return resultPayload; }
+  public String getLastError() { return lastError; }
 }

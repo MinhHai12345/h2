@@ -28,14 +28,13 @@ class ContentFormatApplicationServiceTest {
     when(drafts.get(42L)).thenReturn(draft);
     when(draft.getStatus()).thenReturn(ContentDraftStatus.GENERATED);
     when(draft.getTitle()).thenReturn("Arsenal vs Chelsea | Nhận định trước trận");
-    when(draft.getBody())
-        .thenReturn(
-            "📊 PHÂN TÍCH TRƯỚC TRẬN\n\nPremier League\nArsenal vs Chelsea\n"
-                + "xG dự kiến: 1.65 - 1.10\nNguồn dữ liệu: SOFASCORE");
+    when(draft.getBody()).thenReturn(
+        "📊 PHÂN TÍCH TRƯỚC TRẬN\n\nPremier League\nArsenal vs Chelsea\n"
+            + "xG dự kiến: 1.65 - 1.10\nNguồn dữ liệu: SOFASCORE");
     ContentDraftEvidence homeXgEvidence = evidence("xG đội chủ nhà", "1.65");
     when(draft.getEvidence()).thenReturn(List.of(homeXgEvidence));
-    when(quality.evaluate(draft))
-        .thenReturn(new ContentDraftQualityService.QualityReport(true, List.of(), List.of()));
+    when(quality.evaluate(draft)).thenReturn(
+        new ContentDraftQualityService.QualityReport(true, List.of(), List.of()));
   }
 
   @Test
@@ -43,8 +42,7 @@ class ContentFormatApplicationServiceTest {
     var variants = service.generate(42L);
 
     assertThat(variants).hasSize(5);
-    assertThat(variants)
-        .extracting(ContentFormatApplicationService.ContentFormatVariant::format)
+    assertThat(variants).extracting(ContentFormatApplicationService.ContentFormatVariant::format)
         .containsExactly(
             ContentFormat.FACEBOOK_POST,
             ContentFormat.TELEGRAM_BRIEF,
@@ -59,10 +57,9 @@ class ContentFormatApplicationServiceTest {
 
   @Test
   void blocksDraftsThatFailQualityValidation() {
-    when(quality.evaluate(draft))
-        .thenReturn(
-            new ContentDraftQualityService.QualityReport(
-                false, List.of("EVIDENCE_MISSING:home_xg"), List.of()));
+    when(quality.evaluate(draft)).thenReturn(
+        new ContentDraftQualityService.QualityReport(
+            false, List.of("EVIDENCE_MISSING:home_xg"), List.of()));
 
     assertThatThrownBy(() -> service.generate(42L))
         .isInstanceOf(IllegalStateException.class)

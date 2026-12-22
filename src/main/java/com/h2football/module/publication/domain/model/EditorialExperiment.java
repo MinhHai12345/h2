@@ -84,35 +84,12 @@ public class EditorialExperiment extends AuditableEntity {
     return value.trim();
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public String getTitle() {
-    return title;
-  }
-
-  public String getHypothesis() {
-    return hypothesis;
-  }
-
-  public String getChannelId() {
-    return channelId;
-  }
-
-  public int getMinimumSampleSize() {
-    return minimumSampleSize;
-  }
-
-  public EditorialExperimentStatus getStatus() {
-    return status;
-  }
-
-  public Instant getStartedAt() {
-    return startedAt;
-  }
-
-  public Instant getCompletedAt() {
-    return completedAt;
-  }
+  public Long getId() { return id; }
+  public String getTitle() { return title; }
+  public String getHypothesis() { return hypothesis; }
+  public String getChannelId() { return channelId; }
+  public int getMinimumSampleSize() { return minimumSampleSize; }
+  public EditorialExperimentStatus getStatus() { return status; }
+  public Instant getStartedAt() { return startedAt; }
+  public Instant getCompletedAt() { return completedAt; }
 }

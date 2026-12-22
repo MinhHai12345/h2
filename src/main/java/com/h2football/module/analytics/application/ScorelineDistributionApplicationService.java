@@ -12,7 +12,8 @@ public class ScorelineDistributionApplicationService {
   private final ScorelineDistributionCalculator calculator;
 
   public ScorelineDistributionApplicationService(
-      MatchAnalyticsApplicationService matchAnalytics, ScorelineDistributionCalculator calculator) {
+      MatchAnalyticsApplicationService matchAnalytics,
+      ScorelineDistributionCalculator calculator) {
     this.matchAnalytics = matchAnalytics;
     this.calculator = calculator;
   }
@@ -27,6 +28,7 @@ public class ScorelineDistributionApplicationService {
       throw new IllegalStateException(
           "Scoreline distribution requires a ready match analytics snapshot");
     }
-    return calculator.calculate(snapshot.getHomeExpectedGoals(), snapshot.getAwayExpectedGoals());
+    return calculator.calculate(
+        snapshot.getHomeExpectedGoals(), snapshot.getAwayExpectedGoals());
   }
 }

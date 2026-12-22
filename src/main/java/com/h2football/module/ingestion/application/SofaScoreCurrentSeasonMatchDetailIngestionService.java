@@ -6,6 +6,7 @@ import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.masterdata.application.SeasonApplicationService;
 import com.h2football.module.match.application.MatchApplicationService;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -14,8 +15,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * Discovers SofaScore event identifiers from the current seasons already stored in the database and
- * synchronizes their detail streams. Match discovery itself remains owned by Match Sync.
+ * Discovers SofaScore event identifiers from the current seasons already stored in the database
+ * and synchronizes their detail streams. Match discovery itself remains owned by Match Sync.
  */
 @Service
 public class SofaScoreCurrentSeasonMatchDetailIngestionService {
@@ -54,7 +55,8 @@ public class SofaScoreCurrentSeasonMatchDetailIngestionService {
         int missing = 0;
         for (var match : seasonMatches) {
           discoveredMatches++;
-          var externalId = identities.findExternalId(ResourceType.MATCH, PROVIDER, match.getId());
+          var externalId =
+              identities.findExternalId(ResourceType.MATCH, PROVIDER, match.getId());
           if (externalId.isEmpty()) {
             missing++;
             continue;
@@ -103,7 +105,8 @@ public class SofaScoreCurrentSeasonMatchDetailIngestionService {
       return eventId;
     } catch (NumberFormatException exception) {
       throw new IllegalStateException(
-          "Invalid SofaScore event identity for canonical match " + canonicalMatchId, exception);
+          "Invalid SofaScore event identity for canonical match " + canonicalMatchId,
+          exception);
     }
   }
 

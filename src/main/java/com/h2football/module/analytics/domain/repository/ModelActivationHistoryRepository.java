@@ -5,7 +5,6 @@ import com.h2football.module.identity.domain.model.Provider;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface ModelActivationHistoryRepository
-    extends JpaRepository<ModelActivationHistory, Long> {
+public interface ModelActivationHistoryRepository extends JpaRepository<ModelActivationHistory, Long> {
   List<ModelActivationHistory> findAllByProviderOrderByActivatedAtDescIdDesc(Provider provider);
 }

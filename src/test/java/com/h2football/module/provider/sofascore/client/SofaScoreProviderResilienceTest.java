@@ -34,7 +34,9 @@ class SofaScoreProviderResilienceTest {
 
     assertThat(registry.get("h2.sofascore.circuit.state").gauge().value()).isEqualTo(1.0);
     assertThatThrownBy(
-            () -> resilience.execute(() -> new SofaScoreSession.SofaScoreApiResponse(200, "{}")))
+            () ->
+                resilience.execute(
+                    () -> new SofaScoreSession.SofaScoreApiResponse(200, "{}")))
         .isInstanceOf(SofaScoreCircuitOpenException.class);
   }
 
@@ -62,8 +64,7 @@ class SofaScoreProviderResilienceTest {
     resilience.execute(() -> new SofaScoreSession.SofaScoreApiResponse(403, "forbidden"));
 
     assertThat(registry.get("h2.sofascore.circuit.state").gauge().value()).isEqualTo(0.0);
-    assertThat(
-            registry.get("h2.sofascore.requests").tag("outcome", "client_error").counter().count())
+    assertThat(registry.get("h2.sofascore.requests").tag("outcome", "client_error").counter().count())
         .isEqualTo(2.0);
   }
 

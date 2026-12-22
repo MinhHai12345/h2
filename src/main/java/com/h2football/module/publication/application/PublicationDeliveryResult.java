@@ -27,7 +27,8 @@ public record PublicationDeliveryResult(
     if (outcome == null) {
       throw new IllegalArgumentException("outcome is required");
     }
-    if (outcome == Outcome.DELIVERED && (externalPostId == null || externalPostId.isBlank())) {
+    if (outcome == Outcome.DELIVERED
+        && (externalPostId == null || externalPostId.isBlank())) {
       throw new IllegalArgumentException("A delivered publication requires an external post id");
     }
     if (externalPostId != null && externalPostId.length() > 255) {
@@ -52,6 +53,8 @@ public record PublicationDeliveryResult(
       return null;
     }
     String normalized = value.trim();
-    return normalized.length() <= maxLength ? normalized : normalized.substring(0, maxLength);
+    return normalized.length() <= maxLength
+        ? normalized
+        : normalized.substring(0, maxLength);
   }
 }

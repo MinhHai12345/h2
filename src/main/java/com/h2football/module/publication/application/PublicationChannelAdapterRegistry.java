@@ -10,8 +10,7 @@ public class PublicationChannelAdapterRegistry {
   private final Map<PublicationPlatform, PublicationChannelAdapter> adapters;
 
   public PublicationChannelAdapterRegistry(List<PublicationChannelAdapter> candidates) {
-    Map<PublicationPlatform, PublicationChannelAdapter> indexed =
-        new EnumMap<>(PublicationPlatform.class);
+    Map<PublicationPlatform, PublicationChannelAdapter> indexed = new EnumMap<>(PublicationPlatform.class);
     for (PublicationChannelAdapter adapter : candidates) {
       if (indexed.putIfAbsent(adapter.platform(), adapter) != null) {
         throw new IllegalStateException("Duplicate publication adapter for " + adapter.platform());
@@ -22,8 +21,7 @@ public class PublicationChannelAdapterRegistry {
 
   public PublicationChannelAdapter require(PublicationPlatform platform) {
     PublicationChannelAdapter adapter = adapters.get(platform);
-    if (adapter == null)
-      throw new IllegalArgumentException("No adapter registered for " + platform);
+    if (adapter == null) throw new IllegalArgumentException("No adapter registered for " + platform);
     return adapter;
   }
 

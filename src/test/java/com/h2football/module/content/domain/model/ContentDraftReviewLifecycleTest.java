@@ -48,59 +48,24 @@ class ContentDraftReviewLifecycleTest {
 
   private ContentDraft readyDraft() {
     Match match = mock(Match.class);
-    MatchAnalytics analytics =
-        new MatchAnalytics(
-            match,
-            Provider.SOFASCORE,
-            MatchAnalyticsStatus.READY,
-            new BigDecimal("1.5"),
-            new BigDecimal("1.1"),
-            new BigDecimal("0.5"),
-            new BigDecimal("0.6"),
-            new BigDecimal("0.5"),
-            new BigDecimal("0.2"),
-            new BigDecimal("0.3"),
-            new BigDecimal("0.6"),
-            new BigDecimal("0.5"),
-            new BigDecimal("70"),
-            5,
-            5,
-            "model-v1",
-            null,
-            COMPUTED_AT);
+    MatchAnalytics analytics = new MatchAnalytics(match, Provider.SOFASCORE,
+        MatchAnalyticsStatus.READY, new BigDecimal("1.5"), new BigDecimal("1.1"),
+        new BigDecimal("0.5"), new BigDecimal("0.6"), new BigDecimal("0.5"),
+        new BigDecimal("0.2"), new BigDecimal("0.3"), new BigDecimal("0.6"),
+        new BigDecimal("0.5"), new BigDecimal("70"), 5, 5, "model-v1", null, COMPUTED_AT);
     ReflectionTestUtils.setField(analytics, "id", 900L);
-    ContentDraft draft =
-        new ContentDraft(
-            match,
-            analytics,
-            Provider.SOFASCORE,
-            ContentDraftStatus.GENERATED,
-            "Home vs Away",
-            "Match preview content",
-            "model-v1",
-            "template-v1");
-    Map<String, String> fields =
-        Map.of(
-            "home_xg",
-            "homeExpectedGoals",
-            "away_xg",
-            "awayExpectedGoals",
-            "home_win_probability",
-            "homeWinProbability",
-            "draw_probability",
-            "drawProbability",
-            "away_win_probability",
-            "awayWinProbability",
-            "both_teams_score_probability",
-            "bothTeamsScoreProbability",
-            "match_attractiveness_index",
-            "matchAttractivenessIndex",
-            "home_form_index",
-            "homeFormIndex",
-            "away_form_index",
-            "awayFormIndex");
-    fields.forEach(
-        (key, field) -> draft.addEvidence(key, key, "MATCH_ANALYTICS", 900L, field, "0.5"));
+    ContentDraft draft = new ContentDraft(match, analytics, Provider.SOFASCORE,
+        ContentDraftStatus.GENERATED, "Home vs Away", "Match preview content",
+        "model-v1", "template-v1");
+    Map<String, String> fields = Map.of(
+        "home_xg", "homeExpectedGoals", "away_xg", "awayExpectedGoals",
+        "home_win_probability", "homeWinProbability", "draw_probability", "drawProbability",
+        "away_win_probability", "awayWinProbability",
+        "both_teams_score_probability", "bothTeamsScoreProbability",
+        "match_attractiveness_index", "matchAttractivenessIndex",
+        "home_form_index", "homeFormIndex", "away_form_index", "awayFormIndex");
+    fields.forEach((key, field) -> draft.addEvidence(key, key, "MATCH_ANALYTICS",
+        900L, field, "0.5"));
     return draft;
   }
 }

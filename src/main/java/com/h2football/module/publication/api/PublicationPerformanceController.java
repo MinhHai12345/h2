@@ -32,20 +32,15 @@ public class PublicationPerformanceController {
   @ResponseStatus(HttpStatus.CREATED)
   public SnapshotResponse record(
       @PathVariable Long publicationId, @Valid @RequestBody RecordSnapshotRequest request) {
-    return SnapshotResponse.from(
-        service.record(
-            publicationId,
-            request.observedAt(),
-            request.views(),
-            request.reactions(),
-            request.forwards(),
-            request.comments(),
-            request.source()));
+    return SnapshotResponse.from(service.record(
+        publicationId, request.observedAt(), request.views(), request.reactions(),
+        request.forwards(), request.comments(), request.source()));
   }
 
   @GetMapping("/performance/summary")
   public PublicationPerformanceService.PerformanceReport report(
-      @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to) {
+      @RequestParam(required = false) Instant from,
+      @RequestParam(required = false) Instant to) {
     return service.report(from, to);
   }
 
@@ -68,14 +63,9 @@ public class PublicationPerformanceController {
       PublicationPerformanceSource source) {
     static SnapshotResponse from(PublicationPerformanceSnapshot snapshot) {
       return new SnapshotResponse(
-          snapshot.getId(),
-          snapshot.getPublication().getId(),
-          snapshot.getObservedAt(),
-          snapshot.getViews(),
-          snapshot.getReactions(),
-          snapshot.getForwards(),
-          snapshot.getComments(),
-          snapshot.getSource());
+          snapshot.getId(), snapshot.getPublication().getId(), snapshot.getObservedAt(),
+          snapshot.getViews(), snapshot.getReactions(), snapshot.getForwards(),
+          snapshot.getComments(), snapshot.getSource());
     }
   }
 }

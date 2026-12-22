@@ -15,8 +15,8 @@ public class PublicationDeadLetterService {
   private final PublicationAuditService audit;
   private final Clock clock;
 
-  public PublicationDeadLetterService(
-      PublicationRepository publications, PublicationAuditService audit, Clock clock) {
+  public PublicationDeadLetterService(PublicationRepository publications,
+      PublicationAuditService audit, Clock clock) {
     this.publications = publications;
     this.audit = audit;
     this.clock = clock;
@@ -27,8 +27,8 @@ public class PublicationDeadLetterService {
     Publication publication = lock(id);
     String before = publication.getStatus().name();
     publication.moveToDeadLetter(reason, Instant.now(clock));
-    audit.record(
-        publication, "DEAD_LETTERED", before, publication.getStatus().name(), "SYSTEM", reason);
+    audit.record(publication, "DEAD_LETTERED", before, publication.getStatus().name(),
+        "SYSTEM", reason);
     return publications.save(publication);
   }
 
@@ -37,13 +37,8 @@ public class PublicationDeadLetterService {
     Publication publication = lock(id);
     String before = publication.getStatus().name();
     publication.requeueFromDeadLetter(Instant.now(clock));
-    audit.record(
-        publication,
-        "DEAD_LETTER_REQUEUED",
-        before,
-        publication.getStatus().name(),
-        operator,
-        reason);
+    audit.record(publication, "DEAD_LETTER_REQUEUED", before, publication.getStatus().name(),
+        operator, reason);
     return publications.save(publication);
   }
 
@@ -53,8 +48,7 @@ public class PublicationDeadLetterService {
   }
 
   private Publication lock(Long id) {
-    return publications
-        .findByIdForUpdate(id)
+    return publications.findByIdForUpdate(id)
         .orElseThrow(() -> new PublicationNotFoundException(id));
   }
 }

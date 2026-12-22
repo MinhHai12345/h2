@@ -1,7 +1,7 @@
 package com.h2football.module.analytics.application;
 
-import com.h2football.module.analytics.application.MatchAnalyticsCalculator.MatchProbabilities;
 import java.math.BigDecimal;
+import com.h2football.module.analytics.application.MatchAnalyticsCalculator.MatchProbabilities;
 
 public record AnalyticsModelOutput(
     BigDecimal homeExpectedGoals,

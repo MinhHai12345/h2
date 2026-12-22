@@ -5,9 +5,9 @@ import com.h2football.module.content.domain.model.ContentDraftStatus;
 import com.h2football.module.identity.domain.model.Provider;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ContentDraftRepository extends JpaRepository<ContentDraft, Long> {
@@ -17,25 +17,15 @@ public interface ContentDraftRepository extends JpaRepository<ContentDraft, Long
 
   @EntityGraph(
       attributePaths = {
-        "match",
-        "match.season",
-        "match.season.league",
-        "match.homeTeam",
-        "match.awayTeam",
-        "analytics",
-        "evidence"
+        "match", "match.season", "match.season.league", "match.homeTeam", "match.awayTeam",
+        "analytics", "evidence"
       })
   List<ContentDraft> findAllByMatchIdOrderByCreatedAtDesc(Long matchId);
 
   @EntityGraph(
       attributePaths = {
-        "match",
-        "match.season",
-        "match.season.league",
-        "match.homeTeam",
-        "match.awayTeam",
-        "analytics",
-        "evidence"
+        "match", "match.season", "match.season.league", "match.homeTeam", "match.awayTeam",
+        "analytics", "evidence"
       })
   Page<ContentDraft> findAllByStatusOrderByCreatedAtAsc(
       ContentDraftStatus status, Pageable pageable);
@@ -51,13 +41,8 @@ public interface ContentDraftRepository extends JpaRepository<ContentDraft, Long
   @Override
   @EntityGraph(
       attributePaths = {
-        "match",
-        "match.season",
-        "match.season.league",
-        "match.homeTeam",
-        "match.awayTeam",
-        "analytics",
-        "evidence"
+        "match", "match.season", "match.season.league", "match.homeTeam", "match.awayTeam",
+        "analytics", "evidence"
       })
   Optional<ContentDraft> findById(Long id);
 }

@@ -56,10 +56,8 @@ public class EditorialExperimentPerformanceService {
     if (experimentId == null || experimentId <= 0) {
       throw new IllegalArgumentException("A positive experimentId is required");
     }
-    EditorialExperiment experiment =
-        experiments
-            .findById(experimentId)
-            .orElseThrow(() -> new IllegalArgumentException("Editorial experiment does not exist"));
+    EditorialExperiment experiment = experiments.findById(experimentId)
+        .orElseThrow(() -> new IllegalArgumentException("Editorial experiment does not exist"));
     if (experiment.getStatus() == EditorialExperimentStatus.DRAFT) {
       throw new IllegalStateException("Start the experiment before requesting performance results");
     }
@@ -68,30 +66,26 @@ public class EditorialExperimentPerformanceService {
         variants.findAllByExperimentIdOrderByVariantKeyAsc(experimentId);
     List<EditorialExperimentAssignment> experimentAssignments =
         assignments.findAllByExperimentIdOrderByAssignedAtAsc(experimentId);
-    List<Long> draftIds =
-        experimentAssignments.stream()
-            .map(assignment -> assignment.getDraft().getId())
-            .distinct()
-            .toList();
+    List<Long> draftIds = experimentAssignments.stream()
+        .map(assignment -> assignment.getDraft().getId())
+        .distinct()
+        .toList();
 
     Map<Long, Publication> publicationByDraft = new HashMap<>();
     if (!draftIds.isEmpty()) {
-      publications
-          .findAllByDraftIdInAndChannelIdAndStatus(
+      publications.findAllByDraftIdInAndChannelIdAndStatus(
               draftIds, experiment.getChannelId(), PublicationStatus.PUBLISHED)
-          .forEach(
-              publication -> publicationByDraft.put(publication.getDraft().getId(), publication));
+          .forEach(publication -> publicationByDraft.put(publication.getDraft().getId(), publication));
     }
 
     Instant now = Instant.now(clock);
     Instant observationFrom = experiment.getStartedAt().plus(MINIMUM_OBSERVATION_AGE);
-    List<PublicationPerformanceSnapshot> observations =
-        publicationByDraft.isEmpty()
-            ? List.of()
-            : snapshots.findAllByPublicationIdInAndObservedAtBetweenOrderByObservedAtAsc(
-                publicationByDraft.values().stream().map(Publication::getId).toList(),
-                observationFrom,
-                now);
+    List<PublicationPerformanceSnapshot> observations = publicationByDraft.isEmpty()
+        ? List.of()
+        : snapshots.findAllByPublicationIdInAndObservedAtBetweenOrderByObservedAtAsc(
+            publicationByDraft.values().stream().map(Publication::getId).toList(),
+            observationFrom,
+            now);
 
     Map<Long, PublicationPerformanceSnapshot> eligibleSnapshots = new HashMap<>();
     for (PublicationPerformanceSnapshot snapshot : observations) {
@@ -109,8 +103,8 @@ public class EditorialExperimentPerformanceService {
     }
 
     Map<String, Aggregate> aggregateByVariant = new LinkedHashMap<>();
-    experimentVariants.forEach(
-        variant -> aggregateByVariant.put(variant.getVariantKey(), new Aggregate()));
+    experimentVariants.forEach(variant ->
+        aggregateByVariant.put(variant.getVariantKey(), new Aggregate()));
     for (EditorialExperimentAssignment assignment : experimentAssignments) {
       Aggregate aggregate = aggregateByVariant.get(assignment.getVariantKey());
       if (aggregate == null) {
@@ -129,15 +123,13 @@ public class EditorialExperimentPerformanceService {
     }
 
     List<VariantPerformance> results = new ArrayList<>();
-    aggregateByVariant.forEach(
-        (key, aggregate) -> {
-          boolean qualified = aggregate.observed >= experiment.getMinimumSampleSize();
-          results.add(aggregate.toResult(key, experiment.getMinimumSampleSize(), qualified));
-        });
+    aggregateByVariant.forEach((key, aggregate) -> {
+      boolean qualified = aggregate.observed >= experiment.getMinimumSampleSize();
+      results.add(aggregate.toResult(key, experiment.getMinimumSampleSize(), qualified));
+    });
     results.sort(Comparator.comparing(VariantPerformance::variantKey));
 
-    long qualifiedVariants =
-        results.stream().filter(VariantPerformance::sampleSizeQualified).count();
+    long qualifiedVariants = results.stream().filter(VariantPerformance::sampleSizeQualified).count();
     return new ExperimentPerformanceReport(
         experimentId,
         experiment.getTitle(),
@@ -177,8 +169,8 @@ public class EditorialExperimentPerformanceService {
       long interactions = Math.addExact(Math.addExact(reactions, forwards), comments);
       double rate = views == 0 ? 0.0 : Math.round(interactions * 1000.0 / views) / 10.0;
       return new VariantPerformance(
-          key, assigned, published, observed, views, reactions, forwards, comments, rate, minimum,
-          qualified);
+          key, assigned, published, observed, views, reactions, forwards, comments,
+          rate, minimum, qualified);
     }
   }
 

@@ -7,7 +7,8 @@ public final class MasterDataDtos {
   private MasterDataDtos() {}
 
   public record LeagueRequest(
-      @NotBlank @Size(max = 80) String code, @NotBlank @Size(max = 160) String name) {}
+      @NotBlank @Size(max = 80) String code,
+      @NotBlank @Size(max = 160) String name) {}
 
   public record LeagueResponse(Long id, String code, String name) {}
 
@@ -19,15 +20,10 @@ public final class MasterDataDtos {
       @NotNull LocalDate endDate) {}
 
   public record SeasonResponse(
-      Long id,
-      Long leagueId,
-      String seasonCode,
-      String displayName,
-      LocalDate startDate,
-      LocalDate endDate) {}
+      Long id, Long leagueId, String seasonCode, String displayName,
+      LocalDate startDate, LocalDate endDate) {}
 
   public record TeamRequest(@NotBlank @Size(max = 160) String name) {}
-
   public record TeamResponse(
       Long id,
       String name,

@@ -13,10 +13,10 @@ import com.h2football.module.masterdata.domain.repository.TeamRepository;
 import com.h2football.module.match.domain.model.Match;
 import com.h2football.module.match.domain.model.MatchStatus;
 import com.h2football.module.match.domain.repository.MatchRepository;
+import org.mockito.InOrder;
 import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
-import org.mockito.InOrder;
 
 class MatchApplicationServiceTest {
   private final MatchRepository matches = mock(MatchRepository.class);
@@ -46,65 +46,16 @@ class MatchApplicationServiceTest {
 
     boolean created =
         service.upsertFromProvider(
-            Provider.SOFASCORE,
-            "event-1",
-            3L,
-            10L,
-            20L,
-            kickoff,
-            MatchStatus.FINISHED,
-            100,
-            "Ended",
-            1,
-            "custom-1",
-            "home-away",
-            2,
-            2,
-            0,
-            1,
-            0,
-            1,
-            0,
-            2,
-            0,
-            0,
-            0,
-            null,
-            null,
-            "Stadium",
-            "City",
-            "Referee",
-            50000,
-            false);
+            Provider.SOFASCORE, "event-1", 3L, 10L, 20L, kickoff,
+            MatchStatus.FINISHED, 100, "Ended", 1, "custom-1", "home-away", 2,
+            2, 0, 1, 0, 1, 0, 2, 0, 0, 0, null, null,
+            "Stadium", "City", "Referee", 50000, false);
 
     assertThat(created).isFalse();
-    verify(existing)
-        .updateSnapshot(
-            kickoff,
-            MatchStatus.FINISHED,
-            100,
-            "Ended",
-            1,
-            "custom-1",
-            "home-away",
-            2,
-            2,
-            0,
-            1,
-            0,
-            1,
-            0,
-            2,
-            0,
-            0,
-            0,
-            null,
-            null,
-            "Stadium",
-            "City",
-            "Referee",
-            50000,
-            false);
+    verify(existing).updateSnapshot(
+        kickoff, MatchStatus.FINISHED, 100, "Ended", 1, "custom-1", "home-away", 2,
+        2, 0, 1, 0, 1, 0, 2, 0, 0, 0, null, null,
+        "Stadium", "City", "Referee", 50000, false);
     verify(matches, never()).save(any(Match.class));
   }
 
@@ -126,48 +77,21 @@ class MatchApplicationServiceTest {
 
     boolean created =
         service.upsertFromProvider(
-            Provider.SOFASCORE,
-            "event-2",
-            3L,
-            10L,
-            20L,
-            Instant.parse("2026-11-18T10:00:00Z"),
-            MatchStatus.NOT_STARTED,
-            null,
-            null,
-            null,
-            null,
-            null,
-            2,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null,
-            null);
+            Provider.SOFASCORE, "event-2", 3L, 10L, 20L,
+            Instant.parse("2026-11-18T10:00:00Z"), MatchStatus.NOT_STARTED,
+            null, null, null, null, null, 2,
+            null, null, null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null);
 
     assertThat(created).isTrue();
     InOrder ingestionOrder = inOrder(seasons, identities, teams, matches);
     ingestionOrder.verify(seasons).findLockedById(3L);
-    ingestionOrder
-        .verify(identities)
+    ingestionOrder.verify(identities)
         .findCanonicalId(ResourceType.MATCH, Provider.SOFASCORE, "event-2");
     ingestionOrder.verify(teams).findById(10L);
     ingestionOrder.verify(teams).findById(20L);
     ingestionOrder.verify(matches).save(any(Match.class));
-    ingestionOrder
-        .verify(identities)
+    ingestionOrder.verify(identities)
         .registerWithinCurrentTransaction(ResourceType.MATCH, Provider.SOFASCORE, "event-2", 88L);
   }
 }

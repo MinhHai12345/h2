@@ -31,8 +31,8 @@ class ContentPerformanceIntelligenceServiceTest {
 
   @BeforeEach
   void setUp() {
-    service =
-        new ContentPerformanceIntelligenceService(snapshots, Clock.fixed(NOW, ZoneOffset.UTC), 2);
+    service = new ContentPerformanceIntelligenceService(
+        snapshots, Clock.fixed(NOW, ZoneOffset.UTC), 2);
   }
 
   @Test
@@ -40,8 +40,8 @@ class ContentPerformanceIntelligenceServiceTest {
     PublicationPerformanceSnapshot first = snapshot(1L, "home_xg", 100, 8);
     PublicationPerformanceSnapshot second = snapshot(2L, "away_xg", 200, 12);
     when(snapshots
-            .findAllByObservedAtLessThanAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanOrderByObservedAtDesc(
-                NOW, NOW.minusSeconds(86400), NOW))
+        .findAllByObservedAtLessThanAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanOrderByObservedAtDesc(
+            NOW, NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(first, second));
 
     var report = service.report(NOW.minusSeconds(86400), NOW);
@@ -63,24 +63,22 @@ class ContentPerformanceIntelligenceServiceTest {
   void keepsUnknownEvidenceVisibleButDoesNotQualifySmallCohort() {
     PublicationPerformanceSnapshot observation = snapshot(3L, "custom_claim", 50, 2);
     when(snapshots
-            .findAllByObservedAtLessThanAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanOrderByObservedAtDesc(
-                NOW, NOW.minusSeconds(86400), NOW))
+        .findAllByObservedAtLessThanAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanOrderByObservedAtDesc(
+            NOW, NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(observation));
 
     var report = service.report(NOW.minusSeconds(86400), NOW);
 
-    assertThat(report.pillars())
-        .singleElement()
-        .satisfies(
-            pillar -> {
-              assertThat(pillar.pillarType()).isEqualTo("UNCLASSIFIED");
-              assertThat(pillar.sampleSizeQualified()).isFalse();
-            });
+    assertThat(report.pillars()).singleElement().satisfies(pillar -> {
+      assertThat(pillar.pillarType()).isEqualTo("UNCLASSIFIED");
+      assertThat(pillar.sampleSizeQualified()).isFalse();
+    });
   }
 
   @Test
   void rejectsEmptyFutureAndOverlongRanges() {
-    assertThatThrownBy(() -> service.report(NOW, NOW)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> service.report(NOW, NOW))
+        .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> service.report(NOW, NOW.minusSeconds(1)))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> service.report(NOW.minusSeconds(94L * 86400), NOW))

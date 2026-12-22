@@ -56,8 +56,7 @@ public class ExternalIdentity extends AuditableEntity {
   public ExternalIdentity(
       ResourceType resourceType, Provider provider, String externalId, Long canonicalId) {
     if (resourceType == null || provider == null || canonicalId == null || canonicalId <= 0)
-      throw new IllegalArgumentException(
-          "Valid resourceType, provider and canonicalId are required");
+      throw new IllegalArgumentException("Valid resourceType, provider and canonicalId are required");
     if (externalId == null || externalId.isBlank())
       throw new IllegalArgumentException("externalId must not be blank");
     this.resourceType = resourceType;
@@ -86,51 +85,16 @@ public class ExternalIdentity extends AuditableEntity {
     this.lastSeenAt = Instant.now();
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public ResourceType getResourceType() {
-    return resourceType;
-  }
-
-  public Provider getProvider() {
-    return provider;
-  }
-
-  public String getExternalId() {
-    return externalId;
-  }
-
-  public Long getCanonicalId() {
-    return canonicalId;
-  }
-
-  public String getSlug() {
-    return slug;
-  }
-
-  public String getCategorySlug() {
-    return categorySlug;
-  }
-
-  public String getExternalUrl() {
-    return externalUrl;
-  }
-
-  public Instant getFirstSeenAt() {
-    return firstSeenAt;
-  }
-
-  public Instant getLastSeenAt() {
-    return lastSeenAt;
-  }
-
-  public String getMappingStatus() {
-    return mappingStatus;
-  }
-
-  public boolean isActive() {
-    return active;
-  }
+  public Long getId() { return id; }
+  public ResourceType getResourceType() { return resourceType; }
+  public Provider getProvider() { return provider; }
+  public String getExternalId() { return externalId; }
+  public Long getCanonicalId() { return canonicalId; }
+  public String getSlug() { return slug; }
+  public String getCategorySlug() { return categorySlug; }
+  public String getExternalUrl() { return externalUrl; }
+  public Instant getFirstSeenAt() { return firstSeenAt; }
+  public Instant getLastSeenAt() { return lastSeenAt; }
+  public String getMappingStatus() { return mappingStatus; }
+  public boolean isActive() { return active; }
 }

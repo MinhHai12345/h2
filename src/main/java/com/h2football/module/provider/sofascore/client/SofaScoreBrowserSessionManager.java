@@ -45,10 +45,7 @@ public class SofaScoreBrowserSessionManager {
     if (idleTimeoutMillis > 0) {
       long cleanupIntervalMillis = Math.max(1_000L, Math.min(30_000L, idleTimeoutMillis / 4));
       idleCleanupExecutor.scheduleWithFixedDelay(
-          this::closeIdleSessionSafely,
-          cleanupIntervalMillis,
-          cleanupIntervalMillis,
-          TimeUnit.MILLISECONDS);
+          this::closeIdleSessionSafely, cleanupIntervalMillis, cleanupIntervalMillis, TimeUnit.MILLISECONDS);
     }
   }
 
@@ -98,8 +95,7 @@ public class SofaScoreBrowserSessionManager {
         if (attempt == 2) {
           throw new SofaScoreFetchException("SofaScore browser session failed", exception);
         }
-        log.warn(
-            "SofaScore page operation failed; rebuilding the shared Page before retry", exception);
+        log.warn("SofaScore page operation failed; rebuilding the shared Page before retry", exception);
         closeManagedSession();
       }
     }
@@ -128,15 +124,13 @@ public class SofaScoreBrowserSessionManager {
           this::touchSession);
     } catch (Exception exception) {
       closePage(page);
-      throw new SofaScoreFetchException(
-          "Could not initialize SofaScore browser session", exception);
+      throw new SofaScoreFetchException("Could not initialize SofaScore browser session", exception);
     }
   }
 
   private boolean isIdleExpired() {
     long idleTimeoutMillis = properties.getSessionIdleTimeoutMillis();
-    return idleTimeoutMillis > 0
-        && System.currentTimeMillis() - lastActivityAtMillis >= idleTimeoutMillis;
+    return idleTimeoutMillis > 0 && System.currentTimeMillis() - lastActivityAtMillis >= idleTimeoutMillis;
   }
 
   private void touchSession() {
@@ -146,8 +140,7 @@ public class SofaScoreBrowserSessionManager {
   private synchronized void closeIdleSessionSafely() {
     try {
       if (managedSession != null && isIdleExpired()) {
-        log.info(
-            "Closing idle SofaScore session after {} ms", properties.getSessionIdleTimeoutMillis());
+        log.info("Closing idle SofaScore session after {} ms", properties.getSessionIdleTimeoutMillis());
         closeManagedSession();
       }
     } catch (Exception exception) {
@@ -193,29 +186,25 @@ public class SofaScoreBrowserSessionManager {
 
   private void launchBrowser() {
     try {
-      Path userDataDir =
-          Paths.get(System.getProperty("user.dir"), properties.getProfileDirectory());
+      Path userDataDir = Paths.get(System.getProperty("user.dir"), properties.getProfileDirectory());
       playwright = Playwright.create();
       BrowserType.LaunchPersistentContextOptions options =
           new BrowserType.LaunchPersistentContextOptions()
               .setChannel(properties.getBrowserChannel())
               .setHeadless(properties.isHeadless())
               .setIgnoreDefaultArgs(List.of("--enable-automation"))
-              .setArgs(
-                  Arrays.asList(
-                      "--disable-blink-features=AutomationControlled",
-                      "--no-first-run",
-                      "--no-default-browser-check",
-                      "--start-maximized"))
+              .setArgs(Arrays.asList(
+                  "--disable-blink-features=AutomationControlled",
+                  "--no-first-run",
+                  "--no-default-browser-check",
+                  "--start-maximized"))
               .setViewportSize(null);
       context = playwright.chromium().launchPersistentContext(userDataDir, options);
-      context.addInitScript(
-          "Object.defineProperty(navigator, 'webdriver', { get: () => undefined });");
+      context.addInitScript("Object.defineProperty(navigator, 'webdriver', { get: () => undefined });");
       log.info("SofaScore browser context started");
     } catch (Exception exception) {
       shutdownResources();
-      throw new SofaScoreFetchException(
-          "Could not initialize SofaScore browser session", exception);
+      throw new SofaScoreFetchException("Could not initialize SofaScore browser session", exception);
     }
   }
 

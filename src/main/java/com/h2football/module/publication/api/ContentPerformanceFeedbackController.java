@@ -18,7 +18,8 @@ public class ContentPerformanceFeedbackController {
 
   @GetMapping("/feedback-brief")
   public ContentPerformanceFeedbackService.FeedbackBrief generate(
-      @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to) {
+      @RequestParam(required = false) Instant from,
+      @RequestParam(required = false) Instant to) {
     return feedback.generate(from, to);
   }
 }

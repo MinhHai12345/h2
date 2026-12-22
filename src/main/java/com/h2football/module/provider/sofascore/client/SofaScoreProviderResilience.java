@@ -25,7 +25,8 @@ public class SofaScoreProviderResilience {
   private long openedAtMillis;
   private boolean halfOpenProbeInFlight;
 
-  public SofaScoreProviderResilience(SofaScoreProperties properties, MeterRegistry meterRegistry) {
+  public SofaScoreProviderResilience(
+      SofaScoreProperties properties, MeterRegistry meterRegistry) {
     this.properties = properties;
     this.meterRegistry = meterRegistry;
     Gauge.builder("h2.sofascore.circuit.state", circuitState, AtomicInteger::get)

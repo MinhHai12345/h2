@@ -31,7 +31,8 @@ class SofaScorePlayerMatchStatisticsIngestionServiceTest {
     when(identities.findCanonicalId(ResourceType.MATCH, Provider.SOFASCORE, "900"))
         .thenReturn(Optional.of(12L));
     when(players.upsertFromProvider(eq(Provider.SOFASCORE), eq("101"), any())).thenReturn(101L);
-    var player = new SofaScorePlayerSnapshot("101", "Player One", "P. One", "player-one", "F");
+    var player =
+        new SofaScorePlayerSnapshot("101", "Player One", "P. One", "player-one", "F");
     var stats =
         new SofaScorePlayerStatisticsSnapshot(
             "{\"rating\":7.6,\"goals\":1}",

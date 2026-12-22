@@ -10,12 +10,10 @@ public final class AliasNormalizer {
     if (value == null || value.isBlank()) return null;
     String decomposed = Normalizer.normalize(value.trim(), Normalizer.Form.NFD);
     String withoutMarks = decomposed.replaceAll("\\p{M}+", "");
-    String normalized =
-        withoutMarks
-            .toLowerCase(Locale.ROOT)
-            .replaceAll("[^a-z0-9]+", " ")
-            .trim()
-            .replaceAll("\\s+", " ");
+    String normalized = withoutMarks.toLowerCase(Locale.ROOT)
+        .replaceAll("[^a-z0-9]+", " ")
+        .trim()
+        .replaceAll("\\s+", " ");
     return normalized.isBlank() ? null : normalized;
   }
 }

@@ -20,8 +20,7 @@ public interface MatchStatisticRepository extends JpaRepository<MatchStatistic, 
 
   void deleteAllByMatchIdAndProvider(Long matchId, Provider provider);
 
-  @Query(
-      """
+  @Query("""
       SELECT statistic.match.id AS matchId,
              MAX(CASE WHEN statistic.period = :period
                        AND statistic.statisticKey = :statisticKey

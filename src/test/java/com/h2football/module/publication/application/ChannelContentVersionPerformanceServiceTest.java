@@ -29,8 +29,8 @@ class ChannelContentVersionPerformanceServiceTest {
 
   @BeforeEach
   void setUp() {
-    service =
-        new ChannelContentVersionPerformanceService(snapshots, Clock.fixed(NOW, ZoneOffset.UTC), 2);
+    service = new ChannelContentVersionPerformanceService(
+        snapshots, Clock.fixed(NOW, ZoneOffset.UTC), 2);
   }
 
   @Test
@@ -40,20 +40,18 @@ class ChannelContentVersionPerformanceServiceTest {
     var third = snapshot(3L, "channel-a", 2, 100, 20);
     var fourth = snapshot(4L, "channel-a", 2, 100, 20);
     when(snapshots
-            .findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(
-                NOW, NOW.minusSeconds(86400), NOW))
+        .findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(
+            NOW, NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(first, second, third, fourth));
 
     var report = service.report(NOW.minusSeconds(86400), NOW);
 
     assertThat(report.variants()).hasSize(2);
-    assertThat(report.variants())
-        .allSatisfy(
-            variant -> {
-              assertThat(variant.sampleSizeQualified()).isTrue();
-              assertThat(variant.comparisonEligible()).isTrue();
-              assertThat(variant.qualifiedVariantCount()).isEqualTo(2);
-            });
+    assertThat(report.variants()).allSatisfy(variant -> {
+      assertThat(variant.sampleSizeQualified()).isTrue();
+      assertThat(variant.comparisonEligible()).isTrue();
+      assertThat(variant.qualifiedVariantCount()).isEqualTo(2);
+    });
     assertThat(report.variants().get(0).revision()).isEqualTo(2);
     assertThat(report.variants().get(0).interactionRatePercent()).isEqualTo(20.0);
   }
@@ -64,15 +62,15 @@ class ChannelContentVersionPerformanceServiceTest {
     var second = snapshot(2L, "channel-a", 1, 100, 10);
     var third = snapshot(3L, "channel-a", 2, 100, 20);
     when(snapshots
-            .findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(
-                NOW, NOW.minusSeconds(86400), NOW))
+        .findAllByObservedAtLessThanEqualAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanEqualOrderByObservedAtDesc(
+            NOW, NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(first, second, third));
 
     var report = service.report(NOW.minusSeconds(86400), NOW);
 
     assertThat(report.variants()).hasSize(2);
-    assertThat(report.variants())
-        .filteredOn(ChannelContentVersionPerformanceService.VersionVariant::sampleSizeQualified)
+    assertThat(report.variants()).filteredOn(
+        ChannelContentVersionPerformanceService.VersionVariant::sampleSizeQualified)
         .singleElement()
         .satisfies(variant -> assertThat(variant.comparisonEligible()).isFalse());
   }

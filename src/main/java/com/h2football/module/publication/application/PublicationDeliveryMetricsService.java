@@ -18,9 +18,7 @@ public class PublicationDeliveryMetricsService {
   private final Clock clock;
   private final double minimumSuccessRate;
 
-  public PublicationDeliveryMetricsService(
-      PublicationRepository publications,
-      Clock clock,
+  public PublicationDeliveryMetricsService(PublicationRepository publications, Clock clock,
       @Value("${app.social.publication.operations.minimum-success-rate-percent:95.0}")
           double minimumSuccessRate) {
     if (minimumSuccessRate < 0 || minimumSuccessRate > 100) {
@@ -42,58 +40,26 @@ public class PublicationDeliveryMetricsService {
     double successRate = terminal == 0 ? 0 : Math.round(published * 1000.0 / terminal) / 10.0;
     Instant now = Instant.now(clock);
     Instant since = now.minus(Duration.ofHours(24));
-    long recentPublished =
-        publications.countByStatusAndPublishedAtAfter(PublicationStatus.PUBLISHED, since);
-    long recentFailed =
-        publications.countByStatusAndUpdatedAtAfter(PublicationStatus.FAILED, since);
+    long recentPublished = publications.countByStatusAndPublishedAtAfter(
+        PublicationStatus.PUBLISHED, since);
+    long recentFailed = publications.countByStatusAndUpdatedAtAfter(
+        PublicationStatus.FAILED, since);
     List<Alert> alerts = new ArrayList<>();
-    if (deadLetter > 0)
-      alerts.add(
-          new Alert(
-              "DEAD_LETTER_BACKLOG",
-              "WARNING",
-              deadLetter + " publications require operator recovery"));
-    if (unknown > 0)
-      alerts.add(
-          new Alert(
-              "DELIVERY_UNKNOWN",
-              "CRITICAL",
-              unknown + " publications require provider reconciliation"));
+    if (deadLetter > 0) alerts.add(new Alert("DEAD_LETTER_BACKLOG", "WARNING",
+        deadLetter + " publications require operator recovery"));
+    if (unknown > 0) alerts.add(new Alert("DELIVERY_UNKNOWN", "CRITICAL",
+        unknown + " publications require provider reconciliation"));
     if (terminal >= 10 && successRate < minimumSuccessRate) {
-      alerts.add(
-          new Alert(
-              "SUCCESS_RATE_BELOW_THRESHOLD",
-              "WARNING",
-              "24-hour operational success rate is below configured threshold"));
+      alerts.add(new Alert("SUCCESS_RATE_BELOW_THRESHOLD", "WARNING",
+          "24-hour operational success rate is below configured threshold"));
     }
-    return new Snapshot(
-        published,
-        failed,
-        retryWait,
-        sending,
-        unknown,
-        deadLetter,
-        successRate,
-        recentPublished,
-        recentFailed,
-        minimumSuccessRate,
-        now,
-        List.copyOf(alerts));
+    return new Snapshot(published, failed, retryWait, sending, unknown, deadLetter,
+        successRate, recentPublished, recentFailed, minimumSuccessRate, now, List.copyOf(alerts));
   }
 
   public record Alert(String code, String severity, String message) {}
-
-  public record Snapshot(
-      long published,
-      long failed,
-      long retryWaiting,
-      long sending,
-      long deliveryUnknown,
-      long deadLetter,
-      double successRatePercent,
-      long publishedLast24Hours,
-      long failedLast24Hours,
-      double minimumSuccessRatePercent,
-      Instant generatedAt,
-      List<Alert> alerts) {}
+  public record Snapshot(long published, long failed, long retryWaiting, long sending,
+      long deliveryUnknown, long deadLetter, double successRatePercent,
+      long publishedLast24Hours, long failedLast24Hours, double minimumSuccessRatePercent,
+      Instant generatedAt, List<Alert> alerts) {}
 }

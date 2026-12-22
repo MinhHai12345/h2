@@ -14,14 +14,11 @@ import org.springframework.data.repository.query.Param;
 public interface ModelRegistryEntryRepository extends JpaRepository<ModelRegistryEntry, Long> {
   List<ModelRegistryEntry> findAllByProviderOrderByStatusAscModelVersionAsc(Provider provider);
 
-  Optional<ModelRegistryEntry> findByProviderAndModelVersion(
-      Provider provider, String modelVersion);
+  Optional<ModelRegistryEntry> findByProviderAndModelVersion(Provider provider, String modelVersion);
 
-  Optional<ModelRegistryEntry> findFirstByProviderAndStatus(
-      Provider provider, ModelRegistryStatus status);
+  Optional<ModelRegistryEntry> findFirstByProviderAndStatus(Provider provider, ModelRegistryStatus status);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  @Query(
-      "select entry from ModelRegistryEntry entry where entry.provider = :provider order by entry.id")
+  @Query("select entry from ModelRegistryEntry entry where entry.provider = :provider order by entry.id")
   List<ModelRegistryEntry> findAllByProviderForUpdate(@Param("provider") Provider provider);
 }

@@ -40,7 +40,8 @@ class PlayerTeamMembershipApplicationServiceTest {
     when(memberships.save(any(PlayerTeamMembership.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
 
-    PlayerTeamMembership result = service.upsertRosterMembership(11L, 22L, 33L, 9, "Forward");
+    PlayerTeamMembership result =
+        service.upsertRosterMembership(11L, 22L, 33L, 9, "Forward");
 
     assertThat(result.getShirtNumber()).isEqualTo(9);
     assertThat(result.getPosition()).isEqualTo("Forward");
@@ -56,14 +57,16 @@ class PlayerTeamMembershipApplicationServiceTest {
     Season season = mock(Season.class);
     PlayerTeamMembership existing =
         new PlayerTeamMembership(
-            player, team, season, 8, "Midfielder", "PERMANENT", LocalDate.of(2026, 7, 1), null);
+            player, team, season, 8, "Midfielder", "PERMANENT",
+            LocalDate.of(2026, 7, 1), null);
     when(players.findById(11L)).thenReturn(Optional.of(player));
     when(teams.findById(22L)).thenReturn(Optional.of(team));
     when(seasons.findById(33L)).thenReturn(Optional.of(season));
     when(memberships.findFirstByPlayerIdAndTeamIdAndSeasonIdAndCurrentTrue(11L, 22L, 33L))
         .thenReturn(Optional.of(existing));
 
-    PlayerTeamMembership result = service.upsertRosterMembership(11L, 22L, 33L, 10, "Forward");
+    PlayerTeamMembership result =
+        service.upsertRosterMembership(11L, 22L, 33L, 10, "Forward");
 
     assertThat(result).isSameAs(existing);
     assertThat(result.getShirtNumber()).isEqualTo(10);
@@ -79,8 +82,10 @@ class PlayerTeamMembershipApplicationServiceTest {
     when(player.getId()).thenReturn(11L);
     PlayerTeamMembership existing =
         new PlayerTeamMembership(
-            player, team, season, 8, "Midfielder", "PERMANENT", LocalDate.of(2026, 7, 1), null);
-    when(memberships.findAllByTeamIdAndSeasonId(22L, 33L)).thenReturn(java.util.List.of(existing));
+            player, team, season, 8, "Midfielder", "PERMANENT",
+            LocalDate.of(2026, 7, 1), null);
+    when(memberships.findAllByTeamIdAndSeasonId(22L, 33L))
+        .thenReturn(java.util.List.of(existing));
     LocalDate observedAt = LocalDate.of(2026, 12, 3);
 
     int closed = service.reconcileRoster(22L, 33L, java.util.Set.of(99L), observedAt);

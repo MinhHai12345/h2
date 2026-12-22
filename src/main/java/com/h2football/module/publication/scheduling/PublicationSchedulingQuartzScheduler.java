@@ -43,19 +43,17 @@ public class PublicationSchedulingQuartzScheduler {
     }
     JobKey jobKey = JobKey.jobKey(JOB_NAME, JOB_GROUP);
     TriggerKey triggerKey = TriggerKey.triggerKey(TRIGGER_NAME, JOB_GROUP);
-    JobDetail detail =
-        JobBuilder.newJob(PublicationSchedulingQuartzJob.class)
-            .withIdentity(jobKey)
-            .requestRecovery(true)
-            .storeDurably()
-            .build();
-    CronTrigger trigger =
-        TriggerBuilder.newTrigger()
-            .withIdentity(triggerKey)
-            .forJob(jobKey)
-            .withSchedule(
-                CronScheduleBuilder.cronSchedule(cron).withMisfireHandlingInstructionDoNothing())
-            .build();
+    JobDetail detail = JobBuilder.newJob(PublicationSchedulingQuartzJob.class)
+        .withIdentity(jobKey)
+        .requestRecovery(true)
+        .storeDurably()
+        .build();
+    CronTrigger trigger = TriggerBuilder.newTrigger()
+        .withIdentity(triggerKey)
+        .forJob(jobKey)
+        .withSchedule(CronScheduleBuilder.cronSchedule(cron)
+            .withMisfireHandlingInstructionDoNothing())
+        .build();
     try {
       if (scheduler.checkExists(jobKey)) {
         scheduler.addJob(detail, true, true);

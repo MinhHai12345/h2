@@ -12,7 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class PublicationChannelPerformanceController {
   private final PublicationChannelPerformanceService performance;
 
-  public PublicationChannelPerformanceController(PublicationChannelPerformanceService performance) {
+  public PublicationChannelPerformanceController(
+      PublicationChannelPerformanceService performance) {
     this.performance = performance;
   }
 

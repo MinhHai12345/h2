@@ -21,7 +21,8 @@ public class SeasonAnalyticsDataQualityController {
 
   @GetMapping
   public SeasonAnalyticsDataQualityReport getReport(
-      @PathVariable Long seasonId, @RequestParam(defaultValue = "SOFASCORE") Provider provider) {
+      @PathVariable Long seasonId,
+      @RequestParam(defaultValue = "SOFASCORE") Provider provider) {
     return dataQuality.assess(seasonId, provider);
   }
 }

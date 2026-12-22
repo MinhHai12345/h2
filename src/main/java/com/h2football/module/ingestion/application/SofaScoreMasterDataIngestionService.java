@@ -70,6 +70,7 @@ public class SofaScoreMasterDataIngestionService {
         List.of());
   }
 
+
   @Transactional
   public SeasonSyncResult syncSeasons() {
     List<ExternalIdentity> leagueIdentities =
@@ -86,12 +87,11 @@ public class SofaScoreMasterDataIngestionService {
         skippedSeasons++;
         continue;
       }
-      League league = masterData.findLeagueById(leagueIdentity.getCanonicalId()).orElse(null);
+      League league = masterData.findLeagueById(leagueIdentity.getCanonicalId())
+          .orElse(null);
       if (league == null) {
-        warnings.add(
-            "Skipped seasons because canonical league "
-                + leagueIdentity.getCanonicalId()
-                + " no longer exists");
+        warnings.add("Skipped seasons because canonical league "
+            + leagueIdentity.getCanonicalId() + " no longer exists");
         skippedSeasons++;
         continue;
       }
@@ -99,9 +99,8 @@ public class SofaScoreMasterDataIngestionService {
       try {
         tournamentId = Long.parseLong(leagueIdentity.getExternalId());
       } catch (NumberFormatException exception) {
-        warnings.add(
-            "Skipped seasons for invalid stored SofaScore league ID "
-                + leagueIdentity.getExternalId());
+        warnings.add("Skipped seasons for invalid stored SofaScore league ID "
+            + leagueIdentity.getExternalId());
         skippedSeasons++;
         continue;
       }
@@ -123,30 +122,17 @@ public class SofaScoreMasterDataIngestionService {
           continue;
         }
         masterData.importSeason(
-            PROVIDER,
-            league,
-            season.externalId(),
-            season.seasonCode(),
-            season.displayName(),
-            season.current());
+            PROVIDER, league, season.externalId(), season.seasonCode(),
+            season.displayName(), season.current());
         importedSeasons++;
-        discovered.add(
-            new DiscoveredSeasonItem(
-                leagueIdentity.getExternalId(),
-                league.getName(),
-                season.externalId(),
-                season.seasonCode(),
-                season.displayName(),
-                season.current()));
+        discovered.add(new DiscoveredSeasonItem(
+            leagueIdentity.getExternalId(), league.getName(), season.externalId(),
+            season.seasonCode(), season.displayName(), season.current()));
       }
     }
     return new SeasonSyncResult(
-        leagueIdentities.size(),
-        discoveredSeasons,
-        importedSeasons,
-        skippedSeasons,
-        List.copyOf(discovered),
-        List.copyOf(warnings));
+        leagueIdentities.size(), discoveredSeasons, importedSeasons, skippedSeasons,
+        List.copyOf(discovered), List.copyOf(warnings));
   }
 
   @Transactional
@@ -190,12 +176,11 @@ public class SofaScoreMasterDataIngestionService {
 
       List<SofaScoreTeamSnapshot> snapshots;
       try {
-        snapshots =
-            provider.fetchTeams(
-                tournamentId,
-                sofaSeasonId,
-                leagueIdentity.getCategorySlug(),
-                leagueIdentity.getSlug());
+        snapshots = provider.fetchTeams(
+            tournamentId,
+            sofaSeasonId,
+            leagueIdentity.getCategorySlug(),
+            leagueIdentity.getSlug());
       } catch (RuntimeException exception) {
         warnings.add("Failed to fetch teams for " + seasonLabel + ": " + exception.getMessage());
         continue;
@@ -213,8 +198,8 @@ public class SofaScoreMasterDataIngestionService {
             || snapshot.name() == null
             || snapshot.name().isBlank()) {
           skippedTeams++;
-          warnings.add(
-              "Skipped a SofaScore team without a valid external ID and name for " + seasonLabel);
+          warnings.add("Skipped a SofaScore team without a valid external ID and name for "
+              + seasonLabel);
           continue;
         }
         masterData.importTeam(
@@ -229,29 +214,23 @@ public class SofaScoreMasterDataIngestionService {
         importedTeams++;
       }
     }
-    return new TeamSyncResult(discoveredTeams, importedTeams, skippedTeams, List.copyOf(warnings));
+    return new TeamSyncResult(
+        discoveredTeams, importedTeams, skippedTeams, List.copyOf(warnings));
   }
 
   public record DiscoveredSeasonItem(
-      String tournamentExternalId,
-      String leagueName,
-      String externalId,
-      String seasonCode,
-      String displayName,
-      boolean current) {}
+      String tournamentExternalId, String leagueName, String externalId,
+      String seasonCode, String displayName, boolean current) {}
 
   public record SeasonSyncResult(
-      int discoveredLeagues,
-      int discoveredSeasons,
-      int importedSeasons,
-      int skippedSeasons,
-      List<DiscoveredSeasonItem> seasons,
-      List<String> warnings) {}
+      int discoveredLeagues, int discoveredSeasons, int importedSeasons,
+      int skippedSeasons, List<DiscoveredSeasonItem> seasons, List<String> warnings) {}
 
   public record DiscoveredSeason(
       String externalId, String seasonCode, String displayName, boolean current) {}
 
-  public record DiscoveredLeague(String externalId, String name, List<DiscoveredSeason> seasons) {}
+  public record DiscoveredLeague(
+      String externalId, String name, List<DiscoveredSeason> seasons) {}
 
   public record LeagueSyncResult(
       int discoveredLeagues,

@@ -22,7 +22,8 @@ public class ContentPillarController {
 
   @GetMapping
   public List<ContentPillarApplicationService.ContentPillar> find(
-      @RequestParam @Positive Long matchId, @RequestParam Provider provider) {
+      @RequestParam @Positive Long matchId,
+      @RequestParam Provider provider) {
     return service.findPillars(matchId, provider);
   }
 }

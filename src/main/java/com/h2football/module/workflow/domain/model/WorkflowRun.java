@@ -1,6 +1,7 @@
 package com.h2football.module.workflow.domain.model;
 
 import com.h2football.entity.AuditableEntity;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

@@ -49,8 +49,7 @@ public class EntityAlias extends AuditableEntity {
       String language,
       boolean preferred) {
     if (resourceType == null || canonicalId == null || canonicalId <= 0 || aliasType == null)
-      throw new IllegalArgumentException(
-          "resourceType, positive canonicalId and aliasType are required");
+      throw new IllegalArgumentException("resourceType, positive canonicalId and aliasType are required");
     if (alias == null || alias.isBlank() || normalizedAlias == null || normalizedAlias.isBlank())
       throw new IllegalArgumentException("alias and normalizedAlias are required");
     this.resourceType = resourceType;
@@ -62,35 +61,12 @@ public class EntityAlias extends AuditableEntity {
     this.preferred = preferred;
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public ResourceType getResourceType() {
-    return resourceType;
-  }
-
-  public Long getCanonicalId() {
-    return canonicalId;
-  }
-
-  public AliasType getAliasType() {
-    return aliasType;
-  }
-
-  public String getAlias() {
-    return alias;
-  }
-
-  public String getNormalizedAlias() {
-    return normalizedAlias;
-  }
-
-  public String getLanguage() {
-    return language;
-  }
-
-  public boolean isPreferred() {
-    return preferred;
-  }
+  public Long getId() { return id; }
+  public ResourceType getResourceType() { return resourceType; }
+  public Long getCanonicalId() { return canonicalId; }
+  public AliasType getAliasType() { return aliasType; }
+  public String getAlias() { return alias; }
+  public String getNormalizedAlias() { return normalizedAlias; }
+  public String getLanguage() { return language; }
+  public boolean isPreferred() { return preferred; }
 }

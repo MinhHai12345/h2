@@ -44,40 +44,16 @@ class SeasonAnalyticsDataQualityQuartzJobTest {
 
   private SeasonDataQualityExecutionApplicationService.ExecutionResponse response(String status) {
     return new SeasonDataQualityExecutionApplicationService.ExecutionResponse(
-        1L,
-        "group",
-        10L,
-        "SOFASCORE",
-        status,
-        true,
-        100,
-        1,
-        null,
-        java.time.Instant.now(),
-        java.time.Instant.now(),
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        null,
-        null);
+        1L, "group", 10L, "SOFASCORE", status, true, 100, 1, null,
+        java.time.Instant.now(), java.time.Instant.now(), 0, 0, 0, 0, 0, 0, 0, null, null);
   }
 
   private JobExecutionContext context(String ids, int limit, boolean dryRun) {
     JobExecutionContext context = mock(JobExecutionContext.class);
-    when(context.getMergedJobDataMap())
-        .thenReturn(
-            new JobDataMap(
-                Map.of(
-                    SeasonAnalyticsDataQualityQuartzJob.SEASON_IDS,
-                    ids,
-                    SeasonAnalyticsDataQualityQuartzJob.LIMIT,
-                    limit,
-                    SeasonAnalyticsDataQualityQuartzJob.DRY_RUN,
-                    dryRun)));
+    when(context.getMergedJobDataMap()).thenReturn(new JobDataMap(
+        Map.of(SeasonAnalyticsDataQualityQuartzJob.SEASON_IDS, ids,
+            SeasonAnalyticsDataQualityQuartzJob.LIMIT, limit,
+            SeasonAnalyticsDataQualityQuartzJob.DRY_RUN, dryRun)));
     return context;
   }
 

@@ -19,8 +19,7 @@ public class WorkflowCoordinator {
   private final WorkflowLeaseHeartbeat leaseHeartbeat;
 
   public WorkflowCoordinator(
-      WorkflowDefinitionRegistry definitions,
-      WorkflowCheckpointService checkpoints,
+      WorkflowDefinitionRegistry definitions, WorkflowCheckpointService checkpoints,
       WorkflowLeaseHeartbeat leaseHeartbeat) {
     this.definitions = definitions;
     this.checkpoints = checkpoints;

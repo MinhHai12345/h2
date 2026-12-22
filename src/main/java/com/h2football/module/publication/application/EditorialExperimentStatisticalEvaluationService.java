@@ -6,8 +6,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Adds uncertainty intervals to the descriptive experiment performance report. The intervals
- * quantify sampling variability only; they do not remove selection bias.
+ * Adds uncertainty intervals to the descriptive experiment performance report.
+ * The intervals quantify sampling variability only; they do not remove selection bias.
  */
 @Service
 @Transactional(readOnly = true)
@@ -26,18 +26,17 @@ public class EditorialExperimentStatisticalEvaluationService {
     EditorialExperimentPerformanceService.ExperimentPerformanceReport report =
         performance.report(experimentId);
 
-    List<VariantInterval> intervals =
-        report.variants().stream().map(variant -> interval(variant)).toList();
+    List<VariantInterval> intervals = report.variants().stream()
+        .map(variant -> interval(variant))
+        .toList();
     List<PairwiseDifference> differences = new ArrayList<>();
     if (report.comparisonEligible()) {
       for (int left = 0; left < report.variants().size(); left++) {
         for (int right = left + 1; right < report.variants().size(); right++) {
           var first = report.variants().get(left);
           var second = report.variants().get(right);
-          if (first.sampleSizeQualified()
-              && second.sampleSizeQualified()
-              && first.views() > 0
-              && second.views() > 0) {
+          if (first.sampleSizeQualified() && second.sampleSizeQualified()
+              && first.views() > 0 && second.views() > 0) {
             differences.add(difference(first, second));
           }
         }
@@ -59,16 +58,11 @@ public class EditorialExperimentStatisticalEvaluationService {
       EditorialExperimentPerformanceService.VariantPerformance variant) {
     if (variant.views() <= 0 || !variant.sampleSizeQualified()) {
       return new VariantInterval(
-          variant.variantKey(),
-          variant.observedPublicationCount(),
-          variant.views(),
-          variant.interactionRatePercent(),
-          null,
-          null,
-          false);
+          variant.variantKey(), variant.observedPublicationCount(), variant.views(),
+          variant.interactionRatePercent(), null, null, false);
     }
-    long interactions =
-        Math.addExact(Math.addExact(variant.reactions(), variant.forwards()), variant.comments());
+    long interactions = Math.addExact(
+        Math.addExact(variant.reactions(), variant.forwards()), variant.comments());
     double exposure = variant.views();
     double ratePerThousand = interactions * RATE_SCALE / exposure;
     double standardError = Math.sqrt(Math.max(interactions, 0.5)) * RATE_SCALE / exposure;
@@ -85,17 +79,15 @@ public class EditorialExperimentStatisticalEvaluationService {
   private PairwiseDifference difference(
       EditorialExperimentPerformanceService.VariantPerformance first,
       EditorialExperimentPerformanceService.VariantPerformance second) {
-    long firstInteractions =
-        Math.addExact(Math.addExact(first.reactions(), first.forwards()), first.comments());
-    long secondInteractions =
-        Math.addExact(Math.addExact(second.reactions(), second.forwards()), second.comments());
+    long firstInteractions = Math.addExact(
+        Math.addExact(first.reactions(), first.forwards()), first.comments());
+    long secondInteractions = Math.addExact(
+        Math.addExact(second.reactions(), second.forwards()), second.comments());
     double firstRate = firstInteractions * RATE_SCALE / first.views();
     double secondRate = secondInteractions * RATE_SCALE / second.views();
-    double standardError =
-        RATE_SCALE
-            * Math.sqrt(
-                Math.max(firstInteractions, 0.5) / Math.pow(first.views(), 2)
-                    + Math.max(secondInteractions, 0.5) / Math.pow(second.views(), 2));
+    double standardError = RATE_SCALE * Math.sqrt(
+        Math.max(firstInteractions, 0.5) / Math.pow(first.views(), 2)
+            + Math.max(secondInteractions, 0.5) / Math.pow(second.views(), 2));
     double delta = firstRate - secondRate;
     return new PairwiseDifference(
         first.variantKey(),

@@ -61,13 +61,11 @@ class SofaScoreCurrentSeasonMatchDetailIngestionServiceTest {
     assertThat(result.discoveredMatches()).isEqualTo(2);
     assertThat(result.mappedEvents()).isEqualTo(2);
     assertThat(result.missingProviderMappings()).isZero();
-    assertThat(result.seasons())
-        .singleElement()
-        .satisfies(
-            item -> {
-              assertThat(item.canonicalSeasonId()).isEqualTo(10L);
-              assertThat(item.mappedMatches()).isEqualTo(2);
-            });
+    assertThat(result.seasons()).singleElement().satisfies(
+        item -> {
+          assertThat(item.canonicalSeasonId()).isEqualTo(10L);
+          assertThat(item.mappedMatches()).isEqualTo(2);
+        });
     verify(details).sync(Set.of(9001L, 9002L));
   }
 

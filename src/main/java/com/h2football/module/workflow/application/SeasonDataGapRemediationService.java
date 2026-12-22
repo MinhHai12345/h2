@@ -17,8 +17,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /**
- * Reprocesses only explicitly selected missing data streams for finished matches. Each stream is
- * isolated so one provider failure does not prevent other repairs.
+ * Reprocesses only explicitly selected missing data streams for finished matches.
+ * Each stream is isolated so one provider failure does not prevent other repairs.
  */
 @Service
 public class SeasonDataGapRemediationService {
@@ -82,7 +82,9 @@ public class SeasonDataGapRemediationService {
     }
 
     long succeeded =
-        results.stream().filter(item -> item.status() == RemediationStatus.SUCCEEDED).count();
+        results.stream()
+            .filter(item -> item.status() == RemediationStatus.SUCCEEDED)
+            .count();
     long failed = results.size() - succeeded;
     return new RemediationBatchResult(
         seasonId,
@@ -102,7 +104,8 @@ public class SeasonDataGapRemediationService {
       }
       return new RemediationResult(matchId, stream, RemediationStatus.SUCCEEDED, null);
     } catch (RuntimeException exception) {
-      log.warn("Season data remediation failed: matchId={}, stream={}", matchId, stream, exception);
+      log.warn(
+          "Season data remediation failed: matchId={}, stream={}", matchId, stream, exception);
       return new RemediationResult(
           matchId, stream, RemediationStatus.FAILED, safeMessage(exception));
     }
@@ -134,9 +137,10 @@ public class SeasonDataGapRemediationService {
     if (matchIds.stream().anyMatch(id -> id == null || id <= 0)) {
       throw new IllegalArgumentException("All match IDs must be positive");
     }
-    if (streams == null
-        || streams.isEmpty()
-        || streams.stream().anyMatch(java.util.Objects::isNull)) {
+    if (
+        streams == null
+            || streams.isEmpty()
+            || streams.stream().anyMatch(java.util.Objects::isNull)) {
       throw new IllegalArgumentException("At least one valid data stream is required");
     }
     if (new LinkedHashSet<>(streams).size() != streams.size()) {

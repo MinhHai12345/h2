@@ -14,11 +14,9 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 @Entity
-@Table(
-    name = "model_activation_history",
-    indexes = {
-      @Index(name = "idx_model_activation_provider_time", columnList = "provider, activated_at")
-    })
+@Table(name = "model_activation_history", indexes = {
+    @Index(name = "idx_model_activation_provider_time", columnList = "provider, activated_at")
+})
 public class ModelActivationHistory extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -55,25 +53,12 @@ public class ModelActivationHistory extends AuditableEntity {
 
   protected ModelActivationHistory() {}
 
-  public ModelActivationHistory(
-      Provider provider,
-      String previousModelVersion,
-      String activeModelVersion,
-      ModelActivationAction action,
-      String actor,
-      String reason,
-      Long seasonId,
-      Integer evaluatedMatchSampleSize,
-      Instant activatedAt) {
-    if (provider == null
-        || activeModelVersion == null
-        || activeModelVersion.isBlank()
-        || action == null
-        || actor == null
-        || actor.isBlank()
-        || reason == null
-        || reason.isBlank()
-        || activatedAt == null) {
+  public ModelActivationHistory(Provider provider, String previousModelVersion,
+      String activeModelVersion, ModelActivationAction action, String actor, String reason,
+      Long seasonId, Integer evaluatedMatchSampleSize, Instant activatedAt) {
+    if (provider == null || activeModelVersion == null || activeModelVersion.isBlank()
+        || action == null || actor == null || actor.isBlank()
+        || reason == null || reason.isBlank() || activatedAt == null) {
       throw new IllegalArgumentException("Activation history fields are required");
     }
     if (actor.trim().length() > 100 || reason.trim().length() > 1000) {
@@ -90,43 +75,14 @@ public class ModelActivationHistory extends AuditableEntity {
     this.activatedAt = activatedAt;
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public Provider getProvider() {
-    return provider;
-  }
-
-  public String getPreviousModelVersion() {
-    return previousModelVersion;
-  }
-
-  public String getActiveModelVersion() {
-    return activeModelVersion;
-  }
-
-  public ModelActivationAction getAction() {
-    return action;
-  }
-
-  public String getActor() {
-    return actor;
-  }
-
-  public String getReason() {
-    return reason;
-  }
-
-  public Long getSeasonId() {
-    return seasonId;
-  }
-
-  public Integer getEvaluatedMatchSampleSize() {
-    return evaluatedMatchSampleSize;
-  }
-
-  public Instant getActivatedAt() {
-    return activatedAt;
-  }
+  public Long getId() { return id; }
+  public Provider getProvider() { return provider; }
+  public String getPreviousModelVersion() { return previousModelVersion; }
+  public String getActiveModelVersion() { return activeModelVersion; }
+  public ModelActivationAction getAction() { return action; }
+  public String getActor() { return actor; }
+  public String getReason() { return reason; }
+  public Long getSeasonId() { return seasonId; }
+  public Integer getEvaluatedMatchSampleSize() { return evaluatedMatchSampleSize; }
+  public Instant getActivatedAt() { return activatedAt; }
 }

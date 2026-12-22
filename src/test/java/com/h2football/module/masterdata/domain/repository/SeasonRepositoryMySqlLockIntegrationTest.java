@@ -30,7 +30,10 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @DataJpaTest(
-    properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false"})
+    properties = {
+      "spring.jpa.hibernate.ddl-auto=create-drop",
+      "spring.flyway.enabled=false"
+    })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(JpaAuditingConfiguration.class)
 @Testcontainers(disabledWithoutDocker = true)
@@ -95,7 +98,8 @@ class SeasonRepositoryMySqlLockIntegrationTest {
               () ->
                   transaction.execute(
                       status -> {
-                        Long lockedId = seasons.findLockedById(seasonId).orElseThrow().getId();
+                        Long lockedId =
+                            seasons.findLockedById(seasonId).orElseThrow().getId();
                         firstLockAcquired.countDown();
                         await(releaseFirstTransaction);
                         return lockedId;
@@ -108,7 +112,8 @@ class SeasonRepositoryMySqlLockIntegrationTest {
               () ->
                   transaction.execute(
                       status -> {
-                        Long lockedId = seasons.findLockedById(seasonId).orElseThrow().getId();
+                        Long lockedId =
+                            seasons.findLockedById(seasonId).orElseThrow().getId();
                         secondLockAcquired.countDown();
                         return lockedId;
                       }));

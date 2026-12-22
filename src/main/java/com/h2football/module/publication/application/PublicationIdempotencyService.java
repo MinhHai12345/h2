@@ -37,12 +37,8 @@ public class PublicationIdempotencyService {
     if (key == null || key.isBlank() || key.length() > 128) {
       throw new IllegalArgumentException("A valid Idempotency-Key header is required");
     }
-    if (draftId == null
-        || draftId <= 0
-        || platform == null
-        || platform.isBlank()
-        || destination == null
-        || destination.isBlank()) {
+    if (draftId == null || draftId <= 0 || platform == null || platform.isBlank()
+        || destination == null || destination.isBlank()) {
       throw new IllegalArgumentException("Publication request identity is incomplete");
     }
 
@@ -50,21 +46,19 @@ public class PublicationIdempotencyService {
     Instant leaseExpiresAt = now.plus(reservationLease);
     String fingerprint = fingerprint(draftId + "|" + platform + "|" + destination.trim());
     int inserted = records.insertIfAbsent(key, fingerprint, now, leaseExpiresAt);
-    int reclaimed =
-        inserted == 0 ? records.renewExpiredReservation(key, fingerprint, now, leaseExpiresAt) : 0;
+    int reclaimed = inserted == 0
+        ? records.renewExpiredReservation(key, fingerprint, now, leaseExpiresAt)
+        : 0;
 
-    PublicationIdempotencyRecord record =
-        records
-            .findByIdempotencyKey(key)
-            .orElseThrow(
-                () -> new IllegalStateException("Idempotency reservation could not be loaded"));
+    PublicationIdempotencyRecord record = records.findByIdempotencyKey(key)
+        .orElseThrow(() -> new IllegalStateException("Idempotency reservation could not be loaded"));
     if (!MessageDigest.isEqual(
         record.getRequestFingerprint().getBytes(StandardCharsets.US_ASCII),
         fingerprint.getBytes(StandardCharsets.US_ASCII))) {
       throw new IdempotencyConflictException();
     }
-    return new Reservation(
-        record.getPublicationId(), inserted == 1 || reclaimed == 1, record.getLeaseExpiresAt());
+    return new Reservation(record.getPublicationId(), inserted == 1 || reclaimed == 1,
+        record.getLeaseExpiresAt());
   }
 
   @Transactional
@@ -74,18 +68,15 @@ public class PublicationIdempotencyService {
 
   @Transactional
   public void complete(String key, Long publicationId) {
-    PublicationIdempotencyRecord record =
-        records
-            .findByIdempotencyKey(key)
-            .orElseThrow(() -> new IllegalStateException("Idempotency reservation is missing"));
+    PublicationIdempotencyRecord record = records.findByIdempotencyKey(key)
+        .orElseThrow(() -> new IllegalStateException("Idempotency reservation is missing"));
     record.complete(publicationId);
   }
 
   private String fingerprint(String value) {
     try {
-      return HexFormat.of()
-          .formatHex(
-              MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+      return HexFormat.of().formatHex(
+          MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
     } catch (NoSuchAlgorithmException exception) {
       throw new IllegalStateException("SHA-256 is unavailable", exception);
     }

@@ -9,27 +9,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Finds finished matches whose provider data is incomplete for downstream analytics. Each missing
- * stream produces a separate gap so remediation can target only that stream.
+ * Finds finished matches whose provider data is incomplete for downstream analytics.
+ * Each missing stream produces a separate gap so remediation can target only that stream.
  */
 @Service
 @Transactional(readOnly = true)
 public class SeasonDataCoverageService {
-  private static final String GAP_FROM =
-      """
+  private static final String GAP_FROM = """
       FROM matches match_record
       WHERE match_record.season_id = ?
         AND match_record.status = 'FINISHED'
       """;
 
-  private static final String COUNT_SQL =
-      """
+  private static final String COUNT_SQL = """
       SELECT COUNT(*)
       FROM (
         SELECT match_record.id
-        """
-          + GAP_FROM
-          + """
+        """ + GAP_FROM + """
           AND NOT EXISTS (
             SELECT 1 FROM match_statistics statistic
             WHERE statistic.match_id = match_record.id
@@ -41,9 +37,7 @@ public class SeasonDataCoverageService {
           )
         UNION ALL
         SELECT match_record.id
-        """
-          + GAP_FROM
-          + """
+        """ + GAP_FROM + """
           AND NOT EXISTS (
             SELECT lineup.match_id
             FROM match_lineups lineup
@@ -55,9 +49,7 @@ public class SeasonDataCoverageService {
           )
         UNION ALL
         SELECT match_record.id
-        """
-          + GAP_FROM
-          + """
+        """ + GAP_FROM + """
           AND NOT EXISTS (
             SELECT 1 FROM match_player_statistics statistic
             WHERE statistic.match_id = match_record.id
@@ -66,8 +58,7 @@ public class SeasonDataCoverageService {
       ) coverage_gaps
       """;
 
-  private static final String PAGE_SQL =
-      """
+  private static final String PAGE_SQL = """
       SELECT gap.match_id, gap.kickoff_at, gap.round_number, gap.home_team_id,
              gap.away_team_id, gap.home_score, gap.away_score, gap.missing_data_type
       FROM (
@@ -75,9 +66,7 @@ public class SeasonDataCoverageService {
                match_record.round_number, match_record.home_team_id,
                match_record.away_team_id, match_record.home_score, match_record.away_score,
                'EXPECTED_GOALS' AS missing_data_type
-        """
-          + GAP_FROM
-          + """
+        """ + GAP_FROM + """
           AND NOT EXISTS (
             SELECT 1 FROM match_statistics statistic
             WHERE statistic.match_id = match_record.id
@@ -91,9 +80,7 @@ public class SeasonDataCoverageService {
         SELECT match_record.id, match_record.kickoff_at, match_record.round_number,
                match_record.home_team_id, match_record.away_team_id,
                match_record.home_score, match_record.away_score, 'CONFIRMED_LINEUP'
-        """
-          + GAP_FROM
-          + """
+        """ + GAP_FROM + """
           AND NOT EXISTS (
             SELECT lineup.match_id
             FROM match_lineups lineup
@@ -107,9 +94,7 @@ public class SeasonDataCoverageService {
         SELECT match_record.id, match_record.kickoff_at, match_record.round_number,
                match_record.home_team_id, match_record.away_team_id,
                match_record.home_score, match_record.away_score, 'PLAYER_STATISTICS'
-        """
-          + GAP_FROM
-          + """
+        """ + GAP_FROM + """
           AND NOT EXISTS (
             SELECT 1 FROM match_player_statistics statistic
             WHERE statistic.match_id = match_record.id
@@ -153,27 +138,19 @@ public class SeasonDataCoverageService {
         jdbcTemplate.queryForObject(
             COUNT_SQL,
             Integer.class,
-            seasonId,
-            provider.name(),
-            seasonId,
-            provider.name(),
-            seasonId,
-            provider.name());
+            seasonId, provider.name(),
+            seasonId, provider.name(),
+            seasonId, provider.name());
     int total = totalResult == null ? 0 : totalResult;
     List<CoverageGap> gaps =
         jdbcTemplate.query(
             PAGE_SQL,
             GAP_ROW_MAPPER,
-            seasonId,
-            provider.name(),
-            seasonId,
-            provider.name(),
-            seasonId,
-            provider.name(),
-            limit,
-            offset);
-    return new CoverageGapPage(
-        seasonId, provider, total, limit, offset, offset + gaps.size() < total, gaps);
+            seasonId, provider.name(),
+            seasonId, provider.name(),
+            seasonId, provider.name(),
+            limit, offset);
+    return new CoverageGapPage(seasonId, provider, total, limit, offset, offset + gaps.size() < total, gaps);
   }
 
   public enum MissingDataType {

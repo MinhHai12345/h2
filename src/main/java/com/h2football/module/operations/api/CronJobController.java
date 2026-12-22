@@ -3,8 +3,6 @@ package com.h2football.module.operations.api;
 import com.h2football.module.operations.api.CronJobDtos.CronJobResponse;
 import com.h2football.module.operations.api.CronJobDtos.TriggerRequest;
 import com.h2football.module.operations.application.CronJobApplicationService;
-import java.util.LinkedHashMap;
-import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +12,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/operations/cron-jobs")
@@ -27,14 +28,9 @@ public class CronJobController {
   @GetMapping("/metadata")
   public ResponseEntity<?> metadata() {
     var metadata = cronJobs.getSchedulerMetadata();
-    return ResponseEntity.ok(
-        new SchedulerMetadataResponse(
-            metadata.getSchedulerName(),
-            metadata.getSchedulerInstanceId(),
-            metadata.isStarted(),
-            metadata.isInStandbyMode(),
-            metadata.isShutdown(),
-            metadata.getNumberOfJobsExecuted()));
+    return ResponseEntity.ok(new SchedulerMetadataResponse(metadata.getSchedulerName(),
+      metadata.getSchedulerInstanceId(), metadata.isStarted(), metadata.isInStandbyMode(),
+      metadata.isShutdown(), metadata.getNumberOfJobsExecuted()));
   }
 
   @GetMapping
@@ -63,23 +59,19 @@ public class CronJobController {
   }
 
   @PostMapping("/{id}/start")
-  public ResponseEntity<?> start(
-      @PathVariable Long id, @RequestBody(required = false) TriggerRequest request) {
+  public ResponseEntity<?> start(@PathVariable Long id, @RequestBody(required = false) TriggerRequest request) {
     Map<String, Long> parameters = new LinkedHashMap<>();
     if (request != null) {
       if (request.tournamentId() != null) parameters.put("tournamentId", request.tournamentId());
       if (request.sofaSeasonId() != null) parameters.put("sofaSeasonId", request.sofaSeasonId());
-      if (request.canonicalSeasonId() != null)
-        parameters.put("canonicalSeasonId", request.canonicalSeasonId());
+      if (request.canonicalSeasonId() != null) parameters.put("canonicalSeasonId", request.canonicalSeasonId());
     }
     return ResponseEntity.ok(CronJobResponse.from(cronJobs.triggerNow(id, parameters)));
   }
 
   @PatchMapping("/{id}/schedule")
-  public ResponseEntity<?> updateSchedule(
-      @PathVariable Long id, @RequestBody ScheduleRequest request) {
-    return ResponseEntity.ok(
-        CronJobResponse.from(cronJobs.updateSchedule(id, request.cronExpression())));
+  public ResponseEntity<?> updateSchedule(@PathVariable Long id, @RequestBody ScheduleRequest request) {
+    return ResponseEntity.ok(CronJobResponse.from(cronJobs.updateSchedule(id, request.cronExpression())));
   }
 
   @DeleteMapping("/{id}")
@@ -88,13 +80,10 @@ public class CronJobController {
     return ResponseEntity.noContent().build();
   }
 
-  public record ScheduleRequest(String cronExpression) {}
+  public record ScheduleRequest(String cronExpression) {
+  }
 
-  public record SchedulerMetadataResponse(
-      String schedulerName,
-      String instanceId,
-      boolean started,
-      boolean inStandbyMode,
-      boolean shutdown,
-      int executedJobCount) {}
+  public record SchedulerMetadataResponse(String schedulerName, String instanceId, boolean started,
+                                          boolean inStandbyMode, boolean shutdown, int executedJobCount) {
+  }
 }

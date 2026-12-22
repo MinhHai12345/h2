@@ -37,13 +37,11 @@ class ModelDegradationMonitoringServiceTest {
     champion.promote(Instant.parse("2026-01-01T00:00:00Z"));
     when(registry.findFirstByProviderAndStatus(Provider.SOFASCORE, ModelRegistryStatus.CHAMPION))
         .thenReturn(Optional.of(champion));
-    List<MatchPredictionSnapshot> generatedSnapshots =
-        createSnapshots(
+    List<MatchPredictionSnapshot> generatedSnapshots = createSnapshots(
             List.of("0.10", "0.12", "0.11", "0.20", "0.25", "0.24"),
             List.of("0.20", "0.22", "0.21", "0.50", "0.60", "0.55"));
     when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-            5L, Provider.SOFASCORE))
-        .thenReturn(generatedSnapshots);
+        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 3, new BigDecimal("25"));
 
@@ -61,13 +59,11 @@ class ModelDegradationMonitoringServiceTest {
     champion.promote(Instant.parse("2026-01-01T00:00:00Z"));
     when(registry.findFirstByProviderAndStatus(Provider.SOFASCORE, ModelRegistryStatus.CHAMPION))
         .thenReturn(Optional.of(champion));
-    List<MatchPredictionSnapshot> generatedSnapshots =
-        createSnapshots(
+    List<MatchPredictionSnapshot> generatedSnapshots = createSnapshots(
             List.of("0.10", "0.12", "0.11", "0.10", "0.12", "0.11"),
             List.of("0.20", "0.22", "0.21", "0.20", "0.22", "0.21"));
     when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-            5L, Provider.SOFASCORE))
-        .thenReturn(generatedSnapshots);
+        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 3, new BigDecimal("25"));
 
@@ -81,11 +77,10 @@ class ModelDegradationMonitoringServiceTest {
     champion.promote(Instant.parse("2026-01-01T00:00:00Z"));
     when(registry.findFirstByProviderAndStatus(Provider.SOFASCORE, ModelRegistryStatus.CHAMPION))
         .thenReturn(Optional.of(champion));
-    List<MatchPredictionSnapshot> generatedSnapshots =
-        createSnapshots(List.of("0.10", "0.12", "0.11"), List.of("0.20", "0.22", "0.21"));
+    List<MatchPredictionSnapshot> generatedSnapshots = createSnapshots(
+            List.of("0.10", "0.12", "0.11"), List.of("0.20", "0.22", "0.21"));
     when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-            5L, Provider.SOFASCORE))
-        .thenReturn(generatedSnapshots);
+        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 3, new BigDecimal("25"));
 
@@ -110,28 +105,14 @@ class ModelDegradationMonitoringServiceTest {
     for (int index = 0; index < brierValues.size(); index++) {
       Match match = mock(Match.class);
       when(match.getId()).thenReturn((long) index + 1);
-      when(match.getKickoffAt())
-          .thenReturn(Instant.parse("2026-01-01T00:00:00Z").plusSeconds(index * 86400L));
-      MatchPredictionSnapshot snapshot =
-          new MatchPredictionSnapshot(
-              match,
-              Provider.SOFASCORE,
-              "model-v3",
-              Instant.parse("2026-01-01T00:00:00Z").plusSeconds(index * 86400L - 3600),
-              new BigDecimal("0.70"),
-              new BigDecimal("0.20"),
-              new BigDecimal("0.10"),
-              new BigDecimal("1.50"),
-              new BigDecimal("0.80"));
-      snapshot.evaluate(
-          1,
-          0,
-          new BigDecimal(brierValues.get(index)),
-          new BigDecimal("0.30"),
-          new BigDecimal(goalErrorValues.get(index)),
-          new BigDecimal(goalErrorValues.get(index)),
-          new BigDecimal("0.20"),
-          new BigDecimal("0.20"),
+      when(match.getKickoffAt()).thenReturn(Instant.parse("2026-01-01T00:00:00Z").plusSeconds(index * 86400L));
+      MatchPredictionSnapshot snapshot = new MatchPredictionSnapshot(match, Provider.SOFASCORE,
+          "model-v3", Instant.parse("2026-01-01T00:00:00Z").plusSeconds(index * 86400L - 3600),
+          new BigDecimal("0.70"), new BigDecimal("0.20"), new BigDecimal("0.10"),
+          new BigDecimal("1.50"), new BigDecimal("0.80"));
+      snapshot.evaluate(1, 0, new BigDecimal(brierValues.get(index)), new BigDecimal("0.30"),
+          new BigDecimal(goalErrorValues.get(index)), new BigDecimal(goalErrorValues.get(index)),
+          new BigDecimal("0.20"), new BigDecimal("0.20"),
           Instant.parse("2026-01-02T00:00:00Z").plusSeconds(index * 86400L));
       result.add(snapshot);
     }

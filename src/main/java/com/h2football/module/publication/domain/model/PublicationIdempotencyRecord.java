@@ -14,7 +14,8 @@ import java.time.Instant;
 @Table(
     name = "publication_idempotency",
     uniqueConstraints =
-        @UniqueConstraint(name = "uk_publication_idempotency_key", columnNames = "idempotency_key"))
+        @UniqueConstraint(
+            name = "uk_publication_idempotency_key", columnNames = "idempotency_key"))
 public class PublicationIdempotencyRecord extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)

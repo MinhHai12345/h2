@@ -39,8 +39,7 @@ public class SeasonAnalyticsDataQualityQuartzScheduler {
     JobKey jobKey = JobKey.jobKey(JOB_NAME, JOB_GROUP);
     TriggerKey triggerKey = TriggerKey.triggerKey(TRIGGER_NAME, JOB_GROUP);
     JobDataMap data = new JobDataMap();
-    data.put(
-        SeasonAnalyticsDataQualityQuartzJob.SEASON_IDS,
+    data.put(SeasonAnalyticsDataQualityQuartzJob.SEASON_IDS,
         properties.getSeasonIds().stream().map(String::valueOf).collect(Collectors.joining(",")));
     data.put(SeasonAnalyticsDataQualityQuartzJob.LIMIT, properties.getLimit());
     data.put(SeasonAnalyticsDataQualityQuartzJob.DRY_RUN, properties.isDryRun());
@@ -76,8 +75,7 @@ public class SeasonAnalyticsDataQualityQuartzScheduler {
         scheduler.triggerJob(jobKey);
       }
     } catch (SchedulerException exception) {
-      throw new IllegalStateException(
-          "Unable to register season data-quality Quartz job", exception);
+      throw new IllegalStateException("Unable to register season data-quality Quartz job", exception);
     }
   }
 

@@ -59,13 +59,12 @@ public class ModelRegistryController {
       @RequestParam Long seasonId,
       @RequestParam(defaultValue = "30") int minimumSampleSize,
       @RequestParam(defaultValue = "operator-unspecified") String actor,
-      @RequestParam(defaultValue = "Promotion passed the configured model comparison criteria")
-          String reason,
+      @RequestParam(defaultValue = "Promotion passed the configured model comparison criteria") String reason,
       @RequestHeader(name = "X-Ingestion-Admin-Key", required = false) String apiKey) {
     ResponseEntity<Void> authorization = authorize(apiKey);
     if (authorization != null) return ResponseEntity.status(authorization.getStatusCode()).build();
-    return ResponseEntity.ok(
-        registry.promote(provider, modelVersion, seasonId, minimumSampleSize, actor, reason));
+    return ResponseEntity.ok(registry.promote(
+        provider, modelVersion, seasonId, minimumSampleSize, actor, reason));
   }
 
   @PostMapping("/{provider}/rollback")
@@ -75,30 +74,23 @@ public class ModelRegistryController {
       @RequestHeader(name = "X-Ingestion-Admin-Key", required = false) String apiKey) {
     ResponseEntity<Void> authorization = authorize(apiKey);
     if (authorization != null) return ResponseEntity.status(authorization.getStatusCode()).build();
-    return ResponseEntity.ok(
-        registry.rollback(
-            provider,
-            request.targetModelVersion(),
-            request.expectedCurrentModelVersion(),
-            request.actor(),
-            request.reason()));
+    return ResponseEntity.ok(registry.rollback(provider, request.targetModelVersion(),
+        request.expectedCurrentModelVersion(), request.actor(), request.reason()));
   }
 
   private ResponseEntity<Void> authorize(String suppliedApiKey) {
     if (configuredApiKey == null || configuredApiKey.isBlank()) {
       return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
     }
-    if (suppliedApiKey == null
-        || !MessageDigest.isEqual(
-            configuredApiKey.getBytes(StandardCharsets.UTF_8),
-            suppliedApiKey.getBytes(StandardCharsets.UTF_8))) {
+    if (suppliedApiKey == null || !MessageDigest.isEqual(
+        configuredApiKey.getBytes(StandardCharsets.UTF_8),
+        suppliedApiKey.getBytes(StandardCharsets.UTF_8))) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
     return null;
   }
 
   public record RegisterChallengerRequest(String modelVersion, String description) {}
-
   public record RollbackRequest(
       String targetModelVersion, String expectedCurrentModelVersion, String actor, String reason) {}
 }

@@ -68,12 +68,7 @@ class SofaScorePlayerRosterIngestionServiceTest {
         .thenReturn(
             List.of(
                 new SofaScorePlayerSnapshot(
-                    "101",
-                    "Player One",
-                    "P. One",
-                    "player-one",
-                    "F",
-                    9,
+                    "101", "Player One", "P. One", "player-one", "F", 9,
                     "https://img.sofascore.com/api/v1/player/101/image")));
     when(players.upsertFromProvider(
             eq(Provider.SOFASCORE), eq("101"), any(PlayerApplicationService.PlayerInput.class)))
@@ -84,7 +79,8 @@ class SofaScorePlayerRosterIngestionServiceTest {
     assertThat(result.importedPlayers()).isEqualTo(1);
     assertThat(result.upsertedMemberships()).isEqualTo(1);
     verify(memberships).upsertRosterMembership(101L, 4L, 90L, 9, "F");
-    verify(memberships).reconcileRoster(eq(4L), eq(90L), anySet(), any(java.time.LocalDate.class));
+    verify(memberships)
+        .reconcileRoster(eq(4L), eq(90L), anySet(), any(java.time.LocalDate.class));
   }
 
   @Test

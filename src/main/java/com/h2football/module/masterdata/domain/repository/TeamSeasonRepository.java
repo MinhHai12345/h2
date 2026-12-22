@@ -7,6 +7,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TeamSeasonRepository extends JpaRepository<TeamSeason, Long> {
   Optional<TeamSeason> findByTeamIdAndSeasonId(Long teamId, Long seasonId);
-
   List<TeamSeason> findAllBySeasonId(Long seasonId);
 }

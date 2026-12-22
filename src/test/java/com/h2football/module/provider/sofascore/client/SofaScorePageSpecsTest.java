@@ -20,24 +20,24 @@ class SofaScorePageSpecsTest {
     var pattern =
         spec.endpoints().stream().filter(SofaScoreEndpointSpec::dynamic).findFirst().orElseThrow();
     assertThat(
-            pattern.captureLong("https://www.sofascore.com/api/v1/unique-tournament/17/seasons", 1))
+            pattern.captureLong(
+                "https://www.sofascore.com/api/v1/unique-tournament/17/seasons", 1))
         .isEqualTo(17L);
   }
 
   @Test
   void bindsSeasonMetadataToCanonicalTournamentPage() {
     var spec =
-        SofaScorePageSpecs.seasons("https://www.sofascore.com/", 17, "england", "premier-league");
+        SofaScorePageSpecs.seasons(
+            "https://www.sofascore.com/", 17, "england", "premier-league");
 
     assertThat(spec.loadPageUrl())
         .isEqualTo("https://www.sofascore.com/football/tournament/england/premier-league/17");
-    assertThat(
-            spec.requiredEndpoint()
-                .matches("https://www.sofascore.com/api/v1/unique-tournament/17/seasons"))
-        .isTrue();
+    assertThat(spec.requiredEndpoint().matches(
+        "https://www.sofascore.com/api/v1/unique-tournament/17/seasons")).isTrue();
     assertThatThrownBy(
-            () ->
-                SofaScorePageSpecs.seasons("https://www.sofascore.com", 17, null, "premier-league"))
+            () -> SofaScorePageSpecs.seasons(
+                "https://www.sofascore.com", 17, null, "premier-league"))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("categorySlug");
   }
@@ -54,7 +54,8 @@ class SofaScorePageSpecsTest {
             SofaScoreEventWindow.NEXT,
             2);
     assertThat(spec.loadPageUrl())
-        .isEqualTo("https://www.sofascore/football/tournament/england/premier-league/17#id:52186");
+        .isEqualTo(
+            "https://www.sofascore/football/tournament/england/premier-league/17#id:52186");
     assertThat(
             spec.requiredEndpoint()
                 .matches(
@@ -88,12 +89,9 @@ class SofaScorePageSpecsTest {
         SofaScorePageSpecs.eventsByRound(
             "https://www.sofascore.com", 17, 96668, "england", "premier-league", round, 2);
     assertThat(spec.requiredEndpoint().matcher())
-        .isEqualTo(
-            "/api/v1/unique-tournament/17/season/96668/events/round/1?page=2&slug=qualification-round-1&prefix=Qualification");
-    assertThat(
-            spec.requiredEndpoint()
-                .matches(
-                    "https://www.sofascore.com/api/v1/unique-tournament/17/season/96668/events/round/1?page=2&slug=qualification-round-1&prefix=Qualification"))
+        .isEqualTo("/api/v1/unique-tournament/17/season/96668/events/round/1?page=2&slug=qualification-round-1&prefix=Qualification");
+    assertThat(spec.requiredEndpoint().matches(
+        "https://www.sofascore.com/api/v1/unique-tournament/17/season/96668/events/round/1?page=2&slug=qualification-round-1&prefix=Qualification"))
         .isTrue();
   }
 
@@ -105,18 +103,18 @@ class SofaScorePageSpecsTest {
 
   @Test
   void bindsEventAndTeamPagesToTheirOwnApiResources() {
-    var event = SofaScorePageSpecs.eventDetails("https://www.sofascore.com", 123L, "statistics");
-    assertThat(event.loadPageUrl()).isEqualTo("https://www.sofascore.com/football/match/123");
-    assertThat(
-            event
-                .requiredEndpoint()
-                .matches("https://www.sofascore.com/api/v1/event/123/statistics"))
-        .isTrue();
+    var event = SofaScorePageSpecs.eventDetails(
+        "https://www.sofascore.com", 123L, "statistics");
+    assertThat(event.loadPageUrl())
+        .isEqualTo("https://www.sofascore.com/football/match/123");
+    assertThat(event.requiredEndpoint().matches(
+        "https://www.sofascore.com/api/v1/event/123/statistics")).isTrue();
 
     var team = SofaScorePageSpecs.teamPlayers("https://www.sofascore.com", 17L);
-    assertThat(team.loadPageUrl()).isEqualTo("https://www.sofascore.com/football/team/17");
-    assertThat(team.requiredEndpoint().matches("https://www.sofascore.com/api/v1/team/17/players"))
-        .isTrue();
+    assertThat(team.loadPageUrl())
+        .isEqualTo("https://www.sofascore.com/football/team/17");
+    assertThat(team.requiredEndpoint().matches(
+        "https://www.sofascore.com/api/v1/team/17/players")).isTrue();
   }
 
   @Test

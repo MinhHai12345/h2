@@ -24,50 +24,22 @@ class SeasonDataQualityTrendApplicationServiceTest {
   @BeforeEach
   void setUp() {
     executions = Mockito.mock(SeasonDataQualityExecutionRepository.class);
-    service =
-        new SeasonDataQualityTrendApplicationService(executions, Clock.fixed(NOW, ZoneOffset.UTC));
+    service = new SeasonDataQualityTrendApplicationService(
+        executions, Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @Test
   void aggregatesDailyExecutionAndRemediationRatesExcludingPreviewRuns() {
     when(executions
-            .findTop501BySeasonIdAndStartedAtGreaterThanEqualAndStartedAtLessThanOrderByStartedAtDesc(
-                12L, NOW.minusSeconds(2 * 86400L), NOW))
-        .thenReturn(
-            List.of(
-                execution(
-                    NOW.minusSeconds(1800L),
-                    false,
-                    SeasonDataQualityExecutionStatus.PARTIAL_FAILURE,
-                    5,
-                    2,
-                    1,
-                    4,
-                    2,
-                    1,
-                    90),
-                execution(
-                    NOW.minusSeconds(86400L + 1800L),
-                    true,
-                    SeasonDataQualityExecutionStatus.COMPLETED,
-                    10,
-                    2,
-                    0,
-                    5,
-                    1,
-                    2,
-                    30),
-                execution(
-                    NOW.minusSeconds(86400L + 3600L),
-                    false,
-                    SeasonDataQualityExecutionStatus.COMPLETED,
-                    10,
-                    8,
-                    2,
-                    5,
-                    4,
-                    1,
-                    60)));
+        .findTop501BySeasonIdAndStartedAtGreaterThanEqualAndStartedAtLessThanOrderByStartedAtDesc(
+            12L, NOW.minusSeconds(2 * 86400L), NOW))
+        .thenReturn(List.of(
+            execution(NOW.minusSeconds(1800L), false,
+                SeasonDataQualityExecutionStatus.PARTIAL_FAILURE, 5, 2, 1, 4, 2, 1, 90),
+            execution(NOW.minusSeconds(86400L + 1800L), true,
+                SeasonDataQualityExecutionStatus.COMPLETED, 10, 2, 0, 5, 1, 2, 30),
+            execution(NOW.minusSeconds(86400L + 3600L), false,
+                SeasonDataQualityExecutionStatus.COMPLETED, 10, 8, 2, 5, 4, 1, 60)));
 
     var report = service.getTrend(12L, 2);
 
@@ -89,33 +61,18 @@ class SeasonDataQualityTrendApplicationServiceTest {
   void capsDaysAndRejectsInvalidSeason() {
     assertThatThrownBy(() -> service.getTrend(12L, 366))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> service.getTrend(0L, 30)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> service.getTrend(0L, 30))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   private SeasonDataQualityExecution execution(
-      Instant startedAt,
-      boolean dryRun,
-      SeasonDataQualityExecutionStatus status,
-      int statisticsCandidates,
-      int statisticsSynchronized,
-      int statisticsFailed,
-      int analyticsCandidates,
-      int analyticsReady,
-      int analyticsFailed,
-      long durationSeconds) {
-    SeasonDataQualityExecution execution =
-        new SeasonDataQualityExecution(
-            "group", 12L, Provider.SOFASCORE, dryRun, 100, 1, null, startedAt);
-    execution.complete(
-        status,
-        statisticsCandidates,
-        statisticsSynchronized,
-        statisticsFailed,
-        analyticsCandidates,
-        analyticsReady,
-        0,
-        analyticsFailed,
-        "{}",
+      Instant startedAt, boolean dryRun, SeasonDataQualityExecutionStatus status,
+      int statisticsCandidates, int statisticsSynchronized, int statisticsFailed,
+      int analyticsCandidates, int analyticsReady, int analyticsFailed, long durationSeconds) {
+    SeasonDataQualityExecution execution = new SeasonDataQualityExecution(
+        "group", 12L, Provider.SOFASCORE, dryRun, 100, 1, null, startedAt);
+    execution.complete(status, statisticsCandidates, statisticsSynchronized, statisticsFailed,
+        analyticsCandidates, analyticsReady, 0, analyticsFailed, "{}",
         startedAt.plusSeconds(durationSeconds));
     return execution;
   }

@@ -10,6 +10,7 @@ import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ResourceType;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,9 +26,8 @@ class SeasonHistoricalMatchStatisticsBackfillApplicationServiceTest {
     coverage = mock(SeasonMatchStatisticsCoverageApplicationService.class);
     identities = mock(ExternalIdentityService.class);
     statistics = mock(SofaScoreMatchStatisticsIngestionService.class);
-    service =
-        new SeasonHistoricalMatchStatisticsBackfillApplicationService(
-            coverage, identities, statistics);
+    service = new SeasonHistoricalMatchStatisticsBackfillApplicationService(
+        coverage, identities, statistics);
   }
 
   @Test
@@ -61,8 +61,8 @@ class SeasonHistoricalMatchStatisticsBackfillApplicationServiceTest {
     when(identities.findExternalId(ResourceType.MATCH, Provider.SOFASCORE, 12L))
         .thenReturn(Optional.of("9012"));
     when(statistics.sync(9011L))
-        .thenReturn(
-            new SofaScoreMatchStatisticsIngestionService.StatisticsSyncResult(9011L, 11L, 24, 24));
+        .thenReturn(new SofaScoreMatchStatisticsIngestionService.StatisticsSyncResult(
+            9011L, 11L, 24, 24));
     when(statistics.sync(9012L))
         .thenThrow(new IllegalStateException("Provider temporarily unavailable"));
 
@@ -72,7 +72,8 @@ class SeasonHistoricalMatchStatisticsBackfillApplicationServiceTest {
     assertThat(result.failedMatches()).isEqualTo(1);
     assertThat(result.remainingMatchesMissingExpectedGoals()).isEqualTo(1);
     assertThat(result.coverageAfter()).isSameAs(after);
-    assertThat(result.matches()).extracting("status").containsExactly("SYNCHRONIZED", "FAILED");
+    assertThat(result.matches()).extracting("status")
+        .containsExactly("SYNCHRONIZED", "FAILED");
     verify(statistics).sync(9011L);
     verify(statistics).sync(9012L);
     verify(coverage, times(2)).assess(7L, Provider.SOFASCORE);
@@ -91,33 +92,15 @@ class SeasonHistoricalMatchStatisticsBackfillApplicationServiceTest {
 
   private SeasonMatchStatisticsCoverageApplicationService.SeasonStatisticsCoverage coverageReport(
       int missingCount) {
-    var missingMatches =
-        java.util.stream.LongStream.rangeClosed(11, 10 + missingCount)
-            .mapToObj(
-                id ->
-                    new SeasonMatchStatisticsCoverageApplicationService.MatchStatisticsCoverage(
-                        id,
-                        "Home " + id,
-                        "Away " + id,
-                        Instant.parse("2026-11-01T15:00:00Z"),
-                        true,
-                        true,
-                        false))
-            .toList();
+    var missingMatches = java.util.stream.LongStream.rangeClosed(11, 10 + missingCount)
+        .mapToObj(id -> new SeasonMatchStatisticsCoverageApplicationService.MatchStatisticsCoverage(
+            id, "Home " + id, "Away " + id, Instant.parse("2026-11-01T15:00:00Z"),
+            true, true, false))
+        .toList();
     return new SeasonMatchStatisticsCoverageApplicationService.SeasonStatisticsCoverage(
-        7L,
-        Provider.SOFASCORE,
-        20,
-        20,
-        0,
-        20 - missingCount,
-        missingCount,
-        20 - missingCount,
-        missingCount,
-        0,
-        missingCount,
+        7L, Provider.SOFASCORE, 20, 20, 0, 20 - missingCount, missingCount,
+        20 - missingCount, missingCount, 0, missingCount,
         BigDecimal.valueOf((20 - missingCount) * 5L).setScale(2),
-        BigDecimal.valueOf((20 - missingCount) * 5L).setScale(2),
-        missingMatches);
+        BigDecimal.valueOf((20 - missingCount) * 5L).setScale(2), missingMatches);
   }
 }

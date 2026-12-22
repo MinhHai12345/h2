@@ -8,7 +8,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface TeamSeasonStandingRepository extends JpaRepository<TeamSeasonStanding, Long> {
+public interface TeamSeasonStandingRepository
+    extends JpaRepository<TeamSeasonStanding, Long> {
   List<TeamSeasonStanding> findAllBySeasonIdAndProviderAndTableType(
       Long seasonId, Provider provider, String tableType);
 

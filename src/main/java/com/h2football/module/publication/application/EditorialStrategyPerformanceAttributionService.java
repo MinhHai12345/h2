@@ -73,36 +73,30 @@ public class EditorialStrategyPerformanceAttributionService {
     }
 
     Map<String, Long> qualifiedProfilesByChannel = new LinkedHashMap<>();
-    aggregates.forEach(
-        (key, aggregate) -> {
-          if (key.strategyProfileVersion() != null
-              && aggregate.publicationCount >= minimumSampleSize) {
-            qualifiedProfilesByChannel.merge(key.channelId(), 1L, Long::sum);
-          }
-        });
+    aggregates.forEach((key, aggregate) -> {
+      if (key.strategyProfileVersion() != null
+          && aggregate.publicationCount >= minimumSampleSize) {
+        qualifiedProfilesByChannel.merge(key.channelId(), 1L, Long::sum);
+      }
+    });
 
     List<StrategyAttribution> results = new ArrayList<>();
-    aggregates.forEach(
-        (key, aggregate) -> {
-          long qualifiedProfiles = qualifiedProfilesByChannel.getOrDefault(key.channelId(), 0L);
-          results.add(
-              aggregate.toResult(
-                  key,
-                  minimumSampleSize,
-                  key.strategyProfileVersion() != null
-                      && aggregate.publicationCount >= minimumSampleSize
-                      && qualifiedProfiles >= 2,
-                  qualifiedProfiles));
-        });
-    results.sort(
-        Comparator.comparing(StrategyAttribution::sampleSizeQualified)
-            .reversed()
-            .thenComparing(StrategyAttribution::interactionRatePercent, Comparator.reverseOrder())
-            .thenComparing(StrategyAttribution::publicationCount, Comparator.reverseOrder())
-            .thenComparing(StrategyAttribution::channelId)
-            .thenComparing(
-                StrategyAttribution::strategyProfileVersion,
-                Comparator.nullsFirst(Comparator.naturalOrder())));
+    aggregates.forEach((key, aggregate) -> {
+      long qualifiedProfiles = qualifiedProfilesByChannel.getOrDefault(key.channelId(), 0L);
+      results.add(aggregate.toResult(
+          key, minimumSampleSize, key.strategyProfileVersion() != null
+              && aggregate.publicationCount >= minimumSampleSize
+              && qualifiedProfiles >= 2,
+          qualifiedProfiles));
+    });
+    results.sort(Comparator
+        .comparing(StrategyAttribution::sampleSizeQualified).reversed()
+        .thenComparing(StrategyAttribution::interactionRatePercent, Comparator.reverseOrder())
+        .thenComparing(StrategyAttribution::publicationCount, Comparator.reverseOrder())
+        .thenComparing(StrategyAttribution::channelId)
+        .thenComparing(
+            StrategyAttribution::strategyProfileVersion,
+            Comparator.nullsFirst(Comparator.naturalOrder())));
 
     return new AttributionReport(
         start,
@@ -137,7 +131,8 @@ public class EditorialStrategyPerformanceAttributionService {
         boolean comparisonEligible,
         long qualifiedProfileCount) {
       long interactions = Math.addExact(Math.addExact(reactions, forwards), comments);
-      double interactionRate = views == 0 ? 0.0 : Math.round(interactions * 1000.0 / views) / 10.0;
+      double interactionRate =
+          views == 0 ? 0.0 : Math.round(interactions * 1000.0 / views) / 10.0;
       return new StrategyAttribution(
           key.strategyProfileVersion(),
           key.channelId(),

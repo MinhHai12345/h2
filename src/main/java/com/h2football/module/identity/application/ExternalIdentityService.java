@@ -76,12 +76,8 @@ public class ExternalIdentityService {
             resourceType, provider, canonicalId);
     if (matches.size() > 1) {
       throw new IllegalStateException(
-          "Multiple external identities found for "
-              + resourceType
-              + " "
-              + provider
-              + " canonical ID "
-              + canonicalId);
+          "Multiple external identities found for " + resourceType + " " + provider
+              + " canonical ID " + canonicalId);
     }
     return matches.stream().findFirst();
   }
@@ -182,12 +178,8 @@ public class ExternalIdentityService {
             .orElseThrow(
                 () ->
                     new IllegalStateException(
-                        "External identity not found for "
-                            + resourceType
-                            + " "
-                            + provider
-                            + " external ID "
-                            + externalId));
+                        "External identity not found for " + resourceType + " " + provider
+                            + " external ID " + externalId));
     identity.updateSlugs(slug, categorySlug);
     if (providerAliases != null && identity.getId() != null) {
       if (slug != null && !slug.isBlank())

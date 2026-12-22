@@ -44,13 +44,10 @@ public class MasterDataReconciliationService {
       throw new IllegalArgumentException("Reconciliation supports LEAGUE, SEASON, TEAM and PLAYER");
     }
     List<ReconciliationCandidate> result = new ArrayList<>();
-    if (resourceType == null || resourceType == ResourceType.LEAGUE)
-      result.addAll(leagueCandidates());
-    if (resourceType == null || resourceType == ResourceType.SEASON)
-      result.addAll(seasonCandidates());
+    if (resourceType == null || resourceType == ResourceType.LEAGUE) result.addAll(leagueCandidates());
+    if (resourceType == null || resourceType == ResourceType.SEASON) result.addAll(seasonCandidates());
     if (resourceType == null || resourceType == ResourceType.TEAM) result.addAll(teamCandidates());
-    if (resourceType == null || resourceType == ResourceType.PLAYER)
-      result.addAll(playerCandidates());
+    if (resourceType == null || resourceType == ResourceType.PLAYER) result.addAll(playerCandidates());
     return result.stream()
         .sorted(Comparator.comparing(item -> item.resourceType().name() + item.matchKey()))
         .toList();
@@ -62,9 +59,7 @@ public class MasterDataReconciliationService {
       String key = ProviderDataStandardizer.leagueMatchKey(item.getName());
       add(groups, key, new EntityReference(item.getId(), item.getName(), null));
     }
-    return candidates(
-        ResourceType.LEAGUE,
-        groups,
+    return candidates(ResourceType.LEAGUE, groups,
         "Same canonicalized league name; verify competition identity before linking");
   }
 
@@ -72,13 +67,8 @@ public class MasterDataReconciliationService {
     Map<String, List<EntityReference>> groups = new TreeMap<>();
     for (Season item : seasons.findAll()) {
       String key = item.getLeague().getId() + "|" + normalizeSeasonCode(item.getSeasonCode());
-      add(
-          groups,
-          key,
-          new EntityReference(
-              item.getId(),
-              item.getDisplayName() + " (" + item.getSeasonCode() + ")",
-              item.getLeague().getName()));
+      add(groups, key, new EntityReference(item.getId(),
+          item.getDisplayName() + " (" + item.getSeasonCode() + ")", item.getLeague().getName()));
     }
     return candidates(ResourceType.SEASON, groups, "Same league and normalized season code");
   }
@@ -89,9 +79,7 @@ public class MasterDataReconciliationService {
       String key = ProviderDataStandardizer.teamMatchKey(item.getName());
       add(groups, key, new EntityReference(item.getId(), item.getName(), null));
     }
-    return candidates(
-        ResourceType.TEAM,
-        groups,
+    return candidates(ResourceType.TEAM, groups,
         "Same canonicalized team name; verify team identity before linking");
   }
 
@@ -101,9 +89,7 @@ public class MasterDataReconciliationService {
       String key = ProviderDataStandardizer.playerMatchKey(item.getName());
       add(groups, key, new EntityReference(item.getId(), item.getName(), null));
     }
-    return candidates(
-        ResourceType.PLAYER,
-        groups,
+    return candidates(ResourceType.PLAYER, groups,
         "Same normalized player name; verify player identity before linking");
   }
 
@@ -111,15 +97,10 @@ public class MasterDataReconciliationService {
       ResourceType type, Map<String, List<EntityReference>> groups, String reason) {
     return groups.entrySet().stream()
         .filter(entry -> entry.getValue().size() > 1)
-        .map(
-            entry ->
-                new ReconciliationCandidate(
-                    type,
-                    entry.getKey(),
-                    entry.getValue().stream().map(EntityReference::canonicalId).sorted().toList(),
-                    List.copyOf(entry.getValue()),
-                    reason,
-                    "REVIEW_REQUIRED"))
+        .map(entry -> new ReconciliationCandidate(
+            type, entry.getKey(),
+            entry.getValue().stream().map(EntityReference::canonicalId).sorted().toList(),
+            List.copyOf(entry.getValue()), reason, "REVIEW_REQUIRED"))
         .toList();
   }
 
@@ -136,19 +117,13 @@ public class MasterDataReconciliationService {
   }
 
   private boolean supported(ResourceType type) {
-    return type == ResourceType.LEAGUE
-        || type == ResourceType.SEASON
-        || type == ResourceType.TEAM
-        || type == ResourceType.PLAYER;
+    return type == ResourceType.LEAGUE || type == ResourceType.SEASON
+        || type == ResourceType.TEAM || type == ResourceType.PLAYER;
   }
 
   public record EntityReference(Long canonicalId, String name, String context) {}
 
   public record ReconciliationCandidate(
-      ResourceType resourceType,
-      String matchKey,
-      List<Long> canonicalIds,
-      List<EntityReference> entities,
-      String reason,
-      String status) {}
+      ResourceType resourceType, String matchKey, List<Long> canonicalIds,
+      List<EntityReference> entities, String reason, String status) {}
 }

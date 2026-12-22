@@ -24,11 +24,9 @@ class PlayerApplicationServiceTest {
     when(saved.getId()).thenReturn(55L);
     when(players.save(any(Player.class))).thenReturn(saved);
 
-    Long id =
-        service.upsertFromProvider(
-            Provider.SOFASCORE,
-            "101",
-            new PlayerApplicationService.PlayerInput("Player One", "P. One", "player-one", "F"));
+    Long id = service.upsertFromProvider(
+        Provider.SOFASCORE, "101",
+        new PlayerApplicationService.PlayerInput("Player One", "P. One", "player-one", "F"));
 
     assertThat(id).isEqualTo(55L);
     verify(identities).register(any(), eq(Provider.SOFASCORE), eq("101"), eq(55L));
@@ -42,11 +40,9 @@ class PlayerApplicationServiceTest {
     when(players.findById(55L)).thenReturn(Optional.of(existing));
     when(existing.getId()).thenReturn(55L);
 
-    Long id =
-        service.upsertFromProvider(
-            Provider.SOFASCORE,
-            "101",
-            new PlayerApplicationService.PlayerInput("Updated Name", null, null, "M"));
+    Long id = service.upsertFromProvider(
+        Provider.SOFASCORE, "101",
+        new PlayerApplicationService.PlayerInput("Updated Name", null, null, "M"));
 
     assertThat(id).isEqualTo(55L);
     verify(existing).updateProfile("Updated Name", null, null, "M");
@@ -65,11 +61,9 @@ class PlayerApplicationServiceTest {
     when(players.findAll()).thenReturn(java.util.List.of(existing));
     when(players.save(any(Player.class))).thenReturn(saved);
 
-    Long id =
-        service.upsertFromProvider(
-            Provider.UNDERSTAT,
-            "player-new",
-            new PlayerApplicationService.PlayerInput("Alex Smith", null, null, null));
+    Long id = service.upsertFromProvider(
+        Provider.UNDERSTAT, "player-new",
+        new PlayerApplicationService.PlayerInput("Alex Smith", null, null, null));
 
     assertThat(id).isEqualTo(89L);
     verify(players).save(any(Player.class));

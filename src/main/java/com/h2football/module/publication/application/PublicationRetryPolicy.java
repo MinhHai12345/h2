@@ -14,8 +14,7 @@ public class PublicationRetryPolicy {
   public PublicationRetryPolicy(
       @Value("${app.social.publication.retry.maximum-attempts:4}") int maximumAttempts,
       @Value("${app.social.publication.retry.initial-delay-seconds:30}") long initialDelaySeconds,
-      @Value("${app.social.publication.retry.maximum-delay-seconds:1800}")
-          long maximumDelaySeconds) {
+      @Value("${app.social.publication.retry.maximum-delay-seconds:1800}") long maximumDelaySeconds) {
     if (maximumAttempts < 1
         || maximumAttempts > 12
         || initialDelaySeconds < 1
@@ -27,13 +26,15 @@ public class PublicationRetryPolicy {
     this.maximumDelay = Duration.ofSeconds(maximumDelaySeconds);
   }
 
-  public Decision evaluate(int completedAttempts, PublicationDeliveryResult result, Instant now) {
+  public Decision evaluate(
+      int completedAttempts, PublicationDeliveryResult result, Instant now) {
     if (completedAttempts < 1 || result == null || now == null) {
       throw new IllegalArgumentException("Retry evaluation input is incomplete");
     }
 
     boolean retryableStatus =
-        result.httpStatus() != null && (result.httpStatus() == 408 || result.httpStatus() == 429);
+        result.httpStatus() != null
+            && (result.httpStatus() == 408 || result.httpStatus() == 429);
     if (result.outcome() != PublicationDeliveryResult.Outcome.DEFINITIVE_FAILURE
         || !retryableStatus
         || completedAttempts >= maximumAttempts) {
@@ -54,7 +55,8 @@ public class PublicationRetryPolicy {
     Duration providerDelay =
         result.retryAfterSeconds() == null
             ? Duration.ZERO
-            : Duration.ofSeconds(Math.min(result.retryAfterSeconds(), maximumDelay.getSeconds()));
+            : Duration.ofSeconds(
+                Math.min(result.retryAfterSeconds(), maximumDelay.getSeconds()));
     Duration delay = backoff.compareTo(providerDelay) >= 0 ? backoff : providerDelay;
     if (delay.compareTo(maximumDelay) > 0) {
       delay = maximumDelay;

@@ -1,7 +1,6 @@
 package com.h2football.module.content.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

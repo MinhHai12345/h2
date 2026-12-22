@@ -8,13 +8,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface EntityAliasRepository extends JpaRepository<EntityAlias, Long> {
   Optional<EntityAlias> findByResourceTypeAndCanonicalIdAndAliasTypeAndNormalizedAlias(
-      ResourceType resourceType,
-      Long canonicalId,
-      com.h2football.module.identity.domain.model.AliasType aliasType,
+      ResourceType resourceType, Long canonicalId, com.h2football.module.identity.domain.model.AliasType aliasType,
       String normalizedAlias);
-
   List<EntityAlias> findAllByResourceTypeAndAliasTypeAndNormalizedAlias(
-      ResourceType resourceType,
-      com.h2football.module.identity.domain.model.AliasType aliasType,
+      ResourceType resourceType, com.h2football.module.identity.domain.model.AliasType aliasType,
       String normalizedAlias);
 }

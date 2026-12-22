@@ -63,17 +63,8 @@ class MasterDataImportApplicationServiceTest {
 
     verify(team)
         .updateProfile(
-            "Arsenal",
-            null,
-            "Arsenal",
-            "Arsenal",
-            "arsenal",
-            null,
-            "https://img.sofascore.com/api/v1/team/42/image",
-            null,
-            null,
-            null,
-            null);
+            "Arsenal", null, "Arsenal", "Arsenal", "arsenal", null,
+            "https://img.sofascore.com/api/v1/team/42/image", null, null, null, null);
     verify(teams, never()).save(any(Team.class));
   }
 
@@ -87,7 +78,8 @@ class MasterDataImportApplicationServiceTest {
     when(seasons.save(any(Season.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
     Season imported =
-        service.importSeason(Provider.SOFASCORE, league, "52186", "1999", "Champions League 99/00");
+        service.importSeason(
+            Provider.SOFASCORE, league, "52186", "1999", "Champions League 99/00");
 
     assertThat(imported.getSeasonCode()).isEqualTo("1999/2000");
     assertThat(imported.getDisplayName()).isEqualTo("Champions League 99/00");
@@ -144,14 +136,8 @@ class MasterDataImportApplicationServiceTest {
 
     verify(league)
         .updateProfile(
-            "Premier League",
-            null,
-            "Premier League",
-            "premier-league",
-            "https://img.sofascore.com/api/v1/unique-tournament/17/image",
-            null,
-            null,
-            null);
+            "Premier League", null, "Premier League", "premier-league",
+            "https://img.sofascore.com/api/v1/unique-tournament/17/image", null, null, null);
   }
 
   @Test
@@ -164,7 +150,8 @@ class MasterDataImportApplicationServiceTest {
     when(seasons.save(any(Season.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
     Season imported =
-        service.importSeason(Provider.SOFASCORE, league, "52186", "2025", "2025/2026", true);
+        service.importSeason(
+            Provider.SOFASCORE, league, "52186", "2025", "2025/2026", true);
 
     assertThat(imported.isCurrent()).isTrue();
     assertThat(imported.getDisplayName()).isEqualTo("2025/2026");
@@ -185,7 +172,12 @@ class MasterDataImportApplicationServiceTest {
     assertThatThrownBy(
             () ->
                 service.importSeason(
-                    Provider.SOFASCORE, requestedLeague, "52186", "2025", "2025/2026", true))
+                    Provider.SOFASCORE,
+                    requestedLeague,
+                    "52186",
+                    "2025",
+                    "2025/2026",
+                    true))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("different canonical league");
     verify(season, never()).updateLifecycle(any(), any());
@@ -208,6 +200,7 @@ class MasterDataImportApplicationServiceTest {
     verify(season).updateLifecycle(null, true);
   }
 
+
   @Test
   void rejectsLeagueCodeAlreadyOwnedByAnotherCanonicalLeague() {
     League existing = mock(League.class);
@@ -218,9 +211,12 @@ class MasterDataImportApplicationServiceTest {
     when(leagues.findByCode("SOFASCORE_17")).thenReturn(Optional.of(existing));
 
     assertThatThrownBy(
-            () -> service.importLeague(Provider.SOFASCORE, "17", "SOFASCORE_17", "Premier League"))
+            () ->
+                service.importLeague(
+                    Provider.SOFASCORE, "17", "SOFASCORE_17", "Premier League"))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("already assigned to a different canonical league");
     verify(identities, never()).register(any(), any(), anyString(), anyLong());
   }
+
 }

@@ -17,8 +17,8 @@ import java.time.Instant;
 @Entity
 @Table(
     name = "model_monitoring_runs",
-    indexes =
-        @Index(name = "idx_model_monitoring_run_season_time", columnList = "season_id, checked_at"))
+    indexes = @Index(name = "idx_model_monitoring_run_season_time",
+        columnList = "season_id, checked_at"))
 public class ModelMonitoringRun extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -85,13 +85,8 @@ public class ModelMonitoringRun extends AuditableEntity {
       BigDecimal goalMaeRecent,
       BigDecimal goalMaeIncreasePercent,
       Instant checkedAt) {
-    if (seasonId == null
-        || seasonId <= 0
-        || provider == null
-        || status == null
-        || windowSize < 2
-        || thresholdPercent == null
-        || evaluatedMatchCount < 0
+    if (seasonId == null || seasonId <= 0 || provider == null || status == null
+        || windowSize < 2 || thresholdPercent == null || evaluatedMatchCount < 0
         || checkedAt == null) {
       throw new IllegalArgumentException("Valid model monitoring run data is required");
     }
@@ -111,63 +106,19 @@ public class ModelMonitoringRun extends AuditableEntity {
     this.checkedAt = checkedAt;
   }
 
-  public Long getId() {
-    return id;
-  }
-
-  public Long getSeasonId() {
-    return seasonId;
-  }
-
-  public Provider getProvider() {
-    return provider;
-  }
-
-  public String getModelVersion() {
-    return modelVersion;
-  }
-
-  public ModelMonitoringStatus getStatus() {
-    return status;
-  }
-
-  public int getWindowSize() {
-    return windowSize;
-  }
-
-  public BigDecimal getThresholdPercent() {
-    return thresholdPercent;
-  }
-
-  public int getEvaluatedMatchCount() {
-    return evaluatedMatchCount;
-  }
-
-  public BigDecimal getBrierBaseline() {
-    return brierBaseline;
-  }
-
-  public BigDecimal getBrierRecent() {
-    return brierRecent;
-  }
-
-  public BigDecimal getBrierIncreasePercent() {
-    return brierIncreasePercent;
-  }
-
-  public BigDecimal getGoalMaeBaseline() {
-    return goalMaeBaseline;
-  }
-
-  public BigDecimal getGoalMaeRecent() {
-    return goalMaeRecent;
-  }
-
-  public BigDecimal getGoalMaeIncreasePercent() {
-    return goalMaeIncreasePercent;
-  }
-
-  public Instant getCheckedAt() {
-    return checkedAt;
-  }
+  public Long getId() { return id; }
+  public Long getSeasonId() { return seasonId; }
+  public Provider getProvider() { return provider; }
+  public String getModelVersion() { return modelVersion; }
+  public ModelMonitoringStatus getStatus() { return status; }
+  public int getWindowSize() { return windowSize; }
+  public BigDecimal getThresholdPercent() { return thresholdPercent; }
+  public int getEvaluatedMatchCount() { return evaluatedMatchCount; }
+  public BigDecimal getBrierBaseline() { return brierBaseline; }
+  public BigDecimal getBrierRecent() { return brierRecent; }
+  public BigDecimal getBrierIncreasePercent() { return brierIncreasePercent; }
+  public BigDecimal getGoalMaeBaseline() { return goalMaeBaseline; }
+  public BigDecimal getGoalMaeRecent() { return goalMaeRecent; }
+  public BigDecimal getGoalMaeIncreasePercent() { return goalMaeIncreasePercent; }
+  public Instant getCheckedAt() { return checkedAt; }
 }

@@ -38,7 +38,10 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @DataJpaTest(
-    properties = {"spring.jpa.hibernate.ddl-auto=create-drop", "spring.flyway.enabled=false"})
+    properties = {
+      "spring.jpa.hibernate.ddl-auto=create-drop",
+      "spring.flyway.enabled=false"
+    })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({
   JpaAuditingConfiguration.class,
@@ -84,7 +87,8 @@ class ProviderSeasonPersistenceMySqlIntegrationTest {
     var result =
         transaction.execute(
             status ->
-                persistence.persist(Provider.FOOTBALL_DATA, seasonId, List.of(validFixture())));
+                persistence.persist(
+                    Provider.FOOTBALL_DATA, seasonId, List.of(validFixture())));
 
     assertThat(result).isNotNull();
     assertThat(result.created()).isEqualTo(1);
@@ -103,7 +107,8 @@ class ProviderSeasonPersistenceMySqlIntegrationTest {
         transaction.execute(
             status -> {
               var syncResult =
-                  persistence.persist(Provider.FOOTBALL_DATA, seasonId, List.of(validFixture()));
+                  persistence.persist(
+                      Provider.FOOTBALL_DATA, seasonId, List.of(validFixture()));
               status.setRollbackOnly();
               return syncResult;
             });

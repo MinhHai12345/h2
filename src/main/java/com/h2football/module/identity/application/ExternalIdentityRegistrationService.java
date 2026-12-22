@@ -10,8 +10,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Inserts an external identity in an isolated transaction so a unique-key race does not mark the
- * caller's transaction as rollback-only.
+ * Inserts an external identity in an isolated transaction so a unique-key race
+ * does not mark the caller's transaction as rollback-only.
  */
 @Service
 public class ExternalIdentityRegistrationService {

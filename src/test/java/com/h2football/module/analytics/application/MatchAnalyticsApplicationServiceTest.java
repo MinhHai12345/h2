@@ -11,6 +11,7 @@ import com.h2football.module.analytics.domain.model.MatchAnalytics;
 import com.h2football.module.analytics.domain.model.MatchAnalyticsStatus;
 import com.h2football.module.analytics.domain.repository.MatchAnalyticsRepository;
 import com.h2football.module.analytics.domain.repository.ModelRegistryEntryRepository;
+
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.masterdata.domain.model.Season;
 import com.h2football.module.masterdata.domain.model.Team;
@@ -54,8 +55,7 @@ class MatchAnalyticsApplicationServiceTest {
             matchStatistics,
             analytics,
             new MatchAnalyticsCalculator(),
-            new AnalyticsModelStrategyResolver(
-                mock(ModelRegistryEntryRepository.class),
+            new AnalyticsModelStrategyResolver(mock(ModelRegistryEntryRepository.class),
                 List.of(new PoissonEmaPlayerImpactModelStrategy(new MatchAnalyticsCalculator()))),
             playerImpact,
             modelEvaluation,
@@ -109,8 +109,7 @@ class MatchAnalyticsApplicationServiceTest {
         .isBetween(BigDecimal.ZERO, new BigDecimal("100"));
     assertThat(result.getHomeHistoryMatches()).isEqualTo(2);
     assertThat(result.getAwayHistoryMatches()).isEqualTo(2);
-    assertThat(result.getModelVersion())
-        .isEqualTo(PoissonEmaPlayerImpactModelStrategy.MODEL_VERSION);
+    assertThat(result.getModelVersion()).isEqualTo(PoissonEmaPlayerImpactModelStrategy.MODEL_VERSION);
   }
 
   @Test
@@ -130,8 +129,7 @@ class MatchAnalyticsApplicationServiceTest {
     assertThat(result.getHomeWinProbability()).isNull();
     assertThat(result.getInsufficientDataReason()).contains("Insufficient historical data");
     assertThat(result.getInsufficientDataReason()).contains("matches 1/2");
-    assertThat(result.getModelVersion())
-        .isEqualTo(PoissonEmaPlayerImpactModelStrategy.MODEL_VERSION);
+    assertThat(result.getModelVersion()).isEqualTo(PoissonEmaPlayerImpactModelStrategy.MODEL_VERSION);
   }
 
   @Test
