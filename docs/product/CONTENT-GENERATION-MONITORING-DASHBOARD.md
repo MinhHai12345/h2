@@ -27,7 +27,7 @@ The response contains:
 - Estimated cost is reported only when every run in the aggregate has a recorded cost estimate; if coverage is partial, the total is `null` rather than a misleading subtotal.
 - `costCoverageRuns` and `costCoveragePercent` expose how many runs have cost estimates. A recorded zero-cost run counts as covered.
 - Engagement rate = (reactions + forwards + comments) / views * 100.
-- Publication metrics use the latest observation at or before `to` for each publication, avoiding double-counting repeated snapshots.
+- Publication metrics use the latest observation strictly before the exclusive `to` boundary for each publication, avoiding double-counting repeated snapshots.
 - Published-performance data is only as complete as the configured/manual snapshot ingestion. Missing observations are not interpreted as zero performance.
 - The dashboard is an operational analytics API; it does not auto-publish, change editorial approval, or infer revenue.
 
