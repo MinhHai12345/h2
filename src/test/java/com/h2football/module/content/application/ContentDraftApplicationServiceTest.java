@@ -309,6 +309,31 @@ class ContentDraftApplicationServiceTest {
   }
 
   @Test
+  void fallsBackWhenLlmIntroducesAnUnsupportedNumericClaim() {
+    MatchAnalytics snapshot = readyAnalytics();
+    when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
+        .thenReturn(Optional.of(snapshot));
+    when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
+        100L, Provider.SOFASCORE, snapshot.getModelVersion(),
+        ContentDraftApplicationService.TEMPLATE_VERSION)).thenReturn(Optional.empty());
+    when(drafts.save(any(ContentDraft.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    ContentGenerationProvider provider = request ->
+        new ContentGenerationProvider.GeneratedContent(
+            "Phân tích dữ liệu trận đấu",
+            "Có 3 điểm đáng chú ý.\\n\\n" + request.baselineBody(),
+            "test-provider", "test-model");
+    service = new ContentDraftApplicationService(
+        analytics, drafts, Clock.systemUTC(), null, List.of(provider));
+
+    ContentDraft result = service.generate(100L, Provider.SOFASCORE);
+
+    assertThat(result.getBody()).doesNotContain("Có 3 điểm đáng chú ý")
+        .contains("1.65 - 1.10", "76.20");
+    assertThat(new ContentDraftQualityService().evaluate(result).passed()).isTrue();
+  }
+
+  @Test
   void fallsBackToDeterministicCopyWhenProviderThrows() {
     MatchAnalytics snapshot = readyAnalytics();
     when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
