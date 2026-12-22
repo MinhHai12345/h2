@@ -19,7 +19,7 @@ The requested window must start at or after the current application time, end af
 
 - Only analytics with status `READY` are eligible.
 - Only matches with kickoff inside the requested future window are eligible.
-- The database first retrieves a bounded candidate set ordered by Match Attractiveness Index descending, then kickoff ascending.
+- The database first retrieves at most 1,000 candidates ordered by Match Attractiveness Index descending, then kickoff ascending. The application calculates priority for this bounded candidate set before applying the requested response limit.
 - Draft state is loaded for the entire candidate set in one repository query, scoped to match, provider, model version and template version. The latest revision is selected per match/model pair to avoid per-match query growth and cross-model draft selection.
 - The final queue is ordered by an explainable editorial production-priority score, descending, then kickoff ascending.
 - Results are bounded by the requested limit.
