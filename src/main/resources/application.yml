@@ -107,6 +107,7 @@ app:
     publication:
       operations:
         api-key: ${PUBLICATION_ADMIN_API_KEY:}
+        minimum-success-rate-percent: ${APP_SOCIAL_PUBLICATION_MINIMUM_SUCCESS_RATE_PERCENT:95.0}
       idempotency:
         reservation-lease-seconds: ${APP_SOCIAL_PUBLICATION_IDEMPOTENCY_LEASE_SECONDS:120}
       retry:
