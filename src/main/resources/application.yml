@@ -70,6 +70,8 @@ management:
 app:
   time-zone: ${APP_TIME_ZONE}
   content:
+    operations:
+      api-key: ${CONTENT_ADMIN_API_KEY:}
     llm:
       enabled: ${CONTENT_LLM_ENABLED:false}
       base-url: ${CONTENT_LLM_BASE_URL:https://api.openai.com/v1}
