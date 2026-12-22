@@ -1,7 +1,9 @@
 -- Manual migration: Flyway remains disabled in this repository.
--- Apply before deploying persistent content-generation alerts and strategy profiles.
+-- Apply once after V20261222_01__content_generation_runs.sql.
+-- IF NOT EXISTS makes a complete prior application safe to repeat; it does not repair
+-- a partially-created or structurally divergent table. Verify INFORMATION_SCHEMA before use.
 
-CREATE TABLE content_generation_alerts (
+CREATE TABLE IF NOT EXISTS content_generation_alerts (
     id BIGINT NOT NULL AUTO_INCREMENT,
     alert_code VARCHAR(100) NOT NULL,
     severity VARCHAR(16) NOT NULL,
@@ -24,7 +26,7 @@ CREATE TABLE content_generation_alerts (
     INDEX idx_content_generation_alert_severity (severity, last_detected_at)
 );
 
-CREATE TABLE editorial_strategy_profiles (
+CREATE TABLE IF NOT EXISTS editorial_strategy_profiles (
     id BIGINT NOT NULL AUTO_INCREMENT,
     report_from DATETIME(6) NOT NULL,
     report_to DATETIME(6) NOT NULL,
