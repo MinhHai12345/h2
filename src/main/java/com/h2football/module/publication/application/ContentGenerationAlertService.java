@@ -6,12 +6,16 @@ import com.h2football.module.publication.domain.repository.ContentGenerationAler
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
 public class ContentGenerationAlertService {
+  private static final int DEFAULT_PAGE_SIZE = 50;
+  private static final int MAX_PAGE_SIZE = 100;
+
   private final ContentGenerationAlertRepository alerts;
   private final ContentGenerationMonitoringService monitoring;
   private final Clock clock;
@@ -32,23 +36,27 @@ public class ContentGenerationAlertService {
           || "NO_GENERATION_DATA".equals(insight.code())) {
         continue;
       }
-      ContentGenerationAlert alert = alerts.findByAlertCode(insight.code())
-          .orElseGet(() -> new ContentGenerationAlert(insight.code(), insight.severity(),
-              insight.message(), insight.recommendation(), detectedAt));
-      if (alert.getId() != null) {
-        alert.recordDetection(insight.severity(), insight.message(),
-            insight.recommendation(), detectedAt);
-      }
-      alerts.save(alert);
+      alerts.recordDetection(insight.code(), insight.severity(), insight.message(),
+          insight.recommendation(), detectedAt);
       detected++;
     }
-    return new EvaluationResult(detected, alerts.findAllByOrderByLastDetectedAtDesc());
+    return new EvaluationResult(detected,
+        alerts.findAllByOrderByLastDetectedAtDesc(PageRequest.of(0, DEFAULT_PAGE_SIZE)));
   }
 
   @Transactional(readOnly = true)
-  public List<ContentGenerationAlert> list(ContentGenerationAlertStatus status) {
-    return status == null ? alerts.findAllByOrderByLastDetectedAtDesc()
-        : alerts.findAllByStatusOrderByLastDetectedAtDesc(status);
+  public List<ContentGenerationAlert> list(
+      ContentGenerationAlertStatus status, int page, int size) {
+    if (page < 0) {
+      throw new IllegalArgumentException("page cannot be negative");
+    }
+    if (size < 1 || size > MAX_PAGE_SIZE) {
+      throw new IllegalArgumentException("size must be between 1 and " + MAX_PAGE_SIZE);
+    }
+    PageRequest request = PageRequest.of(page, size);
+    return status == null
+        ? alerts.findAllByOrderByLastDetectedAtDesc(request)
+        : alerts.findAllByStatusOrderByLastDetectedAtDesc(status, request);
   }
 
   public ContentGenerationAlert acknowledge(Long id, String operator) {
