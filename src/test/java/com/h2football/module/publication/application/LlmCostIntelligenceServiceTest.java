@@ -17,12 +17,12 @@ class LlmCostIntelligenceServiceTest {
       mock(ContentGenerationMonitoringService.class);
 
   @Test
-  void exposesCompleteCostAndMonthlyProjectionOnlyWhenEveryRunIsCovered() {
+  void exposesCostAndIndependentPromptAndCompletionTokenCoverage() {
     Instant from = Instant.parse("2026-12-01T00:00:00Z");
     Instant to = Instant.parse("2026-12-11T00:00:00Z");
     when(monitoring.report(from, to)).thenReturn(report(from, to));
     GenerationBreakdown row = row("provider-a", "model-a", 10, 10, 1000L, 500L,
-        new BigDecimal("0.250000"));
+        new BigDecimal("0.250000"), 10, 10);
     when(runs.aggregateGenerationBreakdown(from, to)).thenReturn(List.of(row));
 
     var result = new LlmCostIntelligenceService(runs, monitoring, new BigDecimal("10"))
@@ -32,9 +32,12 @@ class LlmCostIntelligenceServiceTest {
     assertThat(result.completeCostUsd()).isEqualByComparingTo("0.250000");
     assertThat(result.costPerThousandTokensUsd()).isEqualByComparingTo("0.166667");
     assertThat(result.projectedMonthlyCostUsd()).isEqualByComparingTo("0.750000");
+    assertThat(result.promptTokenCoveragePercent()).isEqualTo(100.0);
+    assertThat(result.completionTokenCoveragePercent()).isEqualTo(100.0);
     assertThat(result.providers()).singleElement().satisfies(provider -> {
       assertThat(provider.costDataComplete()).isTrue();
       assertThat(provider.completeCostUsd()).isEqualByComparingTo("0.250000");
+      assertThat(provider.promptTokenCoveragePercent()).isEqualTo(100.0);
     });
   }
 
@@ -44,7 +47,8 @@ class LlmCostIntelligenceServiceTest {
     Instant to = Instant.parse("2026-12-11T00:00:00Z");
     when(monitoring.report(from, to)).thenReturn(report(from, to));
     when(runs.aggregateGenerationBreakdown(from, to)).thenReturn(List.of(
-        row("provider-a", "model-a", 10, 7, 1000L, 500L, new BigDecimal("0.175000"))));
+        row("provider-a", "model-a", 10, 7, 1000L, 500L,
+            new BigDecimal("0.175000"), 7, 8)));
 
     var result = new LlmCostIntelligenceService(runs, monitoring, BigDecimal.ZERO)
         .report(from, to);
@@ -53,8 +57,10 @@ class LlmCostIntelligenceServiceTest {
     assertThat(result.completeCostUsd()).isNull();
     assertThat(result.projectedMonthlyCostUsd()).isNull();
     assertThat(result.costCoveragePercent()).isEqualTo(70.0);
+    assertThat(result.promptTokenCoveragePercent()).isEqualTo(70.0);
+    assertThat(result.completionTokenCoveragePercent()).isEqualTo(80.0);
     assertThat(result.insights()).extracting(LlmCostIntelligenceService.CostInsight::code)
-        .contains("COST_TELEMETRY_INCOMPLETE");
+        .contains("COST_TELEMETRY_INCOMPLETE", "TOKEN_TELEMETRY_INCOMPLETE");
   }
 
   private ContentGenerationMonitoringService.MonitoringReport report(Instant from, Instant to) {
@@ -63,7 +69,8 @@ class LlmCostIntelligenceServiceTest {
   }
 
   private GenerationBreakdown row(String provider, String model, long count, long covered,
-      Long prompt, Long completion, BigDecimal cost) {
+      Long prompt, Long completion, BigDecimal cost, long promptCoverage,
+      long completionCoverage) {
     GenerationBreakdown row = mock(GenerationBreakdown.class);
     when(row.getProvider()).thenReturn(provider);
     when(row.getModel()).thenReturn(model);
@@ -71,6 +78,8 @@ class LlmCostIntelligenceServiceTest {
     when(row.getCostSampleCount()).thenReturn(covered);
     when(row.getPromptTokens()).thenReturn(prompt);
     when(row.getCompletionTokens()).thenReturn(completion);
+    when(row.getPromptTokenSampleCount()).thenReturn(promptCoverage);
+    when(row.getCompletionTokenSampleCount()).thenReturn(completionCoverage);
     when(row.getEstimatedCostUsd()).thenReturn(cost);
     return row;
   }
