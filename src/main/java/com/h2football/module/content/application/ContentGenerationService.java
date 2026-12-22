@@ -34,9 +34,13 @@ public class ContentGenerationService {
     this.providers = providers == null ? List.of() : List.copyOf(providers);
     this.runs = runs; this.budget = budget; this.breaker = breaker;
     this.validator = validator; this.quality = quality; this.evaluation = evaluation;
+    if (tokenCeiling < 1 || inputCostPerThousand == null || outputCostPerThousand == null
+        || inputCostPerThousand.signum() < 0 || outputCostPerThousand.signum() < 0) {
+      throw new IllegalArgumentException("Token ceiling and non-negative LLM prices are required");
+    }
     this.tokenCeiling = tokenCeiling;
-    this.inputCostPerThousand = inputCostPerThousand.max(BigDecimal.ZERO);
-    this.outputCostPerThousand = outputCostPerThousand.max(BigDecimal.ZERO);
+    this.inputCostPerThousand = inputCostPerThousand;
+    this.outputCostPerThousand = outputCostPerThousand;
   }
 
   public void generate(ContentDraft draft, ContentGenerationProvider.GenerationRequest request,
