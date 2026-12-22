@@ -50,14 +50,13 @@ public class TelegramBotApiAdapter implements TelegramPublisher, PublicationChan
 
   @Override
   public TelegramPublishResult publish(String text) {
-    if (!isConfigured() || channelId == null || channelId.isBlank()) {
+    if (!isConfigured()) {
       return new TelegramPublishResult(
-          false,
-          true,
-          null,
-          null,
-          "TELEGRAM_NOT_CONFIGURED",
-          "Telegram bot token or channel id is not configured");
+          false, true, null, null, "TELEGRAM_NOT_CONFIGURED", "Telegram bot token is not configured");
+    }
+    if (!isValidDestination(channelId)) {
+      return new TelegramPublishResult(
+          false, true, null, null, "TELEGRAM_INVALID_DESTINATION", "A valid Telegram chat id or channel username is required");
     }
     return send(channelId, text);
   }
@@ -95,6 +94,19 @@ public class TelegramBotApiAdapter implements TelegramPublisher, PublicationChan
   }
 
   private TelegramPublishResult send(String destination, String text) {
+    if (text == null || text.isBlank()) {
+      return new TelegramPublishResult(
+          false, true, null, null, "TELEGRAM_EMPTY_MESSAGE", "Telegram message text is required");
+    }
+    if (text.codePointCount(0, text.length()) > 4096) {
+      return new TelegramPublishResult(
+          false,
+          true,
+          null,
+          null,
+          "TELEGRAM_MESSAGE_TOO_LONG",
+          "Telegram message exceeds the 4096-character Bot API limit");
+    }
     return webClient
         .post()
         .uri("https://api.telegram.org/bot" + botToken + "/sendMessage")
