@@ -46,21 +46,22 @@ public class ModelMonitoringOperationsApplicationService {
     Instant now = clock.instant();
     var brier = report.brierScore();
     var goalMae = report.expectedGoalsMae();
-    runs.save(new ModelMonitoringRun(
-        report.seasonId(),
-        report.provider(),
-        report.modelVersion(),
-        ModelMonitoringStatus.valueOf(report.status().name()),
-        report.windowSize(),
-        report.thresholdPercent(),
-        report.evaluatedMatchCount(),
-        brier == null ? null : brier.baselineAverage(),
-        brier == null ? null : brier.recentAverage(),
-        brier == null ? null : brier.increasePercent(),
-        goalMae == null ? null : goalMae.baselineAverage(),
-        goalMae == null ? null : goalMae.recentAverage(),
-        goalMae == null ? null : goalMae.increasePercent(),
-        now));
+    runs.save(
+        new ModelMonitoringRun(
+            report.seasonId(),
+            report.provider(),
+            report.modelVersion(),
+            ModelMonitoringStatus.valueOf(report.status().name()),
+            report.windowSize(),
+            report.thresholdPercent(),
+            report.evaluatedMatchCount(),
+            brier == null ? null : brier.baselineAverage(),
+            brier == null ? null : brier.recentAverage(),
+            brier == null ? null : brier.increasePercent(),
+            goalMae == null ? null : goalMae.baselineAverage(),
+            goalMae == null ? null : goalMae.recentAverage(),
+            goalMae == null ? null : goalMae.increasePercent(),
+            now));
     if (report.degradationDetected()) {
       recordAlert(report, "BRIER_SCORE", report.brierScore(), now);
       recordAlert(report, "EXPECTED_GOALS_MAE", report.expectedGoalsMae(), now);
@@ -74,16 +75,27 @@ public class ModelMonitoringOperationsApplicationService {
       ModelDegradationMonitoringApplicationService.MetricComparison comparison,
       Instant now) {
     if (comparison == null || !comparison.degraded()) return;
-    ModelMonitoringAlert alert = alerts.findBySeasonIdAndProviderAndModelVersionAndMetricKey(
-        report.seasonId(), report.provider(), report.modelVersion(), metric)
-        .orElseGet(() -> new ModelMonitoringAlert(
-            report.seasonId(), report.provider(), report.modelVersion(), metric,
-            comparison.baselineAverage(), comparison.recentAverage(),
-            comparison.increasePercent(), now));
+    ModelMonitoringAlert alert =
+        alerts
+            .findBySeasonIdAndProviderAndModelVersionAndMetricKey(
+                report.seasonId(), report.provider(), report.modelVersion(), metric)
+            .orElseGet(
+                () ->
+                    new ModelMonitoringAlert(
+                        report.seasonId(),
+                        report.provider(),
+                        report.modelVersion(),
+                        metric,
+                        comparison.baselineAverage(),
+                        comparison.recentAverage(),
+                        comparison.increasePercent(),
+                        now));
     if (alert.getId() != null) {
       alert.recordDetection(
-          comparison.baselineAverage(), comparison.recentAverage(),
-          comparison.increasePercent(), now);
+          comparison.baselineAverage(),
+          comparison.recentAverage(),
+          comparison.increasePercent(),
+          now);
     }
     alerts.save(alert);
   }
@@ -100,16 +112,20 @@ public class ModelMonitoringOperationsApplicationService {
 
   @Transactional
   public ModelMonitoringAlert acknowledge(Long alertId, String actor) {
-    ModelMonitoringAlert alert = alerts.findById(alertId)
-        .orElseThrow(() -> new IllegalArgumentException("Monitoring alert not found"));
+    ModelMonitoringAlert alert =
+        alerts
+            .findById(alertId)
+            .orElseThrow(() -> new IllegalArgumentException("Monitoring alert not found"));
     alert.acknowledge(actor, clock.instant());
     return alert;
   }
 
   @Transactional
   public ModelMonitoringAlert resolve(Long alertId, String actor) {
-    ModelMonitoringAlert alert = alerts.findById(alertId)
-        .orElseThrow(() -> new IllegalArgumentException("Monitoring alert not found"));
+    ModelMonitoringAlert alert =
+        alerts
+            .findById(alertId)
+            .orElseThrow(() -> new IllegalArgumentException("Monitoring alert not found"));
     alert.resolve(actor, clock.instant());
     return alert;
   }

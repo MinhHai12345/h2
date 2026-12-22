@@ -30,7 +30,8 @@ public class PlayerApplicationService {
         identities.findCanonicalId(ResourceType.PLAYER, provider, externalId).orElse(null);
     if (canonicalId != null) {
       Player existing =
-          players.findById(canonicalId)
+          players
+              .findById(canonicalId)
               .orElseThrow(
                   () ->
                       new IllegalStateException(
@@ -40,8 +41,7 @@ public class PlayerApplicationService {
       return existing.getId();
     }
 
-    Player canonical =
-        new Player(input.name(), input.shortName(), input.slug(), input.position());
+    Player canonical = new Player(input.name(), input.shortName(), input.slug(), input.position());
     updateProviderDetails(canonical, input);
     canonical = players.save(canonical);
     identities.register(ResourceType.PLAYER, provider, externalId.trim(), canonical.getId());
@@ -82,7 +82,9 @@ public class PlayerApplicationService {
 
     public PlayerInput(
         String name, String shortName, String slug, String position, String photoUrl) {
-      this(name, shortName, slug, position, photoUrl, null, null, null, null, null, null, null, null);
+      this(
+          name, shortName, slug, position, photoUrl, null, null, null, null, null, null, null,
+          null);
     }
   }
 }

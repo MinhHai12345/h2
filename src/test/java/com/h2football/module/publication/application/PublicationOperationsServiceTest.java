@@ -30,9 +30,7 @@ class PublicationOperationsServiceTest {
 
   @BeforeEach
   void setUp() {
-    service =
-        new PublicationOperationsService(
-            publications, Clock.fixed(NOW, ZoneOffset.UTC), 15);
+    service = new PublicationOperationsService(publications, Clock.fixed(NOW, ZoneOffset.UTC), 15);
   }
 
   @Test
@@ -45,9 +43,11 @@ class PublicationOperationsServiceTest {
     when(publications.countByStatus(PublicationStatus.FAILED)).thenReturn(2L);
     when(publications.countByStatus(PublicationStatus.DELIVERY_UNKNOWN)).thenReturn(1L);
     when(publications.countByStatusAndPublishedAtAfter(
-        PublicationStatus.PUBLISHED, NOW.minusSeconds(86400))).thenReturn(3L);
+            PublicationStatus.PUBLISHED, NOW.minusSeconds(86400)))
+        .thenReturn(3L);
     when(publications.countByStatusAndUpdatedAtAfter(
-        PublicationStatus.FAILED, NOW.minusSeconds(86400))).thenReturn(1L);
+            PublicationStatus.FAILED, NOW.minusSeconds(86400)))
+        .thenReturn(1L);
 
     PublicationOperationsService.Summary summary = service.summary();
 
@@ -66,9 +66,10 @@ class PublicationOperationsServiceTest {
     Publication stale = org.mockito.Mockito.mock(Publication.class);
     Publication unknown = org.mockito.Mockito.mock(Publication.class);
     when(publications.findAllByStatusAndUpdatedAtBeforeOrderByUpdatedAtAsc(
-        PublicationStatus.SENDING, NOW.minusSeconds(900))).thenReturn(List.of(stale));
-    when(publications.findAllByStatusOrderByUpdatedAtAsc(
-        PublicationStatus.DELIVERY_UNKNOWN)).thenReturn(List.of(unknown));
+            PublicationStatus.SENDING, NOW.minusSeconds(900)))
+        .thenReturn(List.of(stale));
+    when(publications.findAllByStatusOrderByUpdatedAtAsc(PublicationStatus.DELIVERY_UNKNOWN))
+        .thenReturn(List.of(unknown));
 
     PublicationOperationsService.AttentionQueue queue = service.attentionQueue();
 
@@ -80,8 +81,8 @@ class PublicationOperationsServiceTest {
   @Test
   void filtersPublicationListByStatus() {
     PageRequest pageable = PageRequest.of(1, 10);
-    when(publications.findAllByStatusOrderByUpdatedAtDesc(
-        PublicationStatus.FAILED, pageable)).thenReturn(new PageImpl<>(List.of(), pageable, 0));
+    when(publications.findAllByStatusOrderByUpdatedAtDesc(PublicationStatus.FAILED, pageable))
+        .thenReturn(new PageImpl<>(List.of(), pageable, 0));
 
     assertThat(service.findAll(PublicationStatus.FAILED, pageable).getContent()).isEmpty();
     verify(publications).findAllByStatusOrderByUpdatedAtDesc(PublicationStatus.FAILED, pageable);
@@ -93,11 +94,11 @@ class PublicationOperationsServiceTest {
     Instant to = NOW.plusSeconds(86400);
     Publication scheduled = org.mockito.Mockito.mock(Publication.class);
     when(publications.findCalendarEvents(
-        List.of(PublicationStatus.SCHEDULED, PublicationStatus.CANCELLED),
-        PublicationStatus.PUBLISHED,
-        from,
-        to,
-        PageRequest.of(0, 500)))
+            List.of(PublicationStatus.SCHEDULED, PublicationStatus.CANCELLED),
+            PublicationStatus.PUBLISHED,
+            from,
+            to,
+            PageRequest.of(0, 500)))
         .thenReturn(List.of(scheduled));
 
     assertThat(service.findCalendarEvents(from, to)).containsExactly(scheduled);
@@ -107,15 +108,13 @@ class PublicationOperationsServiceTest {
   void rejectsInvalidOrOverlongCalendarRange() {
     assertThatThrownBy(() -> service.findCalendarEvents(NOW, NOW))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(
-        () -> service.findCalendarEvents(NOW, NOW.plusSeconds(94L * 86400)))
+    assertThatThrownBy(() -> service.findCalendarEvents(NOW, NOW.plusSeconds(94L * 86400)))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   void rejectsUnsafeStaleThreshold() {
-    assertThatThrownBy(
-        () -> new PublicationOperationsService(publications, Clock.systemUTC(), 0))
+    assertThatThrownBy(() -> new PublicationOperationsService(publications, Clock.systemUTC(), 0))
         .isInstanceOf(IllegalArgumentException.class);
   }
 }

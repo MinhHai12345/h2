@@ -52,11 +52,21 @@ public class TelegramBotApiAdapter implements TelegramPublisher, PublicationChan
   public TelegramPublishResult publish(String text) {
     if (!isConfigured()) {
       return new TelegramPublishResult(
-          false, true, null, null, "TELEGRAM_NOT_CONFIGURED", "Telegram bot token is not configured");
+          false,
+          true,
+          null,
+          null,
+          "TELEGRAM_NOT_CONFIGURED",
+          "Telegram bot token is not configured");
     }
     if (!isValidDestination(channelId)) {
       return new TelegramPublishResult(
-          false, true, null, null, "TELEGRAM_INVALID_DESTINATION", "A valid Telegram chat id or channel username is required");
+          false,
+          true,
+          null,
+          null,
+          "TELEGRAM_INVALID_DESTINATION",
+          "A valid Telegram chat id or channel username is required");
     }
     return send(channelId, text);
   }
@@ -67,7 +77,9 @@ public class TelegramBotApiAdapter implements TelegramPublisher, PublicationChan
       return failure("TELEGRAM_NOT_CONFIGURED", "Telegram bot token is not configured");
     }
     if (!isValidDestination(destination)) {
-      return failure("TELEGRAM_INVALID_DESTINATION", "A valid Telegram chat id or channel username is required");
+      return failure(
+          "TELEGRAM_INVALID_DESTINATION",
+          "A valid Telegram chat id or channel username is required");
     }
     if (content == null) {
       return failure("TELEGRAM_INVALID_CONTENT", "Publication content is required");
@@ -144,8 +156,7 @@ public class TelegramBotApiAdapter implements TelegramPublisher, PublicationChan
             ? "TELEGRAM_" + body.path("error_code").asInt()
             : "TELEGRAM_HTTP_" + httpStatus;
     String description = body.path("description").asText("Telegram API returned an error");
-    boolean definitiveFailure =
-        status.is4xxClientError() || (status.is2xxSuccessful() && !ok);
+    boolean definitiveFailure = status.is4xxClientError() || (status.is2xxSuccessful() && !ok);
     long retryAfter = body.path("parameters").path("retry_after").asLong(0);
     return new TelegramPublishResult(
         false,
@@ -159,8 +170,7 @@ public class TelegramBotApiAdapter implements TelegramPublisher, PublicationChan
 
   private boolean isValidDestination(String destination) {
     return destination != null
-        && (destination.matches("-?[0-9]{1,20}")
-            || destination.matches("@[A-Za-z0-9_]{5,32}"));
+        && (destination.matches("-?[0-9]{1,20}") || destination.matches("@[A-Za-z0-9_]{5,32}"));
   }
 
   private PublicationDeliveryResult failure(String code, String message) {

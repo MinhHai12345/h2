@@ -13,9 +13,16 @@ class ModelMonitoringAlertTest {
 
   @Test
   void acknowledgesAndResolvesAlert() {
-    ModelMonitoringAlert alert = new ModelMonitoringAlert(12L, Provider.SOFASCORE,
-        "model-v3", "BRIER_SCORE", new BigDecimal("0.1"), new BigDecimal("0.2"),
-        new BigDecimal("100"), NOW);
+    ModelMonitoringAlert alert =
+        new ModelMonitoringAlert(
+            12L,
+            Provider.SOFASCORE,
+            "model-v3",
+            "BRIER_SCORE",
+            new BigDecimal("0.1"),
+            new BigDecimal("0.2"),
+            new BigDecimal("100"),
+            NOW);
 
     alert.acknowledge("operator", NOW.plusSeconds(60));
     assertThat(alert.getStatus()).isEqualTo(ModelMonitoringAlertStatus.ACKNOWLEDGED);
@@ -28,9 +35,16 @@ class ModelMonitoringAlertTest {
 
   @Test
   void rejectsAcknowledgementAfterAlertWasAcknowledged() {
-    ModelMonitoringAlert alert = new ModelMonitoringAlert(12L, Provider.SOFASCORE,
-        "model-v3", "BRIER_SCORE", BigDecimal.ONE, new BigDecimal("2"),
-        new BigDecimal("100"), NOW);
+    ModelMonitoringAlert alert =
+        new ModelMonitoringAlert(
+            12L,
+            Provider.SOFASCORE,
+            "model-v3",
+            "BRIER_SCORE",
+            BigDecimal.ONE,
+            new BigDecimal("2"),
+            new BigDecimal("100"),
+            NOW);
     alert.acknowledge("operator", NOW.plusSeconds(1));
 
     assertThatThrownBy(() -> alert.acknowledge("operator", NOW.plusSeconds(2)))
@@ -39,14 +53,21 @@ class ModelMonitoringAlertTest {
 
   @Test
   void reopensResolvedAlertWhenDegradationIsDetectedAgain() {
-    ModelMonitoringAlert alert = new ModelMonitoringAlert(12L, Provider.SOFASCORE,
-        "model-v3", "BRIER_SCORE", new BigDecimal("0.1"), new BigDecimal("0.2"),
-        new BigDecimal("100"), NOW);
+    ModelMonitoringAlert alert =
+        new ModelMonitoringAlert(
+            12L,
+            Provider.SOFASCORE,
+            "model-v3",
+            "BRIER_SCORE",
+            new BigDecimal("0.1"),
+            new BigDecimal("0.2"),
+            new BigDecimal("100"),
+            NOW);
     alert.acknowledge("operator", NOW.plusSeconds(1));
     alert.resolve("operator", NOW.plusSeconds(2));
 
-    alert.recordDetection(new BigDecimal("0.1"), new BigDecimal("0.3"),
-        new BigDecimal("200"), NOW.plusSeconds(3));
+    alert.recordDetection(
+        new BigDecimal("0.1"), new BigDecimal("0.3"), new BigDecimal("200"), NOW.plusSeconds(3));
 
     assertThat(alert.getStatus()).isEqualTo(ModelMonitoringAlertStatus.OPEN);
     assertThat(alert.getAcknowledgedAt()).isNull();

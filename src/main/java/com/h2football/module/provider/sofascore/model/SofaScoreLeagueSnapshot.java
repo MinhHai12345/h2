@@ -14,7 +14,10 @@ public record SofaScoreLeagueSnapshot(
   }
 
   public SofaScoreLeagueSnapshot(
-      String externalId, String name, String slug, String categorySlug,
+      String externalId,
+      String name,
+      String slug,
+      String categorySlug,
       List<SofaScoreSeasonSnapshot> seasons) {
     this(externalId, name, slug, categorySlug, null, seasons);
   }

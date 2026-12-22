@@ -46,12 +46,7 @@ class SeasonMatchAnalyticsRefreshApplicationServiceTest {
     when(matches.findAllBySeasonIdOrderByKickoffAtAsc(9L))
         .thenReturn(
             List.of(
-                finished,
-                staleScheduled,
-                started,
-                upcomingReady,
-                upcomingInsufficient,
-                cancelled));
+                finished, staleScheduled, started, upcomingReady, upcomingInsufficient, cancelled));
 
     MatchAnalytics ready = mock(MatchAnalytics.class);
     when(ready.getStatus()).thenReturn(MatchAnalyticsStatus.READY);

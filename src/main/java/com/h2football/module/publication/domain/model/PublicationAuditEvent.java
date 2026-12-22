@@ -5,11 +5,16 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "publication_audit_events", indexes = {
-    @Index(name = "idx_publication_audit_publication_time", columnList = "publication_id, occurred_at")
-})
+@Table(
+    name = "publication_audit_events",
+    indexes = {
+      @Index(
+          name = "idx_publication_audit_publication_time",
+          columnList = "publication_id, occurred_at")
+    })
 public class PublicationAuditEvent extends AuditableEntity {
-  @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -42,9 +47,16 @@ public class PublicationAuditEvent extends AuditableEntity {
 
   protected PublicationAuditEvent() {}
 
-  public PublicationAuditEvent(Publication publication, String eventType, String previousStatus,
-      String newStatus, String providerPlatform, Integer attemptNumber, String actor,
-      String reason, Instant occurredAt) {
+  public PublicationAuditEvent(
+      Publication publication,
+      String eventType,
+      String previousStatus,
+      String newStatus,
+      String providerPlatform,
+      Integer attemptNumber,
+      String actor,
+      String reason,
+      Instant occurredAt) {
     if (publication == null || eventType == null || eventType.isBlank() || occurredAt == null) {
       throw new IllegalArgumentException("Audit event metadata is incomplete");
     }
@@ -59,14 +71,43 @@ public class PublicationAuditEvent extends AuditableEntity {
     this.occurredAt = occurredAt;
   }
 
-  public Long getId() { return id; }
-  public Publication getPublication() { return publication; }
-  public String getEventType() { return eventType; }
-  public String getPreviousStatus() { return previousStatus; }
-  public String getNewStatus() { return newStatus; }
-  public String getProviderPlatform() { return providerPlatform; }
-  public Integer getAttemptNumber() { return attemptNumber; }
-  public String getActor() { return actor; }
-  public String getReason() { return reason; }
-  public Instant getOccurredAt() { return occurredAt; }
+  public Long getId() {
+    return id;
+  }
+
+  public Publication getPublication() {
+    return publication;
+  }
+
+  public String getEventType() {
+    return eventType;
+  }
+
+  public String getPreviousStatus() {
+    return previousStatus;
+  }
+
+  public String getNewStatus() {
+    return newStatus;
+  }
+
+  public String getProviderPlatform() {
+    return providerPlatform;
+  }
+
+  public Integer getAttemptNumber() {
+    return attemptNumber;
+  }
+
+  public String getActor() {
+    return actor;
+  }
+
+  public String getReason() {
+    return reason;
+  }
+
+  public Instant getOccurredAt() {
+    return occurredAt;
+  }
 }

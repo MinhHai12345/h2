@@ -120,7 +120,8 @@ class SofaScoreSessionImpl implements SofaScoreSession {
       return new SofaScoreApiResponse(
           ((Number) result.get("status")).intValue(), (String) result.get("body"));
     } catch (Exception exception) {
-      throw new SofaScoreFetchException("Failed to fetch SofaScore endpoint " + endpoint, exception);
+      throw new SofaScoreFetchException(
+          "Failed to fetch SofaScore endpoint " + endpoint, exception);
     }
   }
 

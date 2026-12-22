@@ -157,21 +157,71 @@ public class Player extends AuditableEntity {
     return normalized;
   }
 
-  public Long getId() { return id; }
-  public String getName() { return name; }
-  public String getShortName() { return shortName; }
-  public String getSlug() { return slug; }
-  public String getPosition() { return position; }
-  public String getFirstName() { return firstName; }
-  public String getLastName() { return lastName; }
-  public String getKnownName() { return knownName; }
-  public String getNationality() { return nationality; }
-  public LocalDate getDateOfBirth() { return dateOfBirth; }
-  public Integer getHeightCm() { return heightCm; }
-  public BigDecimal getWeightKg() { return weightKg; }
-  public String getPreferredFoot() { return preferredFoot; }
-  public String getPrimaryPosition() { return primaryPosition; }
-  public String getSecondaryPosition() { return secondaryPosition; }
-  public String getPhotoUrl() { return photoUrl; }
-  public boolean isActive() { return active; }
+  public Long getId() {
+    return id;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public String getShortName() {
+    return shortName;
+  }
+
+  public String getSlug() {
+    return slug;
+  }
+
+  public String getPosition() {
+    return position;
+  }
+
+  public String getFirstName() {
+    return firstName;
+  }
+
+  public String getLastName() {
+    return lastName;
+  }
+
+  public String getKnownName() {
+    return knownName;
+  }
+
+  public String getNationality() {
+    return nationality;
+  }
+
+  public LocalDate getDateOfBirth() {
+    return dateOfBirth;
+  }
+
+  public Integer getHeightCm() {
+    return heightCm;
+  }
+
+  public BigDecimal getWeightKg() {
+    return weightKg;
+  }
+
+  public String getPreferredFoot() {
+    return preferredFoot;
+  }
+
+  public String getPrimaryPosition() {
+    return primaryPosition;
+  }
+
+  public String getSecondaryPosition() {
+    return secondaryPosition;
+  }
+
+  public String getPhotoUrl() {
+    return photoUrl;
+  }
+
+  public boolean isActive() {
+    return active;
+  }
 }

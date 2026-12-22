@@ -18,16 +18,21 @@ public class AnalyticsModelStrategyResolver {
   public AnalyticsModelStrategyResolver(
       ModelRegistryEntryRepository registry, List<AnalyticsModelStrategy> strategies) {
     this.registry = registry;
-    this.strategies = strategies.stream().collect(Collectors.toUnmodifiableMap(
-        AnalyticsModelStrategy::modelVersion, Function.identity()));
+    this.strategies =
+        strategies.stream()
+            .collect(
+                Collectors.toUnmodifiableMap(
+                    AnalyticsModelStrategy::modelVersion, Function.identity()));
   }
 
   @Transactional(readOnly = true)
   public AnalyticsModelStrategy resolve(Provider provider) {
     if (provider == null) throw new IllegalArgumentException("provider is required");
-    String selectedVersion = registry.findFirstByProviderAndStatus(provider, ModelRegistryStatus.CHAMPION)
-        .map(entry -> entry.getModelVersion())
-        .orElse(PoissonEmaPlayerImpactModelStrategy.MODEL_VERSION);
+    String selectedVersion =
+        registry
+            .findFirstByProviderAndStatus(provider, ModelRegistryStatus.CHAMPION)
+            .map(entry -> entry.getModelVersion())
+            .orElse(PoissonEmaPlayerImpactModelStrategy.MODEL_VERSION);
     return requireAvailable(selectedVersion);
   }
 

@@ -52,8 +52,7 @@ class ExternalIdentityServiceTest {
                 new ExternalIdentity(ResourceType.TEAM, Provider.SOFASCORE, "100", 42L),
                 new ExternalIdentity(ResourceType.TEAM, Provider.SOFASCORE, "101", 42L)));
 
-    assertThatThrownBy(
-            () -> service.findExternalId(ResourceType.TEAM, Provider.SOFASCORE, 42L))
+    assertThatThrownBy(() -> service.findExternalId(ResourceType.TEAM, Provider.SOFASCORE, 42L))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("Multiple external identities");
   }
@@ -81,8 +80,7 @@ class ExternalIdentityServiceTest {
             ResourceType.LEAGUE, Provider.SOFASCORE, "17"))
         .thenReturn(Optional.of(existing));
 
-    service.updateProviderSlugs(
-        ResourceType.LEAGUE, Provider.SOFASCORE, "17", null, " ");
+    service.updateProviderSlugs(ResourceType.LEAGUE, Provider.SOFASCORE, "17", null, " ");
 
     assertThat(existing.getSlug()).isEqualTo("premier-league");
     assertThat(existing.getCategorySlug()).isEqualTo("england");
@@ -114,13 +112,11 @@ class ExternalIdentityServiceTest {
         .thenReturn(Optional.empty());
     when(registrations.insert(any(ExternalIdentity.class)))
         .thenThrow(new DataIntegrityViolationException("unique identity key"));
-    when(registrations.findBySource(
-            ResourceType.MATCH, Provider.SOFASCORE, "match-race"))
+    when(registrations.findBySource(ResourceType.MATCH, Provider.SOFASCORE, "match-race"))
         .thenReturn(Optional.of(existing));
 
     ExternalIdentity result =
-        concurrentSafeService.register(
-            ResourceType.MATCH, Provider.SOFASCORE, "match-race", 700L);
+        concurrentSafeService.register(ResourceType.MATCH, Provider.SOFASCORE, "match-race", 700L);
 
     assertThat(result).isSameAs(existing);
     verify(registrations).insert(any(ExternalIdentity.class));
@@ -139,8 +135,7 @@ class ExternalIdentityServiceTest {
         .thenReturn(Optional.empty());
     when(registrations.insert(any(ExternalIdentity.class)))
         .thenThrow(new DataIntegrityViolationException("unique identity key"));
-    when(registrations.findBySource(
-            ResourceType.MATCH, Provider.SOFASCORE, "match-race"))
+    when(registrations.findBySource(ResourceType.MATCH, Provider.SOFASCORE, "match-race"))
         .thenReturn(Optional.of(existing));
 
     assertThatThrownBy(

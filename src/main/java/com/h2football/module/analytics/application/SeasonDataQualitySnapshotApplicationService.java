@@ -34,7 +34,10 @@ public class SeasonDataQualitySnapshotApplicationService {
 
   @Transactional
   public SnapshotResponse capture(Long executionId, Long seasonId, Provider provider) {
-    if (executionId == null || executionId <= 0 || seasonId == null || seasonId <= 0
+    if (executionId == null
+        || executionId <= 0
+        || seasonId == null
+        || seasonId <= 0
         || provider == null) {
       throw new IllegalArgumentException("Execution, season and provider are required");
     }
@@ -42,15 +45,28 @@ public class SeasonDataQualitySnapshotApplicationService {
     if (existing.isPresent()) return SnapshotResponse.from(existing.get());
 
     SeasonAnalyticsDataQualityReport report = dataQuality.assess(seasonId, provider);
-    SeasonDataQualitySnapshot snapshot = new SeasonDataQualitySnapshot(
-        executionId, seasonId, provider, Instant.now(clock), report.status().name(),
-        report.totalMatches(), report.finishedMatches(), report.finishedMatchesMissingScores(),
-        report.scoreCompletenessPercentage(), report.eligibleFinishedMatches(),
-        report.matchesWithExpectedGoalsForBothTeams(), report.matchesMissingExpectedGoals(),
-        report.expectedGoalsCoveragePercentage(), report.matchesWithAnalytics(),
-        report.readyAnalytics(), report.insufficientAnalytics(), report.matchesWithoutAnalytics(),
-        report.analyticsCoveragePercentage(), report.readyAnalyticsPercentage(),
-        report.totalIssueCount());
+    SeasonDataQualitySnapshot snapshot =
+        new SeasonDataQualitySnapshot(
+            executionId,
+            seasonId,
+            provider,
+            Instant.now(clock),
+            report.status().name(),
+            report.totalMatches(),
+            report.finishedMatches(),
+            report.finishedMatchesMissingScores(),
+            report.scoreCompletenessPercentage(),
+            report.eligibleFinishedMatches(),
+            report.matchesWithExpectedGoalsForBothTeams(),
+            report.matchesMissingExpectedGoals(),
+            report.expectedGoalsCoveragePercentage(),
+            report.matchesWithAnalytics(),
+            report.readyAnalytics(),
+            report.insufficientAnalytics(),
+            report.matchesWithoutAnalytics(),
+            report.analyticsCoveragePercentage(),
+            report.readyAnalyticsPercentage(),
+            report.totalIssueCount());
     return SnapshotResponse.from(snapshots.save(snapshot));
   }
 
@@ -65,42 +81,87 @@ public class SeasonDataQualitySnapshotApplicationService {
     Instant to = Instant.now(clock);
     Instant from = to.minus(days, ChronoUnit.DAYS);
     List<SeasonDataQualitySnapshot> fetched =
-        snapshots.findTop366BySeasonIdAndProviderAndCapturedAtGreaterThanEqualAndCapturedAtLessThanEqualOrderByCapturedAtDesc(
-            seasonId, provider, from, to);
+        snapshots
+            .findTop366BySeasonIdAndProviderAndCapturedAtGreaterThanEqualAndCapturedAtLessThanEqualOrderByCapturedAtDesc(
+                seasonId, provider, from, to);
     boolean truncated = fetched.size() > MAX_SNAPSHOTS;
-    List<SeasonDataQualitySnapshot> rows = new ArrayList<>(
-        truncated ? fetched.subList(0, MAX_SNAPSHOTS) : fetched);
+    List<SeasonDataQualitySnapshot> rows =
+        new ArrayList<>(truncated ? fetched.subList(0, MAX_SNAPSHOTS) : fetched);
     rows.sort(Comparator.comparing(SeasonDataQualitySnapshot::getCapturedAt));
     List<SnapshotResponse> history = rows.stream().map(SnapshotResponse::from).toList();
     SnapshotResponse first = history.isEmpty() ? null : history.get(0);
     SnapshotResponse latest = history.isEmpty() ? null : history.get(history.size() - 1);
-    CoverageChange change = first == null || latest == null ? null : new CoverageChange(
-        latest.scoreCompletenessPercentage().subtract(first.scoreCompletenessPercentage()),
-        latest.expectedGoalsCoveragePercentage().subtract(first.expectedGoalsCoveragePercentage()),
-        latest.analyticsCoveragePercentage().subtract(first.analyticsCoveragePercentage()),
-        latest.readyAnalyticsPercentage().subtract(first.readyAnalyticsPercentage()),
-        latest.totalIssueCount() - first.totalIssueCount());
-    return new HistoryReport(seasonId, provider, days, from, to, history.size(),
-        MAX_SNAPSHOTS, truncated, first, latest, change, history, Instant.now(clock));
+    CoverageChange change =
+        first == null || latest == null
+            ? null
+            : new CoverageChange(
+                latest.scoreCompletenessPercentage().subtract(first.scoreCompletenessPercentage()),
+                latest
+                    .expectedGoalsCoveragePercentage()
+                    .subtract(first.expectedGoalsCoveragePercentage()),
+                latest.analyticsCoveragePercentage().subtract(first.analyticsCoveragePercentage()),
+                latest.readyAnalyticsPercentage().subtract(first.readyAnalyticsPercentage()),
+                latest.totalIssueCount() - first.totalIssueCount());
+    return new HistoryReport(
+        seasonId,
+        provider,
+        days,
+        from,
+        to,
+        history.size(),
+        MAX_SNAPSHOTS,
+        truncated,
+        first,
+        latest,
+        change,
+        history,
+        Instant.now(clock));
   }
 
   public record SnapshotResponse(
-      Long id, Long executionId, Long seasonId, Provider provider, Instant capturedAt,
-      String status, int totalMatches, int finishedMatches, int finishedMatchesMissingScores,
-      BigDecimal scoreCompletenessPercentage, int eligibleFinishedMatches,
-      int matchesWithExpectedGoalsForBothTeams, int matchesMissingExpectedGoals,
-      BigDecimal expectedGoalsCoveragePercentage, int matchesWithAnalytics, int readyAnalytics,
-      int insufficientAnalytics, int matchesWithoutAnalytics, BigDecimal analyticsCoveragePercentage,
-      BigDecimal readyAnalyticsPercentage, int totalIssueCount) {
+      Long id,
+      Long executionId,
+      Long seasonId,
+      Provider provider,
+      Instant capturedAt,
+      String status,
+      int totalMatches,
+      int finishedMatches,
+      int finishedMatchesMissingScores,
+      BigDecimal scoreCompletenessPercentage,
+      int eligibleFinishedMatches,
+      int matchesWithExpectedGoalsForBothTeams,
+      int matchesMissingExpectedGoals,
+      BigDecimal expectedGoalsCoveragePercentage,
+      int matchesWithAnalytics,
+      int readyAnalytics,
+      int insufficientAnalytics,
+      int matchesWithoutAnalytics,
+      BigDecimal analyticsCoveragePercentage,
+      BigDecimal readyAnalyticsPercentage,
+      int totalIssueCount) {
     static SnapshotResponse from(SeasonDataQualitySnapshot row) {
-      return new SnapshotResponse(row.getId(), row.getExecutionId(), row.getSeasonId(),
-          row.getProvider(), row.getCapturedAt(), row.getStatus(), row.getTotalMatches(),
-          row.getFinishedMatches(), row.getFinishedMatchesMissingScores(),
-          row.getScoreCompletenessPercentage(), row.getEligibleFinishedMatches(),
-          row.getMatchesWithExpectedGoalsForBothTeams(), row.getMatchesMissingExpectedGoals(),
-          row.getExpectedGoalsCoveragePercentage(), row.getMatchesWithAnalytics(),
-          row.getReadyAnalytics(), row.getInsufficientAnalytics(), row.getMatchesWithoutAnalytics(),
-          row.getAnalyticsCoveragePercentage(), row.getReadyAnalyticsPercentage(),
+      return new SnapshotResponse(
+          row.getId(),
+          row.getExecutionId(),
+          row.getSeasonId(),
+          row.getProvider(),
+          row.getCapturedAt(),
+          row.getStatus(),
+          row.getTotalMatches(),
+          row.getFinishedMatches(),
+          row.getFinishedMatchesMissingScores(),
+          row.getScoreCompletenessPercentage(),
+          row.getEligibleFinishedMatches(),
+          row.getMatchesWithExpectedGoalsForBothTeams(),
+          row.getMatchesMissingExpectedGoals(),
+          row.getExpectedGoalsCoveragePercentage(),
+          row.getMatchesWithAnalytics(),
+          row.getReadyAnalytics(),
+          row.getInsufficientAnalytics(),
+          row.getMatchesWithoutAnalytics(),
+          row.getAnalyticsCoveragePercentage(),
+          row.getReadyAnalyticsPercentage(),
           row.getTotalIssueCount());
     }
   }
@@ -113,9 +174,17 @@ public class SeasonDataQualitySnapshotApplicationService {
       int issueCountChange) {}
 
   public record HistoryReport(
-      Long seasonId, Provider provider, int requestedDays, Instant from, Instant to,
-      int sampledSnapshots, int sampleLimit, boolean truncated,
-      SnapshotResponse firstSnapshot, SnapshotResponse latestSnapshot,
-      CoverageChange changeSinceFirstSnapshot, List<SnapshotResponse> snapshots,
+      Long seasonId,
+      Provider provider,
+      int requestedDays,
+      Instant from,
+      Instant to,
+      int sampledSnapshots,
+      int sampleLimit,
+      boolean truncated,
+      SnapshotResponse firstSnapshot,
+      SnapshotResponse latestSnapshot,
+      CoverageChange changeSinceFirstSnapshot,
+      List<SnapshotResponse> snapshots,
       Instant generatedAt) {}
 }

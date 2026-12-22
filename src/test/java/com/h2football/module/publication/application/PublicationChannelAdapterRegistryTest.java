@@ -35,8 +35,7 @@ class PublicationChannelAdapterRegistryTest {
     when(first.platform()).thenReturn(PublicationPlatform.FACEBOOK);
     when(second.platform()).thenReturn(PublicationPlatform.FACEBOOK);
 
-    assertThatThrownBy(
-            () -> new PublicationChannelAdapterRegistry(List.of(first, second)))
+    assertThatThrownBy(() -> new PublicationChannelAdapterRegistry(List.of(first, second)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("Duplicate publication adapter");
   }

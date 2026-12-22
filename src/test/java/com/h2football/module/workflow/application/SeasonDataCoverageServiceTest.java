@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.workflow.application.SeasonDataCoverageService.CoverageGap;
 import com.h2football.module.workflow.application.SeasonDataCoverageService.MissingDataType;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,8 +35,8 @@ class SeasonDataCoverageServiceTest {
     Instant kickoff = Instant.parse("2026-11-19T18:00:00Z");
     CoverageGap gap =
         new CoverageGap(501L, kickoff, 12, 10L, 20L, 2, 1, MissingDataType.EXPECTED_GOALS);
-    when(jdbcTemplate.queryForObject(anyString(), org.mockito.ArgumentMatchers.eq(Integer.class),
-            any(Object[].class)))
+    when(jdbcTemplate.queryForObject(
+            anyString(), org.mockito.ArgumentMatchers.eq(Integer.class), any(Object[].class)))
         .thenReturn(7);
     when(jdbcTemplate.query(
             anyString(),
@@ -55,8 +54,8 @@ class SeasonDataCoverageServiceTest {
 
   @Test
   void returnsEmptyPageWhenNoCoverageGapsExist() {
-    when(jdbcTemplate.queryForObject(anyString(), org.mockito.ArgumentMatchers.eq(Integer.class),
-            any(Object[].class)))
+    when(jdbcTemplate.queryForObject(
+            anyString(), org.mockito.ArgumentMatchers.eq(Integer.class), any(Object[].class)))
         .thenReturn(0);
     when(jdbcTemplate.query(
             anyString(),

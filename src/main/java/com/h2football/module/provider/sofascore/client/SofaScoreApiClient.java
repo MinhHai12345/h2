@@ -130,7 +130,8 @@ public class SofaScoreApiClient {
       pauseBeforeRetry(endpoint, attempt);
     }
     if (lastFailure != null) throw lastFailure;
-    throw new SofaScoreFetchException("SofaScore request retry loop ended unexpectedly: " + endpoint);
+    throw new SofaScoreFetchException(
+        "SofaScore request retry loop ended unexpectedly: " + endpoint);
   }
 
   private boolean isRetryableStatus(int status) {

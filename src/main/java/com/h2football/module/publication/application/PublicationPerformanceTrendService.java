@@ -26,8 +26,7 @@ public class PublicationPerformanceTrendService {
 
   public PerformanceTrendReport report(Instant from, Instant to) {
     validateRange(from, to);
-    List<PublicationDailyAggregate> aggregates =
-        publications.aggregatePublicationTrends(from, to);
+    List<PublicationDailyAggregate> aggregates = publications.aggregatePublicationTrends(from, to);
 
     Map<LocalDate, Counter> daily = new TreeMap<>();
     Map<String, Map<LocalDate, Counter>> channels = new TreeMap<>();
@@ -35,7 +34,8 @@ public class PublicationPerformanceTrendService {
       PublicationStatus status = PublicationStatus.valueOf(aggregate.getStatus());
       long count = aggregate.getPublicationCount();
       long attempts = aggregate.getTotalAttempts() == null ? 0L : aggregate.getTotalAttempts();
-      daily.computeIfAbsent(aggregate.getActivityDate(), ignored -> new Counter())
+      daily
+          .computeIfAbsent(aggregate.getActivityDate(), ignored -> new Counter())
           .add(status, count, attempts);
       channels
           .computeIfAbsent(aggregate.getChannelId(), ignored -> new TreeMap<>())
@@ -49,8 +49,7 @@ public class PublicationPerformanceTrendService {
     channels.forEach(
         (channelId, points) -> {
           List<DailyTrend> channelPoints = new ArrayList<>();
-          points.forEach(
-              (date, counter) -> channelPoints.add(counter.toDailyTrend(date)));
+          points.forEach((date, counter) -> channelPoints.add(counter.toDailyTrend(date)));
           channelTrends.add(new ChannelTrend(channelId, channelPoints));
         });
     return new PerformanceTrendReport(from, to, dailyTrends, channelTrends);

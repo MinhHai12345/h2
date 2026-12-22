@@ -34,7 +34,8 @@ class TelegramBotApiAdapterTest {
     TelegramBotApiAdapter adapter =
         new TelegramBotApiAdapter(builder, "123:test-token", "@h2football", 5000);
     PublicationDeliveryResult result =
-        adapter.publish("@h2football", new PublicationContent("Match insight", "xG analysis", null));
+        adapter.publish(
+            "@h2football", new PublicationContent("Match insight", "xG analysis", null));
 
     assertTrue(result.delivered());
     assertEquals("9876", result.externalPostId());
@@ -58,7 +59,8 @@ class TelegramBotApiAdapterTest {
     TelegramBotApiAdapter adapter =
         new TelegramBotApiAdapter(builder, "123:test-token", "@h2football", 5000);
     PublicationDeliveryResult result =
-        adapter.publish("@h2football", new PublicationContent("Match insight", "xG analysis", null));
+        adapter.publish(
+            "@h2football", new PublicationContent("Match insight", "xG analysis", null));
 
     assertEquals(PublicationDeliveryResult.Outcome.DEFINITIVE_FAILURE, result.outcome());
     assertEquals(429, result.httpStatus());

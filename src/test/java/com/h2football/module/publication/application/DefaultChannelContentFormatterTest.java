@@ -26,8 +26,7 @@ class DefaultChannelContentFormatterTest {
 
   @Test
   void rejectsTelegramMessagesOverBotApiLimitWithoutTruncatingThem() {
-    PublicationContent oversized =
-        new PublicationContent("Title", "x".repeat(4100), null);
+    PublicationContent oversized = new PublicationContent("Title", "x".repeat(4100), null);
 
     assertThatIllegalArgumentException()
         .isThrownBy(() -> formatter.format(PublicationPlatform.TELEGRAM, oversized))

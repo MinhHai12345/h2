@@ -24,7 +24,9 @@ public class LeagueApplicationService {
   }
 
   @Transactional(readOnly = true)
-  public List<League> findAll() { return leagues.findAll(); }
+  public List<League> findAll() {
+    return leagues.findAll();
+  }
 
   @Transactional(readOnly = true)
   public League get(Long id) {

@@ -22,8 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class EditorialExperimentAllocationController {
   private final EditorialExperimentAllocationService allocation;
 
-  public EditorialExperimentAllocationController(
-      EditorialExperimentAllocationService allocation) {
+  public EditorialExperimentAllocationController(EditorialExperimentAllocationService allocation) {
     this.allocation = allocation;
   }
 
@@ -31,11 +30,11 @@ public class EditorialExperimentAllocationController {
   @ResponseStatus(HttpStatus.CREATED)
   public EditorialExperimentService.AssignmentResponse allocate(
       @PathVariable @Positive Long experimentId,
-      @RequestHeader(name = "Idempotency-Key", required = false) @Size(max = 100)
-          String requestKey,
+      @RequestHeader(name = "Idempotency-Key", required = false) @Size(max = 100) String requestKey,
       @Valid @RequestBody AllocateDraftRequest request) {
     return allocation.allocate(
-        experimentId, new EditorialExperimentService.AllocateDraftRequest(request.draftId()),
+        experimentId,
+        new EditorialExperimentService.AllocateDraftRequest(request.draftId()),
         requestKey);
   }
 

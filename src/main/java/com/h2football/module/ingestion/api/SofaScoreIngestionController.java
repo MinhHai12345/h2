@@ -1,16 +1,16 @@
 package com.h2football.module.ingestion.api;
 
+import com.h2football.module.ingestion.application.SofaScoreCurrentSeasonMatchDetailIngestionService;
+import com.h2football.module.ingestion.application.SofaScoreCurrentSeasonMatchIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreDatabaseMasterDataIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreMasterDataIngestionService;
-import com.h2football.module.ingestion.application.SofaScorePageUrlService;
 import com.h2football.module.ingestion.application.SofaScoreMatchIncidentIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreMatchIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreMatchLineupIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreMatchStatisticsIngestionService;
+import com.h2football.module.ingestion.application.SofaScorePageUrlService;
 import com.h2football.module.ingestion.application.SofaScorePlayerMatchStatisticsIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreSeasonMatchIngestionService;
-import com.h2football.module.ingestion.application.SofaScoreCurrentSeasonMatchIngestionService;
-import com.h2football.module.ingestion.application.SofaScoreCurrentSeasonMatchDetailIngestionService;
 import com.h2football.module.ingestion.application.SofaScoreStandingsIngestionService;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import java.util.List;
@@ -61,8 +61,7 @@ public class SofaScoreIngestionController {
   }
 
   @PostMapping("/leagues/sync")
-  public ResponseEntity<?> syncLeagues(
-      @RequestBody(required = false) LeagueSyncRequest request) {
+  public ResponseEntity<?> syncLeagues(@RequestBody(required = false) LeagueSyncRequest request) {
     List<Long> ids = request == null ? List.of() : request.tournamentIds();
     return ResponseEntity.ok(masterDataIngestion.syncLeagues(ids));
   }

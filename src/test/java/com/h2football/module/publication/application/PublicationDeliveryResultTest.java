@@ -12,11 +12,7 @@ class PublicationDeliveryResultTest {
         .isThrownBy(
             () ->
                 new PublicationDeliveryResult(
-                    PublicationDeliveryResult.Outcome.DELIVERED,
-                    null,
-                    200,
-                    null,
-                    "accepted"))
+                    PublicationDeliveryResult.Outcome.DELIVERED, null, 200, null, "accepted"))
         .withMessageContaining("external post id");
   }
 

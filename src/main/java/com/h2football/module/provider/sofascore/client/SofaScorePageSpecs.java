@@ -51,27 +51,47 @@ public final class SofaScorePageSpecs {
   public static SofaScorePageSpec standings(
       String webUrl, long tournamentId, long seasonId, String categorySlug, String tournamentSlug) {
     return tournamentSeasonPage(
-        webUrl, tournamentId, seasonId, categorySlug, tournamentSlug,
+        webUrl,
+        tournamentId,
+        seasonId,
+        categorySlug,
+        tournamentSlug,
         "/api/v1/unique-tournament/" + tournamentId + "/season/" + seasonId + "/standings/total");
   }
 
   public static SofaScorePageSpec tournamentRounds(
       String webUrl, long tournamentId, long seasonId, String categorySlug, String tournamentSlug) {
     return tournamentSeasonPage(
-        webUrl, tournamentId, seasonId, categorySlug, tournamentSlug,
+        webUrl,
+        tournamentId,
+        seasonId,
+        categorySlug,
+        tournamentSlug,
         "/api/v1/unique-tournament/" + tournamentId + "/season/" + seasonId + "/rounds");
   }
 
   public static SofaScorePageSpec eventsByRound(
-      String webUrl, long tournamentId, long seasonId, String categorySlug, String tournamentSlug,
-      SofaScoreDtos.TournamentRound round, int page) {
+      String webUrl,
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug,
+      SofaScoreDtos.TournamentRound round,
+      int page) {
     if (round == null || round.round() == null || round.round() <= 0) {
       throw new IllegalArgumentException("round number must be positive");
     }
     if (page < 0) throw new IllegalArgumentException("page must not be negative");
-    String endpoint = "/api/v1/unique-tournament/" + tournamentId + "/season/" + seasonId
-        + "/events/round/" + round.round() + roundQuery(round, page);
-    return tournamentSeasonPage(webUrl, tournamentId, seasonId, categorySlug, tournamentSlug, endpoint);
+    String endpoint =
+        "/api/v1/unique-tournament/"
+            + tournamentId
+            + "/season/"
+            + seasonId
+            + "/events/round/"
+            + round.round()
+            + roundQuery(round, page);
+    return tournamentSeasonPage(
+        webUrl, tournamentId, seasonId, categorySlug, tournamentSlug, endpoint);
   }
 
   public static String roundQuery(SofaScoreDtos.TournamentRound round, int page) {
@@ -79,25 +99,44 @@ public final class SofaScorePageSpecs {
     if (page < 0) throw new IllegalArgumentException("page must not be negative");
     StringBuilder query = new StringBuilder("?page=").append(page);
     if (round.slug() != null && !round.slug().isBlank()) {
-      query.append("&slug=").append(java.net.URLEncoder.encode(
-          round.slug(), java.nio.charset.StandardCharsets.UTF_8));
+      query
+          .append("&slug=")
+          .append(
+              java.net.URLEncoder.encode(round.slug(), java.nio.charset.StandardCharsets.UTF_8));
     }
     if (round.prefix() != null && !round.prefix().isBlank()) {
-      query.append("&prefix=").append(java.net.URLEncoder.encode(
-          round.prefix(), java.nio.charset.StandardCharsets.UTF_8));
+      query
+          .append("&prefix=")
+          .append(
+              java.net.URLEncoder.encode(round.prefix(), java.nio.charset.StandardCharsets.UTF_8));
     }
     return query.toString();
   }
 
   public static SofaScorePageSpec events(
-      String webUrl, long tournamentId, long seasonId, String categorySlug, String tournamentSlug,
-      SofaScoreEventWindow window, int page) {
+      String webUrl,
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug,
+      SofaScoreEventWindow window,
+      int page) {
     if (window == null) throw new IllegalArgumentException("window must not be null");
     if (page < 0) throw new IllegalArgumentException("page must not be negative");
     return tournamentSeasonPage(
-        webUrl, tournamentId, seasonId, categorySlug, tournamentSlug,
-        "/api/v1/unique-tournament/" + tournamentId + "/season/" + seasonId
-            + "/events/" + window.pathSegment() + "/" + page);
+        webUrl,
+        tournamentId,
+        seasonId,
+        categorySlug,
+        tournamentSlug,
+        "/api/v1/unique-tournament/"
+            + tournamentId
+            + "/season/"
+            + seasonId
+            + "/events/"
+            + window.pathSegment()
+            + "/"
+            + page);
   }
 
   public static SofaScorePageSpec eventDetails(String webUrl, long eventId, String resource) {
@@ -135,14 +174,26 @@ public final class SofaScorePageSpecs {
   }
 
   private static SofaScorePageSpec tournamentSeasonPage(
-      String webUrl, long tournamentId, long seasonId, String categorySlug,
-      String tournamentSlug, String endpoint) {
+      String webUrl,
+      long tournamentId,
+      long seasonId,
+      String categorySlug,
+      String tournamentSlug,
+      String endpoint) {
     requirePositive(tournamentId, "tournamentId");
     requirePositive(seasonId, "seasonId");
     String category = requireSlug(categorySlug, "categorySlug");
     String tournament = requireSlug(tournamentSlug, "tournamentSlug");
-    String url = normalizeBaseUrl(webUrl) + "/football/tournament/" + category + "/"
-        + tournament + "/" + tournamentId + "#id:" + seasonId;
+    String url =
+        normalizeBaseUrl(webUrl)
+            + "/football/tournament/"
+            + category
+            + "/"
+            + tournament
+            + "/"
+            + tournamentId
+            + "#id:"
+            + seasonId;
     return new SofaScorePageSpec(url, List.of(SofaScoreEndpointSpec.required(endpoint)));
   }
 
@@ -159,7 +210,8 @@ public final class SofaScorePageSpecs {
   }
 
   private static String normalizeBaseUrl(String value) {
-    if (value == null || value.isBlank()) throw new IllegalArgumentException("SofaScore web URL must not be blank");
+    if (value == null || value.isBlank())
+      throw new IllegalArgumentException("SofaScore web URL must not be blank");
     String base = value.trim().replaceAll("/+$", "");
     if (!base.startsWith("https://") && !base.startsWith("http://")) {
       throw new IllegalArgumentException("SofaScore web URL must use HTTP or HTTPS");

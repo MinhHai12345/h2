@@ -58,8 +58,8 @@ class SeasonAnalyticsDataQualityQuartzSchedulerTest {
     properties.setEnabled(true);
     properties.setSeasonIds(java.util.List.of());
 
-    assertThatThrownBy(() ->
-        new SeasonAnalyticsDataQualityQuartzScheduler(scheduler, properties).register())
+    assertThatThrownBy(
+            () -> new SeasonAnalyticsDataQualityQuartzScheduler(scheduler, properties).register())
         .isInstanceOf(IllegalStateException.class);
     verifyNoInteractions(scheduler);
   }

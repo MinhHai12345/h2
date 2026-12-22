@@ -27,7 +27,8 @@ public final class SofaScoreDtos {
   public record SeasonsResponse(@JsonProperty("seasons") List<Season> seasons) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Season(Long id, String name, String year, @JsonProperty("isCurrent") boolean current) {}
+  public record Season(
+      Long id, String name, String year, @JsonProperty("isCurrent") boolean current) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record StandingsResponse(@JsonProperty("standings") List<StandingGroup> standings) {}
@@ -36,9 +37,17 @@ public final class SofaScoreDtos {
   public record StandingGroup(Long id, String type, String name, List<StandingRow> rows) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record StandingRow(Integer position, Team team, Integer matches, Integer wins,
-      Integer draws, Integer losses, @JsonProperty("scoresFor") Integer scoresFor,
-      @JsonProperty("scoresAgainst") Integer scoresAgainst, Integer points, Promotion promotion) {
+  public record StandingRow(
+      Integer position,
+      Team team,
+      Integer matches,
+      Integer wins,
+      Integer draws,
+      Integer losses,
+      @JsonProperty("scoresFor") Integer scoresFor,
+      @JsonProperty("scoresAgainst") Integer scoresAgainst,
+      Integer points,
+      Promotion promotion) {
     public StandingRow(Team team) {
       this(null, team, null, null, null, null, null, null, null, null);
     }
@@ -60,8 +69,7 @@ public final class SofaScoreDtos {
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record TournamentRoundsResponse(
-      List<TournamentRound> rounds,
-      @JsonProperty("currentRound") TournamentRound currentRound) {}
+      List<TournamentRound> rounds, @JsonProperty("currentRound") TournamentRound currentRound) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record Event(
@@ -81,19 +89,65 @@ public final class SofaScoreDtos {
       String customId,
       String slug,
       Integer winnerCode) {
-    public Event(Long id, Long startTimestamp, Team homeTeam, Team awayTeam,
-        EventStatus status, Score homeScore, Score awayScore, RoundInfo roundInfo) {
-      this(id, startTimestamp, homeTeam, awayTeam, status, homeScore, awayScore,
-          roundInfo, null, null, null, null, null, null, null, null);
+    public Event(
+        Long id,
+        Long startTimestamp,
+        Team homeTeam,
+        Team awayTeam,
+        EventStatus status,
+        Score homeScore,
+        Score awayScore,
+        RoundInfo roundInfo) {
+      this(
+          id,
+          startTimestamp,
+          homeTeam,
+          awayTeam,
+          status,
+          homeScore,
+          awayScore,
+          roundInfo,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null);
     }
 
-    public Event(Long id, Long startTimestamp, Team homeTeam, Team awayTeam,
-        EventStatus status, Score homeScore, Score awayScore, RoundInfo roundInfo,
-        Venue venue, Referee referee, Integer attendance, Boolean neutralGround,
+    public Event(
+        Long id,
+        Long startTimestamp,
+        Team homeTeam,
+        Team awayTeam,
+        EventStatus status,
+        Score homeScore,
+        Score awayScore,
+        RoundInfo roundInfo,
+        Venue venue,
+        Referee referee,
+        Integer attendance,
+        Boolean neutralGround,
         TournamentRound tournamentRound) {
-      this(id, startTimestamp, homeTeam, awayTeam, status, homeScore, awayScore,
-          roundInfo, venue, referee, attendance, neutralGround, tournamentRound,
-          null, null, null);
+      this(
+          id,
+          startTimestamp,
+          homeTeam,
+          awayTeam,
+          status,
+          homeScore,
+          awayScore,
+          roundInfo,
+          venue,
+          referee,
+          attendance,
+          neutralGround,
+          tournamentRound,
+          null,
+          null,
+          null);
     }
   }
 
@@ -114,8 +168,14 @@ public final class SofaScoreDtos {
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Score(Integer current, Integer display, Integer period1, Integer period2,
-      Integer normaltime, Integer overtime, Integer penalties) {
+  public record Score(
+      Integer current,
+      Integer display,
+      Integer period1,
+      Integer period2,
+      Integer normaltime,
+      Integer overtime,
+      Integer penalties) {
     public Score(Integer current, Integer display) {
       this(current, display, null, null, null, null, null);
     }
@@ -141,29 +201,44 @@ public final class SofaScoreDtos {
   }
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record EventStatisticsResponse(@JsonProperty("statistics") List<StatisticPeriod> statistics) {}
+  public record EventStatisticsResponse(
+      @JsonProperty("statistics") List<StatisticPeriod> statistics) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record StatisticPeriod(String period, List<StatisticGroup> groups) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record StatisticGroup(@JsonProperty("groupName") String groupName,
+  public record StatisticGroup(
+      @JsonProperty("groupName") String groupName,
       @JsonProperty("statisticsItems") List<StatisticItem> statisticsItems) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record StatisticItem(String name, String key, String home, String away,
-      BigDecimal homeValue, BigDecimal awayValue) {}
+  public record StatisticItem(
+      String name,
+      String key,
+      String home,
+      String away,
+      BigDecimal homeValue,
+      BigDecimal awayValue) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record EventLineupsResponse(Boolean confirmed, TeamLineup home, TeamLineup away) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record TeamLineup(String formation, List<LineupPlayer> players,
+  public record TeamLineup(
+      String formation,
+      List<LineupPlayer> players,
       @JsonProperty("missingPlayers") List<MissingPlayer> missingPlayers) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record LineupPlayer(PlayerProfile player, String position, String shirtNumber,
-      String jerseyNumber, Boolean substitute, Boolean captain, JsonNode statistics) {}
+  public record LineupPlayer(
+      PlayerProfile player,
+      String position,
+      String shirtNumber,
+      String jerseyNumber,
+      Boolean substitute,
+      Boolean captain,
+      JsonNode statistics) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
   public record MissingPlayer(PlayerProfile player, String reason) {}
@@ -185,7 +260,20 @@ public final class SofaScoreDtos {
       Country country) {
     public PlayerProfile(
         Long id, String name, String shortName, String slug, String position, String jerseyNumber) {
-      this(id, name, shortName, slug, position, jerseyNumber, null, null, null, null, null, null, null);
+      this(
+          id,
+          name,
+          shortName,
+          slug,
+          position,
+          jerseyNumber,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null);
     }
   }
 
@@ -202,8 +290,20 @@ public final class SofaScoreDtos {
   public record EventIncidentsResponse(List<Incident> incidents) {}
 
   @JsonIgnoreProperties(ignoreUnknown = true)
-  public record Incident(Long id, Integer time, Integer addedTime, Boolean isHome, String text,
-      String reason, Integer homeScore, Integer awayScore, String incidentType,
-      String incidentClass, Boolean rescinded, PlayerProfile player, PlayerProfile assist1,
-      PlayerProfile playerIn, PlayerProfile playerOut) {}
+  public record Incident(
+      Long id,
+      Integer time,
+      Integer addedTime,
+      Boolean isHome,
+      String text,
+      String reason,
+      Integer homeScore,
+      Integer awayScore,
+      String incidentType,
+      String incidentClass,
+      Boolean rescinded,
+      PlayerProfile player,
+      PlayerProfile assist1,
+      PlayerProfile playerIn,
+      PlayerProfile playerOut) {}
 }

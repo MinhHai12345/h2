@@ -16,7 +16,8 @@ public interface PublicationIdempotencyRepository
 
   @Modifying
   @Query(
-      value = """
+      value =
+          """
           INSERT IGNORE INTO publication_idempotency
             (idempotency_key, request_fingerprint, created_at, updated_at, lease_expires_at)
           VALUES (:key, :fingerprint, :now, :now, :leaseExpiresAt)
@@ -30,7 +31,8 @@ public interface PublicationIdempotencyRepository
 
   @Modifying
   @Query(
-      value = """
+      value =
+          """
           UPDATE publication_idempotency
           SET lease_expires_at = :leaseExpiresAt, updated_at = :now
           WHERE idempotency_key = :key

@@ -14,17 +14,43 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class ContentDraftReadinessServiceTest {
-  private final ContentDraftReadinessService service = new ContentDraftReadinessService(new ContentDraftQualityService());
+  private final ContentDraftReadinessService service =
+      new ContentDraftReadinessService(new ContentDraftQualityService());
 
   @Test
   void blocksDraftUntilApprovedAndEvidenceComplete() {
     Match match = mock(Match.class);
-    MatchAnalytics analytics = new MatchAnalytics(match, Provider.SOFASCORE, MatchAnalyticsStatus.READY,
-        null, null, null, null, null, null, null, null, null, null, 0, 0,
-        "model-v1", null, Instant.parse("2026-12-07T09:00:00Z"));
+    MatchAnalytics analytics =
+        new MatchAnalytics(
+            match,
+            Provider.SOFASCORE,
+            MatchAnalyticsStatus.READY,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            0,
+            0,
+            "model-v1",
+            null,
+            Instant.parse("2026-12-07T09:00:00Z"));
     ReflectionTestUtils.setField(analytics, "id", 902L);
-    ContentDraft draft = new ContentDraft(match, analytics, Provider.SOFASCORE,
-        ContentDraftStatus.GENERATED, "Home vs Away", "Preview", "model-v1", "template-v1");
+    ContentDraft draft =
+        new ContentDraft(
+            match,
+            analytics,
+            Provider.SOFASCORE,
+            ContentDraftStatus.GENERATED,
+            "Home vs Away",
+            "Preview",
+            "model-v1",
+            "template-v1");
 
     var result = service.evaluate(draft);
 

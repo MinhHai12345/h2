@@ -86,7 +86,6 @@ public class Match extends AuditableEntity {
   @Column(name = "away_penalty_score")
   private Integer awayPenaltyScore;
 
-
   @Column(name = "venue_name", length = 160)
   private String venueName;
 
@@ -104,17 +103,40 @@ public class Match extends AuditableEntity {
 
   protected Match() {}
 
-  public Match(Season season, Team homeTeam, Team awayTeam, Instant kickoffAt,
-      MatchStatus status, Integer providerStatusCode, String providerStatusDescription,
-      Integer winnerCode, String providerCustomId, String slug, Integer round,
-      Integer homeScore, Integer awayScore, Integer homeHalfTimeScore, Integer awayHalfTimeScore,
-      Integer homeSecondHalfScore, Integer awaySecondHalfScore,
-      Integer homeNormalTimeScore, Integer awayNormalTimeScore,
-      Integer homeExtraTimeScore, Integer awayExtraTimeScore,
-      Integer homePenaltyScore, Integer awayPenaltyScore,
-      String venueName, String venueCity, String refereeName,
-      Integer attendance, Boolean neutralVenue) {
-    if (season == null || homeTeam == null || awayTeam == null || kickoffAt == null || status == null) {
+  public Match(
+      Season season,
+      Team homeTeam,
+      Team awayTeam,
+      Instant kickoffAt,
+      MatchStatus status,
+      Integer providerStatusCode,
+      String providerStatusDescription,
+      Integer winnerCode,
+      String providerCustomId,
+      String slug,
+      Integer round,
+      Integer homeScore,
+      Integer awayScore,
+      Integer homeHalfTimeScore,
+      Integer awayHalfTimeScore,
+      Integer homeSecondHalfScore,
+      Integer awaySecondHalfScore,
+      Integer homeNormalTimeScore,
+      Integer awayNormalTimeScore,
+      Integer homeExtraTimeScore,
+      Integer awayExtraTimeScore,
+      Integer homePenaltyScore,
+      Integer awayPenaltyScore,
+      String venueName,
+      String venueCity,
+      String refereeName,
+      Integer attendance,
+      Boolean neutralVenue) {
+    if (season == null
+        || homeTeam == null
+        || awayTeam == null
+        || kickoffAt == null
+        || status == null) {
       throw new IllegalArgumentException("Season, teams, kickoffAt and status are required");
     }
     if (homeTeam.getId() != null && homeTeam.getId().equals(awayTeam.getId())) {
@@ -123,23 +145,59 @@ public class Match extends AuditableEntity {
     this.season = season;
     this.homeTeam = homeTeam;
     this.awayTeam = awayTeam;
-    updateSnapshot(kickoffAt, status, providerStatusCode, providerStatusDescription,
-        winnerCode, providerCustomId, slug, round, homeScore, awayScore,
-        homeHalfTimeScore, awayHalfTimeScore, homeSecondHalfScore, awaySecondHalfScore,
-        homeNormalTimeScore, awayNormalTimeScore, homeExtraTimeScore, awayExtraTimeScore,
-        homePenaltyScore, awayPenaltyScore, venueName, venueCity, refereeName, attendance,
+    updateSnapshot(
+        kickoffAt,
+        status,
+        providerStatusCode,
+        providerStatusDescription,
+        winnerCode,
+        providerCustomId,
+        slug,
+        round,
+        homeScore,
+        awayScore,
+        homeHalfTimeScore,
+        awayHalfTimeScore,
+        homeSecondHalfScore,
+        awaySecondHalfScore,
+        homeNormalTimeScore,
+        awayNormalTimeScore,
+        homeExtraTimeScore,
+        awayExtraTimeScore,
+        homePenaltyScore,
+        awayPenaltyScore,
+        venueName,
+        venueCity,
+        refereeName,
+        attendance,
         neutralVenue);
   }
 
-  public void updateSnapshot(Instant kickoffAt, MatchStatus status,
-      Integer providerStatusCode, String providerStatusDescription, Integer winnerCode,
-      String providerCustomId, String slug, Integer round,
-      Integer homeScore, Integer awayScore, Integer homeHalfTimeScore, Integer awayHalfTimeScore,
-      Integer homeSecondHalfScore, Integer awaySecondHalfScore,
-      Integer homeNormalTimeScore, Integer awayNormalTimeScore,
-      Integer homeExtraTimeScore, Integer awayExtraTimeScore,
-      Integer homePenaltyScore, Integer awayPenaltyScore,
-      String venueName, String venueCity, String refereeName, Integer attendance,
+  public void updateSnapshot(
+      Instant kickoffAt,
+      MatchStatus status,
+      Integer providerStatusCode,
+      String providerStatusDescription,
+      Integer winnerCode,
+      String providerCustomId,
+      String slug,
+      Integer round,
+      Integer homeScore,
+      Integer awayScore,
+      Integer homeHalfTimeScore,
+      Integer awayHalfTimeScore,
+      Integer homeSecondHalfScore,
+      Integer awaySecondHalfScore,
+      Integer homeNormalTimeScore,
+      Integer awayNormalTimeScore,
+      Integer homeExtraTimeScore,
+      Integer awayExtraTimeScore,
+      Integer homePenaltyScore,
+      Integer awayPenaltyScore,
+      String venueName,
+      String venueCity,
+      String refereeName,
+      Integer attendance,
       Boolean neutralVenue) {
     if (kickoffAt == null || status == null) {
       throw new IllegalArgumentException("kickoffAt and status are required");
@@ -156,7 +214,8 @@ public class Match extends AuditableEntity {
     validateScore(awayExtraTimeScore, "awayExtraTimeScore");
     validateScore(homePenaltyScore, "homePenaltyScore");
     validateScore(awayPenaltyScore, "awayPenaltyScore");
-    if (round != null && round < 0) throw new IllegalArgumentException("round must not be negative");
+    if (round != null && round < 0)
+      throw new IllegalArgumentException("round must not be negative");
     if (winnerCode != null && (winnerCode < 0 || winnerCode > 3)) {
       throw new IllegalArgumentException("winnerCode must be between 0 and 3");
     }
@@ -199,7 +258,8 @@ public class Match extends AuditableEntity {
   }
 
   private static Integer validateScore(Integer value, String field) {
-    if (value != null && value < 0) throw new IllegalArgumentException(field + " must not be negative");
+    if (value != null && value < 0)
+      throw new IllegalArgumentException(field + " must not be negative");
     return value;
   }
 
@@ -212,34 +272,123 @@ public class Match extends AuditableEntity {
     return normalized;
   }
 
-  public Long getId() { return id; }
-  public Season getSeason() { return season; }
-  public Team getHomeTeam() { return homeTeam; }
-  public Team getAwayTeam() { return awayTeam; }
-  public Instant getKickoffAt() { return kickoffAt; }
-  public MatchStatus getStatus() { return status; }
-  public Integer getProviderStatusCode() { return providerStatusCode; }
-  public String getProviderStatusDescription() { return providerStatusDescription; }
-  public Integer getWinnerCode() { return winnerCode; }
-  public String getProviderCustomId() { return providerCustomId; }
-  public String getSlug() { return slug; }
-  public Integer getRound() { return round; }
-  public Integer getHomeScore() { return homeScore; }
-  public Integer getAwayScore() { return awayScore; }
-  public Integer getHomeHalfTimeScore() { return homeHalfTimeScore; }
-  public Integer getAwayHalfTimeScore() { return awayHalfTimeScore; }
-  public Integer getHomeSecondHalfScore() { return homeSecondHalfScore; }
-  public Integer getAwaySecondHalfScore() { return awaySecondHalfScore; }
-  public Integer getHomeNormalTimeScore() { return homeNormalTimeScore; }
-  public Integer getAwayNormalTimeScore() { return awayNormalTimeScore; }
-  public Integer getHomeExtraTimeScore() { return homeExtraTimeScore; }
-  public Integer getAwayExtraTimeScore() { return awayExtraTimeScore; }
-  public Integer getHomePenaltyScore() { return homePenaltyScore; }
-  public Integer getAwayPenaltyScore() { return awayPenaltyScore; }
-  public String getVenueName() { return venueName; }
-  public String getVenueCity() { return venueCity; }
-  public String getRefereeName() { return refereeName; }
-  public Integer getAttendance() { return attendance; }
-  public Boolean getNeutralVenue() { return neutralVenue; }
-  public boolean isNeutralVenue() { return Boolean.TRUE.equals(neutralVenue); }
+  public Long getId() {
+    return id;
+  }
+
+  public Season getSeason() {
+    return season;
+  }
+
+  public Team getHomeTeam() {
+    return homeTeam;
+  }
+
+  public Team getAwayTeam() {
+    return awayTeam;
+  }
+
+  public Instant getKickoffAt() {
+    return kickoffAt;
+  }
+
+  public MatchStatus getStatus() {
+    return status;
+  }
+
+  public Integer getProviderStatusCode() {
+    return providerStatusCode;
+  }
+
+  public String getProviderStatusDescription() {
+    return providerStatusDescription;
+  }
+
+  public Integer getWinnerCode() {
+    return winnerCode;
+  }
+
+  public String getProviderCustomId() {
+    return providerCustomId;
+  }
+
+  public String getSlug() {
+    return slug;
+  }
+
+  public Integer getRound() {
+    return round;
+  }
+
+  public Integer getHomeScore() {
+    return homeScore;
+  }
+
+  public Integer getAwayScore() {
+    return awayScore;
+  }
+
+  public Integer getHomeHalfTimeScore() {
+    return homeHalfTimeScore;
+  }
+
+  public Integer getAwayHalfTimeScore() {
+    return awayHalfTimeScore;
+  }
+
+  public Integer getHomeSecondHalfScore() {
+    return homeSecondHalfScore;
+  }
+
+  public Integer getAwaySecondHalfScore() {
+    return awaySecondHalfScore;
+  }
+
+  public Integer getHomeNormalTimeScore() {
+    return homeNormalTimeScore;
+  }
+
+  public Integer getAwayNormalTimeScore() {
+    return awayNormalTimeScore;
+  }
+
+  public Integer getHomeExtraTimeScore() {
+    return homeExtraTimeScore;
+  }
+
+  public Integer getAwayExtraTimeScore() {
+    return awayExtraTimeScore;
+  }
+
+  public Integer getHomePenaltyScore() {
+    return homePenaltyScore;
+  }
+
+  public Integer getAwayPenaltyScore() {
+    return awayPenaltyScore;
+  }
+
+  public String getVenueName() {
+    return venueName;
+  }
+
+  public String getVenueCity() {
+    return venueCity;
+  }
+
+  public String getRefereeName() {
+    return refereeName;
+  }
+
+  public Integer getAttendance() {
+    return attendance;
+  }
+
+  public Boolean getNeutralVenue() {
+    return neutralVenue;
+  }
+
+  public boolean isNeutralVenue() {
+    return Boolean.TRUE.equals(neutralVenue);
+  }
 }

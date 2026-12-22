@@ -60,8 +60,7 @@ class SofaScoreMasterDataMapperTest {
     assertThat(snapshot.name()).isEqualTo("Arsenal");
     assertThat(snapshot.shortName()).isEqualTo("Arsenal");
     assertThat(snapshot.slug()).isEqualTo("arsenal");
-    assertThat(snapshot.logoUrl())
-        .isEqualTo("https://img.sofascore.com/api/v1/team/10/image");
+    assertThat(snapshot.logoUrl()).isEqualTo("https://img.sofascore.com/api/v1/team/10/image");
   }
 
   @Test
@@ -90,8 +89,7 @@ class SofaScoreMasterDataMapperTest {
     assertThat(snapshot.externalId()).isEqualTo("101");
     assertThat(snapshot.position()).isEqualTo("F");
     assertThat(snapshot.shirtNumber()).isEqualTo(9);
-    assertThat(snapshot.photoUrl())
-        .isEqualTo("https://img.sofascore.com/api/v1/player/101/image");
+    assertThat(snapshot.photoUrl()).isEqualTo("https://img.sofascore.com/api/v1/player/101/image");
   }
 
   @Test

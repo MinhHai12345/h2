@@ -30,19 +30,22 @@ class SeasonDataQualitySnapshotApplicationServiceTest {
   void setUp() {
     dataQuality = mock(SeasonAnalyticsDataQualityApplicationService.class);
     repository = mock(SeasonDataQualitySnapshotRepository.class);
-    service = new SeasonDataQualitySnapshotApplicationService(
-        dataQuality, repository, Clock.fixed(NOW, ZoneOffset.UTC));
+    service =
+        new SeasonDataQualitySnapshotApplicationService(
+            dataQuality, repository, Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @Test
   void capturesImmutableCoverageSnapshotForExecution() {
     when(dataQuality.assess(12L, Provider.SOFASCORE)).thenReturn(report());
     when(repository.findByExecutionId(99L)).thenReturn(Optional.empty());
-    when(repository.save(any(SeasonDataQualitySnapshot.class))).thenAnswer(invocation -> {
-      SeasonDataQualitySnapshot snapshot = invocation.getArgument(0);
-      ReflectionTestUtils.setField(snapshot, "id", 7L);
-      return snapshot;
-    });
+    when(repository.save(any(SeasonDataQualitySnapshot.class)))
+        .thenAnswer(
+            invocation -> {
+              SeasonDataQualitySnapshot snapshot = invocation.getArgument(0);
+              ReflectionTestUtils.setField(snapshot, "id", 7L);
+              return snapshot;
+            });
 
     var result = service.capture(99L, 12L, Provider.SOFASCORE);
 
@@ -72,8 +75,8 @@ class SeasonDataQualitySnapshotApplicationServiceTest {
     SeasonDataQualitySnapshot first = snapshot(10L, NOW.minusSeconds(86400));
     SeasonDataQualitySnapshot latest = snapshot(11L, NOW.minusSeconds(3600));
     when(repository
-        .findTop366BySeasonIdAndProviderAndCapturedAtGreaterThanEqualAndCapturedAtLessThanEqualOrderByCapturedAtDesc(
-            12L, Provider.SOFASCORE, NOW.minusSeconds(90 * 86400L), NOW))
+            .findTop366BySeasonIdAndProviderAndCapturedAtGreaterThanEqualAndCapturedAtLessThanEqualOrderByCapturedAtDesc(
+                12L, Provider.SOFASCORE, NOW.minusSeconds(90 * 86400L), NOW))
         .thenReturn(List.of(latest, first));
 
     var result = service.getHistory(12L, Provider.SOFASCORE, 90);
@@ -95,19 +98,54 @@ class SeasonDataQualitySnapshotApplicationServiceTest {
 
   private SeasonAnalyticsDataQualityReport report() {
     return new SeasonAnalyticsDataQualityReport(
-        12L, Provider.SOFASCORE, DataQualityStatus.NEEDS_ATTENTION,
-        20, 10, 1, new BigDecimal("90.00"), 9, 7, 2, new BigDecimal("75.00"),
-        16, 12, 2, 4, new BigDecimal("80.00"), new BigDecimal("75.00"),
+        12L,
+        Provider.SOFASCORE,
+        DataQualityStatus.NEEDS_ATTENTION,
+        20,
+        10,
+        1,
+        new BigDecimal("90.00"),
+        9,
+        7,
+        2,
+        new BigDecimal("75.00"),
+        16,
+        12,
+        2,
+        4,
+        new BigDecimal("80.00"),
+        new BigDecimal("75.00"),
         List.of("Expected goals incomplete"),
-        List.of(new DataQualityIssue("EXPECTED_GOALS_INCOMPLETE", "HIGH", 1L,
-            "Home", "Away", "Missing expected goals")),
-        3, 1, true, NOW);
+        List.of(
+            new DataQualityIssue(
+                "EXPECTED_GOALS_INCOMPLETE", "HIGH", 1L, "Home", "Away", "Missing expected goals")),
+        3,
+        1,
+        true,
+        NOW);
   }
 
   private SeasonDataQualitySnapshot snapshot(Long executionId, Instant capturedAt) {
     return new SeasonDataQualitySnapshot(
-        executionId, 12L, Provider.SOFASCORE, capturedAt, "NEEDS_ATTENTION",
-        20, 10, 1, new BigDecimal("90.00"), 9, 7, 2, new BigDecimal("75.00"),
-        16, 12, 2, 4, new BigDecimal("80.00"), new BigDecimal("75.00"), 3);
+        executionId,
+        12L,
+        Provider.SOFASCORE,
+        capturedAt,
+        "NEEDS_ATTENTION",
+        20,
+        10,
+        1,
+        new BigDecimal("90.00"),
+        9,
+        7,
+        2,
+        new BigDecimal("75.00"),
+        16,
+        12,
+        2,
+        4,
+        new BigDecimal("80.00"),
+        new BigDecimal("75.00"),
+        3);
   }
 }

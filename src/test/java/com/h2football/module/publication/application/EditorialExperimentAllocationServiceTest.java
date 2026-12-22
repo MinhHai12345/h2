@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.h2football.module.content.domain.model.ContentDraft;
@@ -40,8 +40,9 @@ class EditorialExperimentAllocationServiceTest {
     variants = mock(EditorialExperimentVariantRepository.class);
     assignments = mock(EditorialExperimentAssignmentRepository.class);
     drafts = mock(ContentDraftRepository.class);
-    service = new EditorialExperimentAllocationService(
-        experiments, variants, assignments, drafts, Clock.fixed(NOW, ZoneOffset.UTC));
+    service =
+        new EditorialExperimentAllocationService(
+            experiments, variants, assignments, drafts, Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @Test
@@ -67,8 +68,7 @@ class EditorialExperimentAllocationServiceTest {
     when(saved.getVariantKey()).thenReturn("B");
     when(saved.getAssignedAt()).thenReturn(NOW);
 
-    var response = service.allocate(5L,
-        new EditorialExperimentService.AllocateDraftRequest(20L));
+    var response = service.allocate(5L, new EditorialExperimentService.AllocateDraftRequest(20L));
 
     assertThat(response.variantKey()).isEqualTo("B");
     assertThat(response.assignmentId()).isEqualTo(88L);
@@ -83,8 +83,8 @@ class EditorialExperimentAllocationServiceTest {
     when(experiment.getStatus()).thenReturn(EditorialExperimentStatus.RUNNING);
     when(assignments.existsByExperimentIdAndDraftId(5L, 20L)).thenReturn(true);
 
-    assertThatThrownBy(() -> service.allocate(
-        5L, new EditorialExperimentService.AllocateDraftRequest(20L)))
+    assertThatThrownBy(
+            () -> service.allocate(5L, new EditorialExperimentService.AllocateDraftRequest(20L)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("already assigned");
   }
@@ -99,12 +99,11 @@ class EditorialExperimentAllocationServiceTest {
     when(drafts.findById(20L)).thenReturn(Optional.of(draft));
     when(draft.getStatus()).thenReturn(ContentDraftStatus.NEEDS_REVIEW);
 
-    assertThatThrownBy(() -> service.allocate(
-        5L, new EditorialExperimentService.AllocateDraftRequest(20L)))
+    assertThatThrownBy(
+            () -> service.allocate(5L, new EditorialExperimentService.AllocateDraftRequest(20L)))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("approved");
   }
-
 
   @Test
   void returnsExistingAssignmentForIdempotentRetry() {
@@ -120,8 +119,8 @@ class EditorialExperimentAllocationServiceTest {
     when(previous.getVariantKey()).thenReturn("B");
     when(previous.getAssignedAt()).thenReturn(NOW);
 
-    var response = service.allocate(
-        5L, new EditorialExperimentService.AllocateDraftRequest(20L), "retry-123");
+    var response =
+        service.allocate(5L, new EditorialExperimentService.AllocateDraftRequest(20L), "retry-123");
 
     assertThat(response.assignmentId()).isEqualTo(88L);
     assertThat(response.variantKey()).isEqualTo("B");
@@ -139,8 +138,10 @@ class EditorialExperimentAllocationServiceTest {
     when(previous.getDraft()).thenReturn(previousDraft);
     when(previousDraft.getId()).thenReturn(19L);
 
-    assertThatThrownBy(() -> service.allocate(
-        5L, new EditorialExperimentService.AllocateDraftRequest(20L), "retry-123"))
+    assertThatThrownBy(
+            () ->
+                service.allocate(
+                    5L, new EditorialExperimentService.AllocateDraftRequest(20L), "retry-123"))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("different draft");
   }

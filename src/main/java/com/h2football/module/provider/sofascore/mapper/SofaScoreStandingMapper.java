@@ -14,8 +14,7 @@ public class SofaScoreStandingMapper {
     this.masterDataMapper = masterDataMapper;
   }
 
-  public List<SofaScoreStandingSnapshot> toSnapshots(
-      List<SofaScoreDtos.StandingGroup> groups) {
+  public List<SofaScoreStandingSnapshot> toSnapshots(List<SofaScoreDtos.StandingGroup> groups) {
     if (groups == null || groups.isEmpty()) {
       return List.of();
     }

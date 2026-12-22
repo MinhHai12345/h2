@@ -70,12 +70,17 @@ public class EditorialOpportunityApplicationService {
     List<MatchAnalytics> candidates =
         analytics
             .findAllByProviderAndStatusAndMatchKickoffAtBetweenOrderByMatchAttractivenessIndexDescMatchKickoffAtAsc(
-                provider, MatchAnalyticsStatus.READY, start, end, PageRequest.of(0, MAX_CANDIDATES));
+                provider,
+                MatchAnalyticsStatus.READY,
+                start,
+                end,
+                PageRequest.of(0, MAX_CANDIDATES));
     if (candidates.isEmpty()) {
       return List.of();
     }
 
-    List<Long> matchIds = candidates.stream().map(item -> item.getMatch().getId()).distinct().toList();
+    List<Long> matchIds =
+        candidates.stream().map(item -> item.getMatch().getId()).distinct().toList();
     Map<DraftKey, ContentDraft> latestDrafts = loadLatestDrafts(matchIds, provider, candidates);
     List<EditorialOpportunity> opportunities =
         candidates.stream()
@@ -83,7 +88,8 @@ public class EditorialOpportunityApplicationService {
                 item ->
                     toOpportunity(
                         item,
-                        latestDrafts.get(new DraftKey(item.getMatch().getId(), item.getModelVersion())),
+                        latestDrafts.get(
+                            new DraftKey(item.getMatch().getId(), item.getModelVersion())),
                         now))
             .sorted(
                 Comparator.comparing(EditorialOpportunity::editorialPriorityScore)
@@ -110,7 +116,8 @@ public class EditorialOpportunityApplicationService {
     return latestByMatchAndModel;
   }
 
-  private EditorialOpportunity toOpportunity(MatchAnalytics item, ContentDraft latestDraft, Instant now) {
+  private EditorialOpportunity toOpportunity(
+      MatchAnalytics item, ContentDraft latestDraft, Instant now) {
     var match = item.getMatch();
     BigDecimal mai = item.getMatchAttractivenessIndex();
     String attractivenessBand = attractivenessBand(mai);

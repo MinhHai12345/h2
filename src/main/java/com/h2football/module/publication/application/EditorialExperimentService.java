@@ -41,24 +41,38 @@ public class EditorialExperimentService {
 
   @Transactional
   public ExperimentResponse create(CreateExperimentRequest request) {
-    if (request == null || request.variants() == null
-        || request.variants().size() < 2 || request.variants().size() > 5) {
+    if (request == null
+        || request.variants() == null
+        || request.variants().size() < 2
+        || request.variants().size() > 5) {
       throw new IllegalArgumentException("An experiment must define between 2 and 5 variants");
     }
     Set<String> keys = new HashSet<>();
     for (VariantRequest variant : request.variants()) {
-      if (variant == null || variant.variantKey() == null
+      if (variant == null
+          || variant.variantKey() == null
           || !keys.add(variant.variantKey().trim().toLowerCase())) {
         throw new IllegalArgumentException("Variant keys must be unique and non-empty");
       }
     }
-    EditorialExperiment experiment = experiments.save(new EditorialExperiment(
-        request.title(), request.hypothesis(), request.channelId(), request.minimumSampleSize()));
-    List<EditorialExperimentVariant> savedVariants = variants.saveAll(
-        request.variants().stream()
-            .map(variant -> new EditorialExperimentVariant(
-                experiment, variant.variantKey(), variant.name(), variant.description()))
-            .toList());
+    EditorialExperiment experiment =
+        experiments.save(
+            new EditorialExperiment(
+                request.title(),
+                request.hypothesis(),
+                request.channelId(),
+                request.minimumSampleSize()));
+    List<EditorialExperimentVariant> savedVariants =
+        variants.saveAll(
+            request.variants().stream()
+                .map(
+                    variant ->
+                        new EditorialExperimentVariant(
+                            experiment,
+                            variant.variantKey(),
+                            variant.name(),
+                            variant.description()))
+                .toList());
     return toResponse(experiment, savedVariants);
   }
 
@@ -80,22 +94,30 @@ public class EditorialExperimentService {
     if (request == null || request.draftId() == null || request.draftId() <= 0) {
       throw new IllegalArgumentException("A positive draftId is required");
     }
-    EditorialExperimentVariant variant = variants
-        .findByExperimentIdAndVariantKey(experimentId, request.variantKey())
-        .orElseThrow(() -> new IllegalArgumentException("Variant does not belong to this experiment"));
+    EditorialExperimentVariant variant =
+        variants
+            .findByExperimentIdAndVariantKey(experimentId, request.variantKey())
+            .orElseThrow(
+                () -> new IllegalArgumentException("Variant does not belong to this experiment"));
     if (assignments.existsByExperimentIdAndDraftId(experimentId, request.draftId())) {
       throw new IllegalStateException("Draft is already assigned in this experiment");
     }
-    ContentDraft draft = drafts.findById(request.draftId())
-        .orElseThrow(() -> new IllegalArgumentException("Content draft does not exist"));
+    ContentDraft draft =
+        drafts
+            .findById(request.draftId())
+            .orElseThrow(() -> new IllegalArgumentException("Content draft does not exist"));
     if (draft.getStatus() != ContentDraftStatus.APPROVED) {
       throw new IllegalStateException("Only approved content drafts can enter an experiment");
     }
-    EditorialExperimentAssignment assignment = assignments.save(
-        new EditorialExperimentAssignment(
-            experiment, draft, variant.getVariantKey(), Instant.now(clock)));
+    EditorialExperimentAssignment assignment =
+        assignments.save(
+            new EditorialExperimentAssignment(
+                experiment, draft, variant.getVariantKey(), Instant.now(clock)));
     return new AssignmentResponse(
-        assignment.getId(), experimentId, draft.getId(), variant.getVariantKey(),
+        assignment.getId(),
+        experimentId,
+        draft.getId(),
+        variant.getVariantKey(),
         assignment.getAssignedAt());
   }
 
@@ -111,15 +133,17 @@ public class EditorialExperimentService {
   @Transactional(readOnly = true)
   public ExperimentResponse get(Long experimentId) {
     EditorialExperiment experiment = requireExperiment(experimentId);
-    return toResponse(
-        experiment, variants.findAllByExperimentIdOrderByVariantKeyAsc(experimentId));
+    return toResponse(experiment, variants.findAllByExperimentIdOrderByVariantKeyAsc(experimentId));
   }
 
   @Transactional(readOnly = true)
   public List<ExperimentResponse> list() {
     return experiments.findAll().stream()
-        .map(experiment -> toResponse(
-            experiment, variants.findAllByExperimentIdOrderByVariantKeyAsc(experiment.getId())))
+        .map(
+            experiment ->
+                toResponse(
+                    experiment,
+                    variants.findAllByExperimentIdOrderByVariantKeyAsc(experiment.getId())))
         .toList();
   }
 
@@ -127,25 +151,38 @@ public class EditorialExperimentService {
     if (experimentId == null || experimentId <= 0) {
       throw new IllegalArgumentException("A positive experimentId is required");
     }
-    return experiments.findById(experimentId)
+    return experiments
+        .findById(experimentId)
         .orElseThrow(() -> new IllegalArgumentException("Editorial experiment does not exist"));
   }
 
   private ExperimentResponse toResponse(
       EditorialExperiment experiment, List<EditorialExperimentVariant> experimentVariants) {
-    List<VariantSummary> summaries = experimentVariants.stream()
-        .map(variant -> {
-          long assigned = assignments.countByExperimentIdAndVariantKey(
-              experiment.getId(), variant.getVariantKey());
-          return new VariantSummary(
-              variant.getVariantKey(), variant.getName(), variant.getDescription(),
-              assigned, assigned >= experiment.getMinimumSampleSize());
-        })
-        .toList();
+    List<VariantSummary> summaries =
+        experimentVariants.stream()
+            .map(
+                variant -> {
+                  long assigned =
+                      assignments.countByExperimentIdAndVariantKey(
+                          experiment.getId(), variant.getVariantKey());
+                  return new VariantSummary(
+                      variant.getVariantKey(),
+                      variant.getName(),
+                      variant.getDescription(),
+                      assigned,
+                      assigned >= experiment.getMinimumSampleSize());
+                })
+            .toList();
     return new ExperimentResponse(
-        experiment.getId(), experiment.getTitle(), experiment.getHypothesis(),
-        experiment.getChannelId(), experiment.getMinimumSampleSize(), experiment.getStatus(),
-        experiment.getStartedAt(), experiment.getCompletedAt(), summaries,
+        experiment.getId(),
+        experiment.getTitle(),
+        experiment.getHypothesis(),
+        experiment.getChannelId(),
+        experiment.getMinimumSampleSize(),
+        experiment.getStatus(),
+        experiment.getStartedAt(),
+        experiment.getCompletedAt(),
+        summaries,
         "Số lượng được phân nhóm phản ánh mẫu đã gán, không đồng nghĩa nội dung đã xuất bản "
             + "hoặc có đủ dữ liệu hiệu suất.");
   }
@@ -157,8 +194,7 @@ public class EditorialExperimentService {
       int minimumSampleSize,
       List<VariantRequest> variants) {}
 
-  public record VariantRequest(
-      String variantKey, String name, String description) {}
+  public record VariantRequest(String variantKey, String name, String description) {}
 
   public record AssignDraftRequest(Long draftId, String variantKey) {}
 

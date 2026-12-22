@@ -34,12 +34,20 @@ public class ModelDegradationMonitoringApplicationService {
   public ModelMonitoringReport monitor(
       Long seasonId, Provider provider, int windowSize, BigDecimal thresholdPercent) {
     validate(seasonId, provider, windowSize, thresholdPercent);
-    ModelRegistryEntry champion = registry
-        .findFirstByProviderAndStatus(provider, ModelRegistryStatus.CHAMPION)
-        .orElse(null);
+    ModelRegistryEntry champion =
+        registry.findFirstByProviderAndStatus(provider, ModelRegistryStatus.CHAMPION).orElse(null);
     if (champion == null) {
-      return new ModelMonitoringReport(seasonId, provider, null, MonitoringStatus.NO_CHAMPION,
-          windowSize, thresholdPercent, 0, null, null, false,
+      return new ModelMonitoringReport(
+          seasonId,
+          provider,
+          null,
+          MonitoringStatus.NO_CHAMPION,
+          windowSize,
+          thresholdPercent,
+          0,
+          null,
+          null,
+          false,
           "No Champion is registered for this provider");
     }
 
@@ -48,44 +56,72 @@ public class ModelDegradationMonitoringApplicationService {
         snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
             seasonId, provider)) {
       if (!champion.getModelVersion().equals(snapshot.getModelVersion())
-          || snapshot.getMatch() == null || snapshot.getMatch().getId() == null) {
+          || snapshot.getMatch() == null
+          || snapshot.getMatch().getId() == null) {
         continue;
       }
-      latestByMatch.merge(snapshot.getMatch().getId(), snapshot,
+      latestByMatch.merge(
+          snapshot.getMatch().getId(),
+          snapshot,
           (current, candidate) -> compareSnapshot(current, candidate) >= 0 ? current : candidate);
     }
 
-    List<MatchPredictionSnapshot> evaluated = latestByMatch.values().stream()
-        .filter(MatchPredictionSnapshot::isEvaluated)
-        .filter(item -> item.getMatch().getKickoffAt() != null)
-        .sorted(Comparator.comparing(item -> item.getMatch().getKickoffAt()))
-        .toList();
+    List<MatchPredictionSnapshot> evaluated =
+        latestByMatch.values().stream()
+            .filter(MatchPredictionSnapshot::isEvaluated)
+            .filter(item -> item.getMatch().getKickoffAt() != null)
+            .sorted(Comparator.comparing(item -> item.getMatch().getKickoffAt()))
+            .toList();
     int required = windowSize * 2;
     if (evaluated.size() < required) {
-      return new ModelMonitoringReport(seasonId, provider, champion.getModelVersion(),
-          MonitoringStatus.INSUFFICIENT_DATA, windowSize, thresholdPercent,
-          evaluated.size(), null, null, false,
+      return new ModelMonitoringReport(
+          seasonId,
+          provider,
+          champion.getModelVersion(),
+          MonitoringStatus.INSUFFICIENT_DATA,
+          windowSize,
+          thresholdPercent,
+          evaluated.size(),
+          null,
+          null,
+          false,
           "Two complete evaluated windows are required");
     }
 
     int split = evaluated.size() - windowSize;
     List<MatchPredictionSnapshot> baseline = evaluated.subList(split - windowSize, split);
     List<MatchPredictionSnapshot> recent = evaluated.subList(split, evaluated.size());
-    MetricComparison brier = compare(
-        average(baseline.stream().map(MatchPredictionSnapshot::getBrierScore).toList()),
-        average(recent.stream().map(MatchPredictionSnapshot::getBrierScore).toList()),
-        baseline.size(), recent.size(), thresholdPercent);
+    MetricComparison brier =
+        compare(
+            average(baseline.stream().map(MatchPredictionSnapshot::getBrierScore).toList()),
+            average(recent.stream().map(MatchPredictionSnapshot::getBrierScore).toList()),
+            baseline.size(),
+            recent.size(),
+            thresholdPercent);
 
     List<BigDecimal> baselineGoalErrors = goalErrors(baseline);
     List<BigDecimal> recentGoalErrors = goalErrors(recent);
-    MetricComparison goalMae = baselineGoalErrors.isEmpty() || recentGoalErrors.isEmpty()
-        ? null
-        : compare(average(baselineGoalErrors), average(recentGoalErrors),
-            baselineGoalErrors.size(), recentGoalErrors.size(), thresholdPercent);
+    MetricComparison goalMae =
+        baselineGoalErrors.isEmpty() || recentGoalErrors.isEmpty()
+            ? null
+            : compare(
+                average(baselineGoalErrors),
+                average(recentGoalErrors),
+                baselineGoalErrors.size(),
+                recentGoalErrors.size(),
+                thresholdPercent);
     boolean degraded = brier.degraded() || (goalMae != null && goalMae.degraded());
-    return new ModelMonitoringReport(seasonId, provider, champion.getModelVersion(),
+    return new ModelMonitoringReport(
+        seasonId,
+        provider,
+        champion.getModelVersion(),
         degraded ? MonitoringStatus.DEGRADATION_DETECTED : MonitoringStatus.HEALTHY,
-        windowSize, thresholdPercent, evaluated.size(), brier, goalMae, degraded,
+        windowSize,
+        thresholdPercent,
+        evaluated.size(),
+        brier,
+        goalMae,
+        degraded,
         degraded
             ? "One or more monitored metrics exceeded the configured degradation threshold"
             : "No monitored metric exceeded the configured degradation threshold");
@@ -112,25 +148,31 @@ public class ModelDegradationMonitoringApplicationService {
   }
 
   private MetricComparison compare(
-      BigDecimal baseline, BigDecimal recent, int baselineSampleSize,
-      int recentSampleSize, BigDecimal thresholdPercent) {
+      BigDecimal baseline,
+      BigDecimal recent,
+      int baselineSampleSize,
+      int recentSampleSize,
+      BigDecimal thresholdPercent) {
     boolean degraded;
     BigDecimal increase = null;
     if (baseline.signum() == 0) {
       degraded = recent.compareTo(BigDecimal.ZERO) > 0;
     } else {
-      increase = recent.subtract(baseline)
-          .multiply(ONE_HUNDRED)
-          .divide(baseline, SCALE, RoundingMode.HALF_UP);
+      increase =
+          recent
+              .subtract(baseline)
+              .multiply(ONE_HUNDRED)
+              .divide(baseline, SCALE, RoundingMode.HALF_UP);
       degraded = increase.compareTo(thresholdPercent) > 0;
     }
-    return new MetricComparison(baseline, recent, increase, baselineSampleSize,
-        recentSampleSize, degraded);
+    return new MetricComparison(
+        baseline, recent, increase, baselineSampleSize, recentSampleSize, degraded);
   }
 
   private BigDecimal average(List<BigDecimal> values) {
     if (values.isEmpty()) return null;
-    return values.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
+    return values.stream()
+        .reduce(BigDecimal.ZERO, BigDecimal::add)
         .divide(BigDecimal.valueOf(values.size()), SCALE, RoundingMode.HALF_UP);
   }
 
@@ -142,23 +184,38 @@ public class ModelDegradationMonitoringApplicationService {
     if (windowSize < 2 || windowSize > 500) {
       throw new IllegalArgumentException("windowSize must be between 2 and 500");
     }
-    if (thresholdPercent == null || thresholdPercent.signum() < 0
+    if (thresholdPercent == null
+        || thresholdPercent.signum() < 0
         || thresholdPercent.compareTo(BigDecimal.valueOf(500)) > 0) {
       throw new IllegalArgumentException("thresholdPercent must be between 0 and 500");
     }
   }
 
   public enum MonitoringStatus {
-    NO_CHAMPION, INSUFFICIENT_DATA, HEALTHY, DEGRADATION_DETECTED
+    NO_CHAMPION,
+    INSUFFICIENT_DATA,
+    HEALTHY,
+    DEGRADATION_DETECTED
   }
 
   public record MetricComparison(
-      BigDecimal baselineAverage, BigDecimal recentAverage, BigDecimal increasePercent,
-      int baselineSampleSize, int recentSampleSize, boolean degraded) {}
+      BigDecimal baselineAverage,
+      BigDecimal recentAverage,
+      BigDecimal increasePercent,
+      int baselineSampleSize,
+      int recentSampleSize,
+      boolean degraded) {}
 
   public record ModelMonitoringReport(
-      Long seasonId, Provider provider, String modelVersion, MonitoringStatus status,
-      int windowSize, BigDecimal thresholdPercent, int evaluatedMatchCount,
-      MetricComparison brierScore, MetricComparison expectedGoalsMae,
-      boolean degradationDetected, String message) {}
+      Long seasonId,
+      Provider provider,
+      String modelVersion,
+      MonitoringStatus status,
+      int windowSize,
+      BigDecimal thresholdPercent,
+      int evaluatedMatchCount,
+      MetricComparison brierScore,
+      MetricComparison expectedGoalsMae,
+      boolean degradationDetected,
+      String message) {}
 }

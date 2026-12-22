@@ -7,8 +7,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Applies explicit data-quality gates before exposing an experiment's statistical evaluation.
- * A passed gate is a data-readiness statement, not proof of randomization or causal validity.
+ * Applies explicit data-quality gates before exposing an experiment's statistical evaluation. A
+ * passed gate is a data-readiness statement, not proof of randomization or causal validity.
  */
 @Service
 @Transactional(readOnly = true)
@@ -51,28 +51,32 @@ public class EditorialExperimentStatisticalReadinessService {
     }
     if (integrityReport.variants().stream()
         .anyMatch(variant -> !variant.observationSampleQualified())) {
-      blockers.add("Ít nhất một variant chưa đạt minimum sample size về publication có snapshot hợp lệ.");
+      blockers.add(
+          "Ít nhất một variant chưa đạt minimum sample size về publication có snapshot hợp lệ.");
     }
     if (evaluationReport == null
         || evaluationReport.variantIntervals().size() != integrityReport.variants().size()
         || evaluationReport.variantIntervals().stream()
             .anyMatch(interval -> !interval.intervalAvailable())) {
-      blockers.add("Không thể tính khoảng tin cậy cho tất cả variant; cần dữ liệu lượt xem và mẫu hợp lệ.");
+      blockers.add(
+          "Không thể tính khoảng tin cậy cho tất cả variant; cần dữ liệu lượt xem và mẫu hợp lệ.");
     }
 
     if (!integrityReport.assignmentIntegrityPassed()) {
       warnings.add("Phân bổ draft không cân bằng hoặc có cấu hình variant cần rà soát.");
     }
     if (integrityReport.assignmentMissingAuditMetadataCount() > 0) {
-      warnings.add("Có assignment thiếu metadata kiểm toán; cần xem xét nguy cơ sai lệch do phân nhóm thủ công hoặc dữ liệu legacy.");
+      warnings.add(
+          "Có assignment thiếu metadata kiểm toán; cần xem xét nguy cơ sai lệch do phân nhóm thủ công hoặc dữ liệu legacy.");
     }
     if (integrityReport.auditedAssignmentCount() == 0) {
       warnings.add("Không có assignment nào mang đầy đủ audit metadata của cơ chế phân bổ.");
     }
 
-    ReadinessStatus status = !blockers.isEmpty()
-        ? ReadinessStatus.BLOCKED
-        : warnings.isEmpty() ? ReadinessStatus.READY : ReadinessStatus.READY_WITH_WARNINGS;
+    ReadinessStatus status =
+        !blockers.isEmpty()
+            ? ReadinessStatus.BLOCKED
+            : warnings.isEmpty() ? ReadinessStatus.READY : ReadinessStatus.READY_WITH_WARNINGS;
 
     return new StatisticalReadinessReport(
         integrityReport.experimentId(),
@@ -87,12 +91,14 @@ public class EditorialExperimentStatisticalReadinessService {
         integrityReport.assignmentImbalance(),
         integrityReport.minimumSampleSize(),
         integrityReport.variants().stream()
-            .map(variant -> new VariantReadiness(
-                variant.variantKey(),
-                variant.assignedDraftCount(),
-                variant.publishedCount(),
-                variant.observedPublicationCount(),
-                variant.observationSampleQualified()))
+            .map(
+                variant ->
+                    new VariantReadiness(
+                        variant.variantKey(),
+                        variant.assignedDraftCount(),
+                        variant.publishedCount(),
+                        variant.observedPublicationCount(),
+                        variant.observationSampleQualified()))
             .toList(),
         status == ReadinessStatus.BLOCKED
             ? "Chưa được xem kết quả đánh giá thống kê là đủ điều kiện; xử lý blockers và đánh giá lại."

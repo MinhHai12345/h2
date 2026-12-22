@@ -47,13 +47,17 @@ class EditorialOpportunityApplicationServiceTest {
     MatchAnalytics medium = analytics(2L, "Liverpool", "Everton", "62.000", "2026-12-09T20:00:00Z");
     when(analytics
             .findAllByProviderAndStatusAndMatchKickoffAtBetweenOrderByMatchAttractivenessIndexDescMatchKickoffAtAsc(
-                eq(Provider.SOFASCORE), any(), eq(NOW), eq(NOW.plusSeconds(7 * 24 * 60 * 60)),
+                eq(Provider.SOFASCORE),
+                any(),
+                eq(NOW),
+                eq(NOW.plusSeconds(7 * 24 * 60 * 60)),
                 any(Pageable.class)))
         .thenReturn(List.of(high, medium));
-    when(drafts
-            .findAllByMatchIdInAndProviderAndModelVersionInAndTemplateVersionOrderByRevisionDesc(
-                eq(List.of(1L, 2L)), eq(Provider.SOFASCORE), eq(List.of("poisson-ema-v2")),
-                eq(ContentDraftApplicationService.TEMPLATE_VERSION)))
+    when(drafts.findAllByMatchIdInAndProviderAndModelVersionInAndTemplateVersionOrderByRevisionDesc(
+            eq(List.of(1L, 2L)),
+            eq(Provider.SOFASCORE),
+            eq(List.of("poisson-ema-v2")),
+            eq(ContentDraftApplicationService.TEMPLATE_VERSION)))
         .thenReturn(List.of());
 
     List<EditorialOpportunityApplicationService.EditorialOpportunity> result =
@@ -66,9 +70,12 @@ class EditorialOpportunityApplicationServiceTest {
     assertThat(result.get(0).editorialPriorityScore()).isGreaterThan(BigDecimal.ZERO);
     assertThat(result.get(0).priorityReasons()).contains("HIGH_MATCH_ATTRACTIVENESS");
     assertThat(result.get(1).attractivenessBand()).isEqualTo("MEDIUM");
-    verify(drafts).findAllByMatchIdInAndProviderAndModelVersionInAndTemplateVersionOrderByRevisionDesc(
-        eq(List.of(1L, 2L)), eq(Provider.SOFASCORE), eq(List.of("poisson-ema-v2")),
-        eq(ContentDraftApplicationService.TEMPLATE_VERSION));
+    verify(drafts)
+        .findAllByMatchIdInAndProviderAndModelVersionInAndTemplateVersionOrderByRevisionDesc(
+            eq(List.of(1L, 2L)),
+            eq(Provider.SOFASCORE),
+            eq(List.of("poisson-ema-v2")),
+            eq(ContentDraftApplicationService.TEMPLATE_VERSION));
   }
 
   @Test
@@ -79,18 +86,21 @@ class EditorialOpportunityApplicationServiceTest {
         analytics(2L, "Liverpool", "Everton", "70.000", "2026-12-08T08:00:00Z");
     when(analytics
             .findAllByProviderAndStatusAndMatchKickoffAtBetweenOrderByMatchAttractivenessIndexDescMatchKickoffAtAsc(
-                eq(Provider.SOFASCORE), any(), eq(NOW), eq(NOW.plusSeconds(31 * 24 * 60 * 60)),
+                eq(Provider.SOFASCORE),
+                any(),
+                eq(NOW),
+                eq(NOW.plusSeconds(31 * 24 * 60 * 60)),
                 any(Pageable.class)))
         .thenReturn(List.of(laterHighAttractiveness, imminent));
-    when(drafts
-            .findAllByMatchIdInAndProviderAndModelVersionInAndTemplateVersionOrderByRevisionDesc(
-                eq(List.of(1L, 2L)), eq(Provider.SOFASCORE), eq(List.of("poisson-ema-v2")),
-                eq(ContentDraftApplicationService.TEMPLATE_VERSION)))
+    when(drafts.findAllByMatchIdInAndProviderAndModelVersionInAndTemplateVersionOrderByRevisionDesc(
+            eq(List.of(1L, 2L)),
+            eq(Provider.SOFASCORE),
+            eq(List.of("poisson-ema-v2")),
+            eq(ContentDraftApplicationService.TEMPLATE_VERSION)))
         .thenReturn(List.of());
 
     List<EditorialOpportunityApplicationService.EditorialOpportunity> result =
-        service.findOpportunities(
-            Provider.SOFASCORE, NOW, NOW.plusSeconds(31 * 24 * 60 * 60), 20);
+        service.findOpportunities(Provider.SOFASCORE, NOW, NOW.plusSeconds(31 * 24 * 60 * 60), 20);
 
     assertThat(result.get(0).matchId()).isEqualTo(2L);
     assertThat(result.get(0).priorityReasons()).contains("KICKOFF_WITHIN_24_HOURS");
@@ -102,7 +112,10 @@ class EditorialOpportunityApplicationServiceTest {
   void returnsEmptyWithoutQueryingDraftsWhenThereAreNoAnalyticsCandidates() {
     when(analytics
             .findAllByProviderAndStatusAndMatchKickoffAtBetweenOrderByMatchAttractivenessIndexDescMatchKickoffAtAsc(
-                eq(Provider.SOFASCORE), any(), eq(NOW), eq(NOW.plusSeconds(7 * 24 * 60 * 60)),
+                eq(Provider.SOFASCORE),
+                any(),
+                eq(NOW),
+                eq(NOW.plusSeconds(7 * 24 * 60 * 60)),
                 any(Pageable.class)))
         .thenReturn(List.of());
 
@@ -112,13 +125,13 @@ class EditorialOpportunityApplicationServiceTest {
   @Test
   void rejectsInvalidWindowAndLimit() {
     assertThatThrownBy(
-            () -> service.findOpportunities(
-                Provider.SOFASCORE, NOW.minusSeconds(1), NOW.plusSeconds(3600), 10))
+            () ->
+                service.findOpportunities(
+                    Provider.SOFASCORE, NOW.minusSeconds(1), NOW.plusSeconds(3600), 10))
         .isInstanceOf(IllegalArgumentException.class);
 
     assertThatThrownBy(
-            () -> service.findOpportunities(
-                Provider.SOFASCORE, NOW, NOW.plusSeconds(3600), 101))
+            () -> service.findOpportunities(Provider.SOFASCORE, NOW, NOW.plusSeconds(3600), 101))
         .isInstanceOf(IllegalArgumentException.class);
   }
 

@@ -128,7 +128,8 @@ public class MasterDataImportApplicationService {
     }
     String sourceId = normalize(externalId, "externalId");
     String label = displayName == null ? "" : displayName.trim();
-    Long canonicalId = identities.findCanonicalId(ResourceType.SEASON, provider, sourceId).orElse(null);
+    Long canonicalId =
+        identities.findCanonicalId(ResourceType.SEASON, provider, sourceId).orElse(null);
     if (canonicalId != null) {
       Season existing =
           seasons
@@ -183,23 +184,13 @@ public class MasterDataImportApplicationService {
 
   private static void updateLeagueProfile(
       League league, String normalizedName, String slug, String logoUrl) {
-    league.updateProfile(
-        normalizedName,
-        null,
-        normalizedName,
-        slug,
-        logoUrl,
-        null,
-        null,
-        null);
+    league.updateProfile(normalizedName, null, normalizedName, slug, logoUrl, null, null, null);
   }
 
   private static void validateSeasonLeague(Season season, League league, String externalId) {
     if (season.getLeague() == null || !season.getLeague().getId().equals(league.getId())) {
       throw new IllegalStateException(
-          "SofaScore season identity "
-              + externalId
-              + " is mapped to a different canonical league");
+          "SofaScore season identity " + externalId + " is mapped to a different canonical league");
     }
   }
 
@@ -272,10 +263,12 @@ public class MasterDataImportApplicationService {
       String logoUrl) {
     String sourceId = normalize(externalId, "externalId");
     String teamName = ProviderDataStandardizer.teamName(normalize(name, "name"));
-    Long canonicalId = identities.findCanonicalId(ResourceType.TEAM, provider, sourceId).orElse(null);
+    Long canonicalId =
+        identities.findCanonicalId(ResourceType.TEAM, provider, sourceId).orElse(null);
     if (canonicalId != null) {
       Team existing =
-          teams.findById(canonicalId)
+          teams
+              .findById(canonicalId)
               .orElseThrow(
                   () ->
                       new IllegalStateException(

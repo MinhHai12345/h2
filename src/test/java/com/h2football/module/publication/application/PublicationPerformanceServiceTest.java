@@ -29,8 +29,9 @@ class PublicationPerformanceServiceTest {
   void setUp() {
     publications = mock(PublicationStateService.class);
     snapshots = mock(PublicationPerformanceSnapshotRepository.class);
-    service = new PublicationPerformanceService(
-        publications, snapshots, Clock.fixed(NOW, ZoneOffset.UTC));
+    service =
+        new PublicationPerformanceService(
+            publications, snapshots, Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @Test
@@ -38,13 +39,20 @@ class PublicationPerformanceServiceTest {
     Publication publication = publishedPublication(12L);
     when(publications.get(12L)).thenReturn(publication);
     when(snapshots.findByPublicationIdAndObservedAtAndSource(
-        12L, NOW.minusSeconds(60), PublicationPerformanceSource.TELEGRAM_ADMIN_SNAPSHOT))
+            12L, NOW.minusSeconds(60), PublicationPerformanceSource.TELEGRAM_ADMIN_SNAPSHOT))
         .thenReturn(Optional.empty());
     when(snapshots.save(org.mockito.ArgumentMatchers.any(PublicationPerformanceSnapshot.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
 
-    var result = service.record(12L, NOW.minusSeconds(60), 1000, 40, 10, 5,
-        PublicationPerformanceSource.TELEGRAM_ADMIN_SNAPSHOT);
+    var result =
+        service.record(
+            12L,
+            NOW.minusSeconds(60),
+            1000,
+            40,
+            10,
+            5,
+            PublicationPerformanceSource.TELEGRAM_ADMIN_SNAPSHOT);
 
     assertThat(result.getViews()).isEqualTo(1000);
     assertThat(result.getReactions()).isEqualTo(40);
@@ -52,14 +60,32 @@ class PublicationPerformanceServiceTest {
 
   @Test
   void rejectsNegativeMetricsAndUnpublishedRecords() {
-    assertThatThrownBy(() -> service.record(12L, NOW.minusSeconds(60), -1, 0, 0, 0,
-        PublicationPerformanceSource.MANUAL_REVIEW)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(
+            () ->
+                service.record(
+                    12L,
+                    NOW.minusSeconds(60),
+                    -1,
+                    0,
+                    0,
+                    0,
+                    PublicationPerformanceSource.MANUAL_REVIEW))
+        .isInstanceOf(IllegalArgumentException.class);
 
     Publication publication = mock(Publication.class);
     when(publications.get(12L)).thenReturn(publication);
     when(publication.getStatus()).thenReturn(PublicationStatus.PENDING);
-    assertThatThrownBy(() -> service.record(12L, NOW.minusSeconds(60), 1, 0, 0, 0,
-        PublicationPerformanceSource.MANUAL_REVIEW)).isInstanceOf(IllegalStateException.class);
+    assertThatThrownBy(
+            () ->
+                service.record(
+                    12L,
+                    NOW.minusSeconds(60),
+                    1,
+                    0,
+                    0,
+                    0,
+                    PublicationPerformanceSource.MANUAL_REVIEW))
+        .isInstanceOf(IllegalStateException.class);
   }
 
   @Test
@@ -75,12 +101,24 @@ class PublicationPerformanceServiceTest {
     when(secondDraft.getModelVersion()).thenReturn("model-v1");
     when(secondDraft.getTemplateVersion()).thenReturn("template-v1");
 
-    PublicationPerformanceSnapshot firstLatest = new PublicationPerformanceSnapshot(
-        first, NOW.minusSeconds(30), 1000, 50, 10, 5,
-        PublicationPerformanceSource.TELEGRAM_ADMIN_SNAPSHOT);
-    PublicationPerformanceSnapshot secondLatest = new PublicationPerformanceSnapshot(
-        second, NOW.minusSeconds(20), 500, 20, 5, 0,
-        PublicationPerformanceSource.TELEGRAM_ADMIN_SNAPSHOT);
+    PublicationPerformanceSnapshot firstLatest =
+        new PublicationPerformanceSnapshot(
+            first,
+            NOW.minusSeconds(30),
+            1000,
+            50,
+            10,
+            5,
+            PublicationPerformanceSource.TELEGRAM_ADMIN_SNAPSHOT);
+    PublicationPerformanceSnapshot secondLatest =
+        new PublicationPerformanceSnapshot(
+            second,
+            NOW.minusSeconds(20),
+            500,
+            20,
+            5,
+            0,
+            PublicationPerformanceSource.TELEGRAM_ADMIN_SNAPSHOT);
     when(snapshots.findAllByObservedAtLessThanEqualOrderByObservedAtDesc(NOW))
         .thenReturn(List.of(firstLatest, secondLatest));
 
@@ -103,11 +141,19 @@ class PublicationPerformanceServiceTest {
 
   @Test
   void marksVersionAsQualifiedWhenPublicationCountMeetsThreshold() {
-    List<PublicationPerformanceSnapshot> observations = java.util.stream.IntStream.range(0, 5)
-        .mapToObj(index -> new PublicationPerformanceSnapshot(
-            publishedPublication(30L + index), NOW.minusSeconds(10L + index),
-            100, 5, 1, 0, PublicationPerformanceSource.MANUAL_REVIEW))
-        .toList();
+    List<PublicationPerformanceSnapshot> observations =
+        java.util.stream.IntStream.range(0, 5)
+            .mapToObj(
+                index ->
+                    new PublicationPerformanceSnapshot(
+                        publishedPublication(30L + index),
+                        NOW.minusSeconds(10L + index),
+                        100,
+                        5,
+                        1,
+                        0,
+                        PublicationPerformanceSource.MANUAL_REVIEW))
+            .toList();
     for (PublicationPerformanceSnapshot observation : observations) {
       Publication observedPublication = observation.getPublication();
       ContentDraft observedDraft = mock(ContentDraft.class);

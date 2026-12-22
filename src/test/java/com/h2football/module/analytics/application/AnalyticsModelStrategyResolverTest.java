@@ -15,10 +15,8 @@ import org.junit.jupiter.api.Test;
 
 class AnalyticsModelStrategyResolverTest {
   private final ModelRegistryEntryRepository registry = mock(ModelRegistryEntryRepository.class);
-  private final AnalyticsModelStrategy defaultStrategy =
-      mock(AnalyticsModelStrategy.class);
-  private final AnalyticsModelStrategy candidateStrategy =
-      mock(AnalyticsModelStrategy.class);
+  private final AnalyticsModelStrategy defaultStrategy = mock(AnalyticsModelStrategy.class);
+  private final AnalyticsModelStrategy candidateStrategy = mock(AnalyticsModelStrategy.class);
 
   @Test
   void usesDefaultImplementationWhenProviderHasNoChampion() {

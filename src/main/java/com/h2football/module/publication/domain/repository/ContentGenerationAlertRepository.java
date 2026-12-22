@@ -16,7 +16,9 @@ public interface ContentGenerationAlertRepository
   Optional<ContentGenerationAlert> findByAlertCode(String alertCode);
 
   @Modifying(flushAutomatically = true, clearAutomatically = true)
-  @Query(value = """
+  @Query(
+      value =
+          """
       INSERT INTO content_generation_alerts (
           alert_code, severity, message, recommendation, status,
           first_detected_at, last_detected_at, occurrence_count, version,
@@ -39,7 +41,8 @@ public interface ContentGenerationAlertRepository
           status = IF(status = 'RESOLVED', 'OPEN', status),
           version = version + 1,
           updated_at = VALUES(updated_at)
-      """, nativeQuery = true)
+      """,
+      nativeQuery = true)
   int recordDetection(
       @Param("alertCode") String alertCode,
       @Param("severity") String severity,

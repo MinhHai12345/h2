@@ -30,10 +30,10 @@ public class ContentGenerationAlertController {
 
   @PostMapping("/evaluate")
   public EvaluationResult evaluate(
-      @RequestParam(required = false)
-          @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
-      @RequestParam(required = false)
-          @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+          Instant from,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
+          Instant to) {
     return alerts.evaluate(from, to);
   }
 
@@ -46,14 +46,14 @@ public class ContentGenerationAlertController {
   }
 
   @PostMapping("/{id}/acknowledge")
-  public ContentGenerationAlert acknowledge(@PathVariable Long id,
-      @RequestHeader("X-Operator") String operator) {
+  public ContentGenerationAlert acknowledge(
+      @PathVariable Long id, @RequestHeader("X-Operator") String operator) {
     return alerts.acknowledge(id, operator);
   }
 
   @PostMapping("/{id}/resolve")
-  public ContentGenerationAlert resolve(@PathVariable Long id,
-      @RequestHeader("X-Operator") String operator) {
+  public ContentGenerationAlert resolve(
+      @PathVariable Long id, @RequestHeader("X-Operator") String operator) {
     return alerts.resolve(id, operator);
   }
 }

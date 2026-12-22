@@ -13,7 +13,8 @@ public class ScorelineDistributionCalculator {
   private static final int SCALE = 10;
   private static final BigDecimal ONE = BigDecimal.ONE;
 
-  public ScorelineDistribution calculate(BigDecimal homeExpectedGoals, BigDecimal awayExpectedGoals) {
+  public ScorelineDistribution calculate(
+      BigDecimal homeExpectedGoals, BigDecimal awayExpectedGoals) {
     validateExpectedGoals(homeExpectedGoals, "homeExpectedGoals");
     validateExpectedGoals(awayExpectedGoals, "awayExpectedGoals");
 
@@ -28,8 +29,7 @@ public class ScorelineDistributionCalculator {
     for (int homeGoals = 0; homeGoals <= MAX_GOALS; homeGoals++) {
       for (int awayGoals = 0; awayGoals <= MAX_GOALS; awayGoals++) {
         BigDecimal mass =
-            BigDecimal.valueOf(home[homeGoals])
-                .multiply(BigDecimal.valueOf(away[awayGoals]));
+            BigDecimal.valueOf(home[homeGoals]).multiply(BigDecimal.valueOf(away[awayGoals]));
         totalMass = totalMass.add(mass);
         if (homeGoals > awayGoals) {
           homeWinMass = homeWinMass.add(mass);
@@ -72,8 +72,7 @@ public class ScorelineDistributionCalculator {
 
     BigDecimal homeWin = normalize(homeWinMass, denominator);
     BigDecimal draw = normalize(drawMass, denominator);
-    BigDecimal awayWin =
-        ONE.subtract(homeWin).subtract(draw).setScale(SCALE, RoundingMode.HALF_UP);
+    BigDecimal awayWin = ONE.subtract(homeWin).subtract(draw).setScale(SCALE, RoundingMode.HALF_UP);
     BigDecimal entropy =
         normalized.stream()
             .map(ScorelineProbability::probability)

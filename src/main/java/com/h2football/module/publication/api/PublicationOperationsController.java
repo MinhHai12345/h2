@@ -34,8 +34,12 @@ public class PublicationOperationsController {
         dashboard.summary(),
         new AttentionQueueResponse(
             dashboard.attention().staleSendingThresholdMinutes(),
-            dashboard.attention().staleSending().stream().map(PublicationItemResponse::from).toList(),
-            dashboard.attention().deliveryUnknown().stream().map(PublicationItemResponse::from).toList()),
+            dashboard.attention().staleSending().stream()
+                .map(PublicationItemResponse::from)
+                .toList(),
+            dashboard.attention().deliveryUnknown().stream()
+                .map(PublicationItemResponse::from)
+                .toList()),
         dashboard.events().stream().map(PublicationCalendarItemResponse::from).toList(),
         dashboard.dailyActivity(),
         dashboard.windowStart(),
@@ -91,11 +95,7 @@ public class PublicationOperationsController {
       Instant windowEnd) {}
 
   public record PublicationPageResponse(
-      List<PublicationItemResponse> items,
-      int page,
-      int size,
-      long totalElements,
-      int totalPages) {
+      List<PublicationItemResponse> items, int page, int size, long totalElements, int totalPages) {
     static PublicationPageResponse from(Page<Publication> page) {
       return new PublicationPageResponse(
           page.getContent().stream().map(PublicationItemResponse::from).toList(),

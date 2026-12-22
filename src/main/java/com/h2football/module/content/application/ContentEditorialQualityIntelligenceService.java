@@ -33,9 +33,15 @@ public class ContentEditorialQualityIntelligenceService {
         editorialEvaluation.evaluateDetailed(draft.getTitle(), draft.getBody(), validation);
     boolean publishableForReview = factualGate.passed() && evaluation.publishableForReview();
 
-    return new QualityIntelligenceReport(draftId, draft.getRevision(),
-        evaluation.score(), publishableForReview, factualGate.passed(),
-        factualGate.blockers(), factualGate.warnings(), evaluation.dimensions(),
+    return new QualityIntelligenceReport(
+        draftId,
+        draft.getRevision(),
+        evaluation.score(),
+        publishableForReview,
+        factualGate.passed(),
+        factualGate.blockers(),
+        factualGate.warnings(),
+        evaluation.dimensions(),
         evaluation.recommendations());
   }
 

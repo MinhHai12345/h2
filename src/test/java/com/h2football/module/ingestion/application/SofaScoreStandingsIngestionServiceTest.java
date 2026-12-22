@@ -26,11 +26,9 @@ class SofaScoreStandingsIngestionServiceTest {
   private final SofaScoreMasterDataProvider provider = mock(SofaScoreMasterDataProvider.class);
   private final MasterDataImportApplicationService masterData =
       mock(MasterDataImportApplicationService.class);
-  private final TeamSeasonStandingRepository standings =
-      mock(TeamSeasonStandingRepository.class);
+  private final TeamSeasonStandingRepository standings = mock(TeamSeasonStandingRepository.class);
   private final SofaScoreStandingsIngestionService service =
-      new SofaScoreStandingsIngestionService(
-          identities, seasons, provider, masterData, standings);
+      new SofaScoreStandingsIngestionService(identities, seasons, provider, masterData, standings);
 
   @Test
   void importsAndReplacesStandingsForMappedSeason() {
@@ -48,9 +46,7 @@ class SofaScoreStandingsIngestionServiceTest {
     when(seasons.findById(501L)).thenReturn(Optional.of(season));
     when(provider.fetchStandings(17L, 96668L, "england", "premier-league"))
         .thenReturn(
-            List.of(
-                snapshot("17", "Manchester City", 1, 24),
-                snapshot("42", "Arsenal", 2, 20)));
+            List.of(snapshot("17", "Manchester City", 1, 24), snapshot("42", "Arsenal", 2, 20)));
     when(masterData.importTeam(Provider.SOFASCORE, "17", "Manchester City")).thenReturn(city);
     when(masterData.importTeam(Provider.SOFASCORE, "42", "Arsenal")).thenReturn(arsenal);
     when(city.getId()).thenReturn(100L);
@@ -62,8 +58,7 @@ class SofaScoreStandingsIngestionServiceTest {
     assertThat(result.importedStandingRows()).isEqualTo(2);
     assertThat(result.uniqueTeams()).isEqualTo(2);
     assertThat(result.tableTypes()).containsExactly("total");
-    verify(standings).deleteAllBySeasonIdAndProviderAndTableType(
-        501L, Provider.SOFASCORE, "total");
+    verify(standings).deleteAllBySeasonIdAndProviderAndTableType(501L, Provider.SOFASCORE, "total");
     verify(standings).saveAll(argThat(rows -> ((java.util.Collection<?>) rows).size() == 2));
   }
 
@@ -135,7 +130,18 @@ class SofaScoreStandingsIngestionServiceTest {
   private SofaScoreStandingSnapshot snapshot(
       String teamId, String teamName, int position, int points) {
     return new SofaScoreStandingSnapshot(
-        teamId, teamName, "total", "Premier League 26/27",
-        position, 9, 8, 0, 1, 20, 5, points, "Champions League");
+        teamId,
+        teamName,
+        "total",
+        "Premier League 26/27",
+        position,
+        9,
+        8,
+        0,
+        1,
+        20,
+        5,
+        points,
+        "Champions League");
   }
 }

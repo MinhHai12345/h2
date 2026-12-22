@@ -31,7 +31,8 @@ class EditorialExperimentIntegrityServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new EditorialExperimentIntegrityService(experiments, variants, assignments, performance);
+    service =
+        new EditorialExperimentIntegrityService(experiments, variants, assignments, performance);
   }
 
   @Test
@@ -41,8 +42,7 @@ class EditorialExperimentIntegrityServiceTest {
     List<EditorialExperimentVariant> experimentVariants = List.of(variant("A"), variant("B"));
     List<EditorialExperimentAssignment> experimentAssignments =
         List.of(assignment("A", true, "key-1"), assignment("B", false, null));
-    when(variants.findAllByExperimentIdOrderByVariantKeyAsc(9L))
-        .thenReturn(experimentVariants);
+    when(variants.findAllByExperimentIdOrderByVariantKeyAsc(9L)).thenReturn(experimentVariants);
     when(assignments.findAllByExperimentIdOrderByAssignedAtAsc(9L))
         .thenReturn(experimentAssignments);
 
@@ -56,8 +56,8 @@ class EditorialExperimentIntegrityServiceTest {
     assertThat(report.assignmentImbalance()).isZero();
     assertThat(report.assignmentIntegrityPassed()).isTrue();
     assertThat(report.statisticalDataReady()).isFalse();
-    assertThat(report.variants()).extracting(
-        EditorialExperimentIntegrityService.VariantIntegrity::assignedDraftCount)
+    assertThat(report.variants())
+        .extracting(EditorialExperimentIntegrityService.VariantIntegrity::assignedDraftCount)
         .containsExactly(1L, 1L);
   }
 
@@ -66,12 +66,12 @@ class EditorialExperimentIntegrityServiceTest {
     EditorialExperiment experiment = experiment(EditorialExperimentStatus.DRAFT);
     when(experiments.findById(9L)).thenReturn(Optional.of(experiment));
     List<EditorialExperimentVariant> experimentVariants = List.of(variant("A"), variant("B"));
-    List<EditorialExperimentAssignment> experimentAssignments = List.of(
-        assignment("A", true, null),
-        assignment("A", true, null),
-        assignment("UNKNOWN", true, null));
-    when(variants.findAllByExperimentIdOrderByVariantKeyAsc(9L))
-        .thenReturn(experimentVariants);
+    List<EditorialExperimentAssignment> experimentAssignments =
+        List.of(
+            assignment("A", true, null),
+            assignment("A", true, null),
+            assignment("UNKNOWN", true, null));
+    when(variants.findAllByExperimentIdOrderByVariantKeyAsc(9L)).thenReturn(experimentVariants);
     when(assignments.findAllByExperimentIdOrderByAssignedAtAsc(9L))
         .thenReturn(experimentAssignments);
 

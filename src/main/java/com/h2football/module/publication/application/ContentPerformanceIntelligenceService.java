@@ -24,12 +24,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class ContentPerformanceIntelligenceService {
   private static final Duration DEFAULT_WINDOW = Duration.ofDays(30);
   private static final Duration MAX_WINDOW = Duration.ofDays(93);
-  private static final Map<String, Set<String>> PILLAR_CLAIMS = Map.of(
-      "EXPECTED_GOALS", Set.of("home_xg", "away_xg"),
-      "FORM_COMPARISON", Set.of("home_form_index", "away_form_index"),
-      "OUTCOME_DISTRIBUTION", Set.of("home_win_probability", "draw_probability", "away_win_probability"),
-      "GOALS_PROFILE", Set.of("both_teams_score_probability"),
-      "MATCH_ATTRACTIVENESS", Set.of("match_attractiveness_index"));
+  private static final Map<String, Set<String>> PILLAR_CLAIMS =
+      Map.of(
+          "EXPECTED_GOALS", Set.of("home_xg", "away_xg"),
+          "FORM_COMPARISON", Set.of("home_form_index", "away_form_index"),
+          "OUTCOME_DISTRIBUTION",
+              Set.of("home_win_probability", "draw_probability", "away_win_probability"),
+          "GOALS_PROFILE", Set.of("both_teams_score_probability"),
+          "MATCH_ATTRACTIVENESS", Set.of("match_attractiveness_index"));
 
   private final PublicationPerformanceSnapshotRepository snapshots;
   private final Clock clock;
@@ -52,15 +54,17 @@ public class ContentPerformanceIntelligenceService {
     Instant end = to == null ? now : to;
     Instant start = from == null ? end.minus(DEFAULT_WINDOW) : from;
     if (start == null || end == null || !start.isBefore(end) || end.isAfter(now)) {
-      throw new IllegalArgumentException("Performance reporting range must be valid and cannot be in the future");
+      throw new IllegalArgumentException(
+          "Performance reporting range must be valid and cannot be in the future");
     }
     if (Duration.between(start, end).compareTo(MAX_WINDOW) > 0) {
       throw new IllegalArgumentException("Performance reporting range must not exceed 93 days");
     }
 
     List<PublicationPerformanceSnapshot> observations =
-        snapshots.findAllByObservedAtLessThanAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanOrderByObservedAtDesc(
-            end, start, end);
+        snapshots
+            .findAllByObservedAtLessThanAndPublicationPublishedAtGreaterThanEqualAndPublicationPublishedAtLessThanOrderByObservedAtDesc(
+                end, start, end);
     Map<Long, PublicationPerformanceSnapshot> latest = new LinkedHashMap<>();
     for (PublicationPerformanceSnapshot snapshot : observations) {
       latest.putIfAbsent(snapshot.getPublication().getId(), snapshot);
@@ -82,9 +86,12 @@ public class ContentPerformanceIntelligenceService {
     }
 
     List<PillarPerformance> results = new ArrayList<>();
-    cohorts.forEach((pillar, aggregate) -> results.add(aggregate.toResult(pillar, minimumSampleSize)));
-    results.sort(Comparator.comparingLong(PillarPerformance::views).reversed()
-        .thenComparing(PillarPerformance::pillarType));
+    cohorts.forEach(
+        (pillar, aggregate) -> results.add(aggregate.toResult(pillar, minimumSampleSize)));
+    results.sort(
+        Comparator.comparingLong(PillarPerformance::views)
+            .reversed()
+            .thenComparing(PillarPerformance::pillarType));
     return new IntelligenceReport(start, end, minimumSampleSize, results);
   }
 
@@ -94,9 +101,10 @@ public class ContentPerformanceIntelligenceService {
       claims.add(evidence.getClaimKey());
     }
     Set<String> pillars = new LinkedHashSet<>();
-    PILLAR_CLAIMS.forEach((pillar, keys) -> {
-      if (keys.stream().anyMatch(claims::contains)) pillars.add(pillar);
-    });
+    PILLAR_CLAIMS.forEach(
+        (pillar, keys) -> {
+          if (keys.stream().anyMatch(claims::contains)) pillars.add(pillar);
+        });
     if (pillars.isEmpty()) pillars.add("UNCLASSIFIED");
     return pillars;
   }
@@ -119,14 +127,28 @@ public class ContentPerformanceIntelligenceService {
     private PillarPerformance toResult(String pillar, int minimumSampleSize) {
       long interactions = Math.addExact(Math.addExact(reactions, forwards), comments);
       double rate = views == 0 ? 0.0 : Math.round(interactions * 1000.0 / views) / 10.0;
-      return new PillarPerformance(pillar, publications, views, reactions, forwards, comments,
-          rate, minimumSampleSize, publications >= minimumSampleSize);
+      return new PillarPerformance(
+          pillar,
+          publications,
+          views,
+          reactions,
+          forwards,
+          comments,
+          rate,
+          minimumSampleSize,
+          publications >= minimumSampleSize);
     }
   }
 
   public record PillarPerformance(
-      String pillarType, long publicationCount, long views, long reactions, long forwards,
-      long comments, double interactionRatePercent, int minimumSampleSize,
+      String pillarType,
+      long publicationCount,
+      long views,
+      long reactions,
+      long forwards,
+      long comments,
+      double interactionRatePercent,
+      int minimumSampleSize,
       boolean sampleSizeQualified) {}
 
   public record IntelligenceReport(

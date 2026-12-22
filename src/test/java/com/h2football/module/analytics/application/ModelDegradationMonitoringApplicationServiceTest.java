@@ -38,57 +38,60 @@ class ModelDegradationMonitoringApplicationServiceTest {
 
     var report = service.monitor(5L, Provider.SOFASCORE, 2, new BigDecimal("25"));
 
-    assertThat(report.status()).isEqualTo(
-        ModelDegradationMonitoringApplicationService.MonitoringStatus.NO_CHAMPION);
+    assertThat(report.status())
+        .isEqualTo(ModelDegradationMonitoringApplicationService.MonitoringStatus.NO_CHAMPION);
     assertThat(report.modelVersion()).isNull();
   }
 
   @Test
   void detectsDegradationWhenRecentBrierExceedsThreshold() {
     registerChampion();
-    List<MatchPredictionSnapshot> generatedSnapshots = snapshotsWithBrier(
-            List.of("0.10", "0.10"),
-            List.of("0.20", "0.20"));
+    List<MatchPredictionSnapshot> generatedSnapshots =
+        snapshotsWithBrier(List.of("0.10", "0.10"), List.of("0.20", "0.20"));
     when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
+            5L, Provider.SOFASCORE))
+        .thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 2, new BigDecimal("25"));
 
     assertThat(report.brierScore().baselineAverage()).isEqualByComparingTo("0.10000000");
     assertThat(report.brierScore().recentAverage()).isEqualByComparingTo("0.20000000");
     assertThat(report.brierScore().degraded()).isTrue();
-    assertThat(report.status()).isEqualTo(
-        ModelDegradationMonitoringApplicationService.MonitoringStatus.DEGRADATION_DETECTED);
+    assertThat(report.status())
+        .isEqualTo(
+            ModelDegradationMonitoringApplicationService.MonitoringStatus.DEGRADATION_DETECTED);
     assertThat(report.brierScore().increasePercent()).isEqualByComparingTo("100.00000000");
   }
 
   @Test
   void reportsInsufficientDataUntilTwoFullWindowsAreAvailable() {
     registerChampion();
-    List<MatchPredictionSnapshot> generatedSnapshots = snapshotsWithBrier(
-            List.of("0.10", "0.10", "0.10"), List.of());
+    List<MatchPredictionSnapshot> generatedSnapshots =
+        snapshotsWithBrier(List.of("0.10", "0.10", "0.10"), List.of());
     when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
+            5L, Provider.SOFASCORE))
+        .thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 2, new BigDecimal("25"));
 
-    assertThat(report.status()).isEqualTo(
-        ModelDegradationMonitoringApplicationService.MonitoringStatus.INSUFFICIENT_DATA);
+    assertThat(report.status())
+        .isEqualTo(ModelDegradationMonitoringApplicationService.MonitoringStatus.INSUFFICIENT_DATA);
     assertThat(report.evaluatedMatchCount()).isEqualTo(3);
   }
 
   @Test
   void reportsHealthyWhenMetricIncreaseDoesNotExceedThreshold() {
     registerChampion();
-    List<MatchPredictionSnapshot> generatedSnapshots = snapshotsWithBrier(
-            List.of("0.10", "0.10"), List.of("0.12", "0.12"));
+    List<MatchPredictionSnapshot> generatedSnapshots =
+        snapshotsWithBrier(List.of("0.10", "0.10"), List.of("0.12", "0.12"));
     when(snapshots.findAllByMatchSeasonIdAndProviderOrderByMatchKickoffAtAscComputedAtAsc(
-        5L, Provider.SOFASCORE)).thenReturn(generatedSnapshots);
+            5L, Provider.SOFASCORE))
+        .thenReturn(generatedSnapshots);
 
     var report = service.monitor(5L, Provider.SOFASCORE, 2, new BigDecimal("25"));
 
-    assertThat(report.status()).isEqualTo(
-        ModelDegradationMonitoringApplicationService.MonitoringStatus.HEALTHY);
+    assertThat(report.status())
+        .isEqualTo(ModelDegradationMonitoringApplicationService.MonitoringStatus.HEALTHY);
   }
 
   private void registerChampion() {
@@ -106,13 +109,13 @@ class ModelDegradationMonitoringApplicationServiceTest {
     for (int index = 0; index < all.size(); index++) {
       Match match = mock(Match.class);
       when(match.getId()).thenReturn((long) index + 1);
-      when(match.getKickoffAt()).thenReturn(
-          Instant.parse("2026-01-01T00:00:00Z").plusSeconds(index * 86400L));
+      when(match.getKickoffAt())
+          .thenReturn(Instant.parse("2026-01-01T00:00:00Z").plusSeconds(index * 86400L));
       MatchPredictionSnapshot snapshot = mock(MatchPredictionSnapshot.class);
       when(snapshot.getMatch()).thenReturn(match);
       when(snapshot.getModelVersion()).thenReturn("model-v3");
-      when(snapshot.getComputedAt()).thenReturn(
-          Instant.parse("2025-12-31T12:00:00Z").plusSeconds(index));
+      when(snapshot.getComputedAt())
+          .thenReturn(Instant.parse("2025-12-31T12:00:00Z").plusSeconds(index));
       when(snapshot.isEvaluated()).thenReturn(true);
       when(snapshot.getBrierScore()).thenReturn(new BigDecimal(all.get(index)));
       result.add(snapshot);

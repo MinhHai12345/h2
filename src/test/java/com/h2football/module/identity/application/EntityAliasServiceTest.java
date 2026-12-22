@@ -18,10 +18,11 @@ class EntityAliasServiceTest {
 
   @Test
   void reusesExistingNormalizedAlias() {
-    EntityAlias existing = new EntityAlias(
-        ResourceType.TEAM, 10L, AliasType.NAME, "Man Utd", "man utd", "en", false);
+    EntityAlias existing =
+        new EntityAlias(ResourceType.TEAM, 10L, AliasType.NAME, "Man Utd", "man utd", "en", false);
     when(repository.findByResourceTypeAndCanonicalIdAndAliasTypeAndNormalizedAlias(
-        ResourceType.TEAM, 10L, AliasType.NAME, "man utd")).thenReturn(Optional.of(existing));
+            ResourceType.TEAM, 10L, AliasType.NAME, "man utd"))
+        .thenReturn(Optional.of(existing));
 
     assertThat(service.register(ResourceType.TEAM, 10L, AliasType.NAME, " MAN UTD ", "en", false))
         .isSameAs(existing);
@@ -31,10 +32,13 @@ class EntityAliasServiceTest {
   @Test
   void refusesAmbiguousAliasResolution() {
     when(repository.findAllByResourceTypeAndAliasTypeAndNormalizedAlias(
-        ResourceType.TEAM, AliasType.NAME, "united"))
-        .thenReturn(List.of(
-            new EntityAlias(ResourceType.TEAM, 10L, AliasType.NAME, "United", "united", null, false),
-            new EntityAlias(ResourceType.TEAM, 11L, AliasType.NAME, "United", "united", null, false)));
+            ResourceType.TEAM, AliasType.NAME, "united"))
+        .thenReturn(
+            List.of(
+                new EntityAlias(
+                    ResourceType.TEAM, 10L, AliasType.NAME, "United", "united", null, false),
+                new EntityAlias(
+                    ResourceType.TEAM, 11L, AliasType.NAME, "United", "united", null, false)));
 
     assertThatThrownBy(() -> service.resolve(ResourceType.TEAM, AliasType.NAME, "United"))
         .isInstanceOf(IllegalStateException.class)

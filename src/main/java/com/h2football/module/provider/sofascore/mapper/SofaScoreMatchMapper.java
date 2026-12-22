@@ -11,11 +11,14 @@ public class SofaScoreMatchMapper {
     return toSnapshot(event, null);
   }
 
-  public SofaScoreEventSnapshot toSnapshot(
-      SofaScoreDtos.Event event, Integer fallbackRound) {
-    if (event == null || event.id() == null || event.startTimestamp() == null
-        || event.homeTeam() == null || event.homeTeam().id() == null
-        || event.awayTeam() == null || event.awayTeam().id() == null) {
+  public SofaScoreEventSnapshot toSnapshot(SofaScoreDtos.Event event, Integer fallbackRound) {
+    if (event == null
+        || event.id() == null
+        || event.startTimestamp() == null
+        || event.homeTeam() == null
+        || event.homeTeam().id() == null
+        || event.awayTeam() == null
+        || event.awayTeam().id() == null) {
       return null;
     }
 

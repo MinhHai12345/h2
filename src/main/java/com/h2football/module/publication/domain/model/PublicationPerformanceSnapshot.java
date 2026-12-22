@@ -60,7 +60,10 @@ public class PublicationPerformanceSnapshot extends AuditableEntity {
       long forwards,
       long comments,
       PublicationPerformanceSource source) {
-    if (publication == null || publication.getId() == null || observedAt == null || source == null) {
+    if (publication == null
+        || publication.getId() == null
+        || observedAt == null
+        || source == null) {
       throw new IllegalArgumentException("Publication, observedAt and source are required");
     }
     if (views < 0 || reactions < 0 || forwards < 0 || comments < 0) {
@@ -75,12 +78,35 @@ public class PublicationPerformanceSnapshot extends AuditableEntity {
     this.source = source;
   }
 
-  public Long getId() { return id; }
-  public Publication getPublication() { return publication; }
-  public Instant getObservedAt() { return observedAt; }
-  public long getViews() { return views; }
-  public long getReactions() { return reactions; }
-  public long getForwards() { return forwards; }
-  public long getComments() { return comments; }
-  public PublicationPerformanceSource getSource() { return source; }
+  public Long getId() {
+    return id;
+  }
+
+  public Publication getPublication() {
+    return publication;
+  }
+
+  public Instant getObservedAt() {
+    return observedAt;
+  }
+
+  public long getViews() {
+    return views;
+  }
+
+  public long getReactions() {
+    return reactions;
+  }
+
+  public long getForwards() {
+    return forwards;
+  }
+
+  public long getComments() {
+    return comments;
+  }
+
+  public PublicationPerformanceSource getSource() {
+    return source;
+  }
 }

@@ -23,24 +23,33 @@ class EditorialStrategyProfileServiceTest {
       mock(ContentPerformanceFeedbackService.class);
   private final EditorialStrategyProfileRepository profiles =
       mock(EditorialStrategyProfileRepository.class);
-  private final Clock clock = Clock.fixed(
-      Instant.parse("2026-12-08T00:00:00Z"), ZoneOffset.UTC);
+  private final Clock clock = Clock.fixed(Instant.parse("2026-12-08T00:00:00Z"), ZoneOffset.UTC);
   private final EditorialStrategyProfileService service =
-      new EditorialStrategyProfileService(feedback, profiles, new ObjectMapper().findAndRegisterModules(), clock);
+      new EditorialStrategyProfileService(
+          feedback, profiles, new ObjectMapper().findAndRegisterModules(), clock);
 
   @Test
   void createsDraftProfileFromPerformanceFeedback() {
     Instant from = Instant.parse("2026-12-01T00:00:00Z");
     Instant to = Instant.parse("2026-12-08T00:00:00Z");
-    when(feedback.generate(from, to)).thenReturn(
-        new ContentPerformanceFeedbackService.FeedbackBrief(
-            from, to, 5, true, "Review qualified signals", List.of(), List.of(),
-            "Observational data only"));
-    when(profiles.save(any(EditorialStrategyProfile.class))).thenAnswer(invocation -> {
-      EditorialStrategyProfile profile = invocation.getArgument(0);
-      ReflectionTestUtils.setField(profile, "id", 42L);
-      return profile;
-    });
+    when(feedback.generate(from, to))
+        .thenReturn(
+            new ContentPerformanceFeedbackService.FeedbackBrief(
+                from,
+                to,
+                5,
+                true,
+                "Review qualified signals",
+                List.of(),
+                List.of(),
+                "Observational data only"));
+    when(profiles.save(any(EditorialStrategyProfile.class)))
+        .thenAnswer(
+            invocation -> {
+              EditorialStrategyProfile profile = invocation.getArgument(0);
+              ReflectionTestUtils.setField(profile, "id", 42L);
+              return profile;
+            });
 
     var result = service.create(from, to);
 
@@ -52,19 +61,27 @@ class EditorialStrategyProfileServiceTest {
 
   @Test
   void activatesSelectedDraftAndArchivesPreviouslyActiveProfile() {
-    EditorialStrategyProfile previous = new EditorialStrategyProfile(
-        Instant.parse("2026-11-01T00:00:00Z"), Instant.parse("2026-11-30T00:00:00Z"),
-        5, "{\"sufficientEvidence\":true}");
-    EditorialStrategyProfile selected = new EditorialStrategyProfile(
-        Instant.parse("2026-12-01T00:00:00Z"), Instant.parse("2026-12-08T00:00:00Z"),
-        5, "{\"sufficientEvidence\":true}");
+    EditorialStrategyProfile previous =
+        new EditorialStrategyProfile(
+            Instant.parse("2026-11-01T00:00:00Z"),
+            Instant.parse("2026-11-30T00:00:00Z"),
+            5,
+            "{\"sufficientEvidence\":true}");
+    EditorialStrategyProfile selected =
+        new EditorialStrategyProfile(
+            Instant.parse("2026-12-01T00:00:00Z"),
+            Instant.parse("2026-12-08T00:00:00Z"),
+            5,
+            "{\"sufficientEvidence\":true}");
     ReflectionTestUtils.setField(previous, "id", 1L);
     ReflectionTestUtils.setField(previous, "status", EditorialStrategyProfileStatus.ACTIVE);
     ReflectionTestUtils.setField(selected, "id", 2L);
     when(profiles.findByIdForUpdate(2L)).thenReturn(Optional.of(selected));
-    when(profiles.findAllByStatus(EditorialStrategyProfileStatus.ACTIVE)).thenReturn(List.of(previous));
+    when(profiles.findAllByStatus(EditorialStrategyProfileStatus.ACTIVE))
+        .thenReturn(List.of(previous));
     when(profiles.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
-    when(profiles.save(any(EditorialStrategyProfile.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(profiles.save(any(EditorialStrategyProfile.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
 
     var result = service.activate(2L, "editor");
 

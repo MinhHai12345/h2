@@ -53,8 +53,7 @@ public class SofaScoreDatabaseMasterDataIngestionService {
         storedSeasons.stream()
             .filter(
                 season ->
-                    !season.getStartDate().isAfter(today)
-                        && !season.getEndDate().isBefore(today))
+                    !season.getStartDate().isAfter(today) && !season.getEndDate().isBefore(today))
             .toList();
     List<SeasonTeamSyncResult> seasonResults = new ArrayList<>();
     List<String> warnings = new ArrayList<>();
@@ -73,7 +72,8 @@ public class SofaScoreDatabaseMasterDataIngestionService {
       if (leagueIdentity.isEmpty() || seasonExternalId.isEmpty()) {
         skippedSeasons++;
         warnings.add(
-            "Skipped canonical season " + season.getId()
+            "Skipped canonical season "
+                + season.getId()
                 + ": SofaScore league or season identity mapping is missing");
         continue;
       }
@@ -83,7 +83,8 @@ public class SofaScoreDatabaseMasterDataIngestionService {
         if (mappedLeague.getSlug() == null || mappedLeague.getCategorySlug() == null) {
           skippedSeasons++;
           warnings.add(
-              "Skipped canonical season " + season.getId()
+              "Skipped canonical season "
+                  + season.getId()
                   + ": SofaScore league slug metadata is missing; synchronize leagues first");
           continue;
         }
@@ -91,10 +92,7 @@ public class SofaScoreDatabaseMasterDataIngestionService {
         long sofaSeasonId = parsePositiveId(seasonExternalId.get(), "season");
         List<SofaScoreTeamSnapshot> teamSnapshots =
             provider.fetchTeams(
-                tournamentId,
-                sofaSeasonId,
-                mappedLeague.getCategorySlug(),
-                mappedLeague.getSlug());
+                tournamentId, sofaSeasonId, mappedLeague.getCategorySlug(), mappedLeague.getSlug());
         int importedForSeason = 0;
         for (SofaScoreTeamSnapshot teamSnapshot : teamSnapshots) {
           if (teamSnapshot == null
@@ -138,8 +136,10 @@ public class SofaScoreDatabaseMasterDataIngestionService {
       } catch (RuntimeException exception) {
         skippedSeasons++;
         warnings.add(
-            "Failed to synchronize canonical season " + season.getId()
-                + ": " + exception.getMessage());
+            "Failed to synchronize canonical season "
+                + season.getId()
+                + ": "
+                + exception.getMessage());
       }
     }
 

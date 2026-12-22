@@ -31,14 +31,20 @@ class SeasonDataQualityExecutionApplicationServiceTest {
     repository = mock(SeasonDataQualityExecutionRepository.class);
     remediation = mock(SeasonAnalyticsDataQualityRemediationApplicationService.class);
     snapshots = mock(SeasonDataQualitySnapshotApplicationService.class);
-    service = new SeasonDataQualityExecutionApplicationService(
-        repository, remediation, snapshots, new ObjectMapper().findAndRegisterModules(),
-        Clock.fixed(NOW, ZoneOffset.UTC));
-    when(repository.saveAndFlush(any())).thenAnswer(invocation -> {
-      SeasonDataQualityExecution row = invocation.getArgument(0);
-      ReflectionTestUtils.setField(row, "id", 1L);
-      return row;
-    });
+    service =
+        new SeasonDataQualityExecutionApplicationService(
+            repository,
+            remediation,
+            snapshots,
+            new ObjectMapper().findAndRegisterModules(),
+            Clock.fixed(NOW, ZoneOffset.UTC));
+    when(repository.saveAndFlush(any()))
+        .thenAnswer(
+            invocation -> {
+              SeasonDataQualityExecution row = invocation.getArgument(0);
+              ReflectionTestUtils.setField(row, "id", 1L);
+              return row;
+            });
     when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
   }
 
@@ -56,13 +62,13 @@ class SeasonDataQualityExecutionApplicationServiceTest {
 
   @Test
   void persistsPartialFailureAndAllowsBoundedRetry() {
-    when(remediation.remediate(12L, Provider.SOFASCORE, 100, false))
-        .thenReturn(result(1));
+    when(remediation.remediate(12L, Provider.SOFASCORE, 100, false)).thenReturn(result(1));
     var initial = service.executeScheduledBatch(List.of(12L), 100, false).get(0);
     assertThat(initial.status()).isEqualTo("PARTIAL_FAILURE");
 
-    SeasonDataQualityExecution failed = new SeasonDataQualityExecution(
-        initial.executionGroupId(), 12L, Provider.SOFASCORE, false, 100, 1, null, NOW);
+    SeasonDataQualityExecution failed =
+        new SeasonDataQualityExecution(
+            initial.executionGroupId(), 12L, Provider.SOFASCORE, false, 100, 1, null, NOW);
     failed.fail("provider timeout", NOW);
     ReflectionTestUtils.setField(failed, "id", initial.id());
     when(repository.findById(initial.id())).thenReturn(Optional.of(failed));
@@ -78,14 +84,14 @@ class SeasonDataQualityExecutionApplicationServiceTest {
 
   @Test
   void rejectsRetryOfSuccessfulExecutionAndExhaustedRetryBudget() {
-    SeasonDataQualityExecution completed = new SeasonDataQualityExecution(
-        "group", 12L, Provider.SOFASCORE, true, 100, 1, null, NOW);
+    SeasonDataQualityExecution completed =
+        new SeasonDataQualityExecution("group", 12L, Provider.SOFASCORE, true, 100, 1, null, NOW);
     completed.complete(SeasonDataQualityExecutionStatus.COMPLETED, 0, 0, 0, 0, 0, 0, 0, "{}", NOW);
     when(repository.findById(1L)).thenReturn(Optional.of(completed));
     assertThatThrownBy(() -> service.retry(1L)).isInstanceOf(IllegalStateException.class);
 
-    SeasonDataQualityExecution failed = new SeasonDataQualityExecution(
-        "group", 12L, Provider.SOFASCORE, true, 100, 1, null, NOW);
+    SeasonDataQualityExecution failed =
+        new SeasonDataQualityExecution("group", 12L, Provider.SOFASCORE, true, 100, 1, null, NOW);
     failed.fail("failed", NOW);
     ReflectionTestUtils.setField(failed, "id", 2L);
     when(repository.findById(2L)).thenReturn(Optional.of(failed));
@@ -107,7 +113,23 @@ class SeasonDataQualityExecutionApplicationServiceTest {
   private SeasonAnalyticsDataQualityRemediationApplicationService.RemediationResult result(
       int statisticsFailed) {
     return new SeasonAnalyticsDataQualityRemediationApplicationService.RemediationResult(
-        12L, Provider.SOFASCORE, true, NOW, 0, 1, 0, statisticsFailed, 0, 0,
-        1, 1, 1, 0, 0, 0, List.of(), List.of());
+        12L,
+        Provider.SOFASCORE,
+        true,
+        NOW,
+        0,
+        1,
+        0,
+        statisticsFailed,
+        0,
+        0,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        List.of(),
+        List.of());
   }
 }

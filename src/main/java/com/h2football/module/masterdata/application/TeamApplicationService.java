@@ -24,7 +24,9 @@ public class TeamApplicationService {
   }
 
   @Transactional(readOnly = true)
-  public List<Team> findAll() { return teams.findAll(); }
+  public List<Team> findAll() {
+    return teams.findAll();
+  }
 
   @Transactional(readOnly = true)
   public Team get(Long id) {

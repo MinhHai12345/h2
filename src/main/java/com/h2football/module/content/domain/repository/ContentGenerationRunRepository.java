@@ -9,14 +9,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ContentGenerationRunRepository extends JpaRepository<ContentGenerationRun, Long> {
-  @Query("""
+  @Query(
+      """
       select coalesce(sum(coalesce(r.promptTokens, 0) + coalesce(r.completionTokens, 0)), 0)
       from ContentGenerationRun r
       where r.createdAt >= :since and r.status <> 'SKIPPED'
       """)
   Long sumSuccessfulTokensSince(@Param("since") Instant since);
 
-  @Query("""
+  @Query(
+      """
       select r.status as status,
              coalesce(r.provider, 'unknown') as provider,
              coalesce(r.model, 'unknown') as model,
@@ -38,7 +40,9 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
   List<GenerationBreakdown> aggregateGenerationBreakdown(
       @Param("from") Instant from, @Param("to") Instant to);
 
-  @Query(value = """
+  @Query(
+      value =
+          """
       select date(r.created_at) as activityDate,
              r.status as status,
              count(*) as runCount
@@ -46,29 +50,44 @@ public interface ContentGenerationRunRepository extends JpaRepository<ContentGen
       where r.created_at >= :from and r.created_at < :to
       group by date(r.created_at), r.status
       order by date(r.created_at) asc, r.status asc
-      """, nativeQuery = true)
+      """,
+      nativeQuery = true)
   List<GenerationDailyAggregate> aggregateDailyGeneration(
       @Param("from") Instant from, @Param("to") Instant to);
 
   interface GenerationBreakdown {
     String getStatus();
+
     String getProvider();
+
     String getModel();
+
     long getRunCount();
+
     Long getPromptTokens();
+
     Long getCompletionTokens();
+
     long getPromptTokenSampleCount();
+
     long getCompletionTokenSampleCount();
+
     Double getAverageLatencyMillis();
+
     Double getAverageQualityScore();
+
     long getQualitySampleCount();
+
     java.math.BigDecimal getEstimatedCostUsd();
+
     long getCostSampleCount();
   }
 
   interface GenerationDailyAggregate {
     LocalDate getActivityDate();
+
     String getStatus();
+
     long getRunCount();
   }
 }

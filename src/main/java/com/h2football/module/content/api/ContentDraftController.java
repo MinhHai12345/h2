@@ -1,8 +1,8 @@
 package com.h2football.module.content.api;
 
 import com.h2football.module.content.application.ContentDraftApplicationService;
-import com.h2football.module.content.application.ContentDraftReadinessService;
 import com.h2football.module.content.application.ContentDraftQualityService;
+import com.h2football.module.content.application.ContentDraftReadinessService;
 import com.h2football.module.content.domain.model.ContentDraft;
 import com.h2football.module.content.domain.model.ContentDraftEvidence;
 import com.h2football.module.content.domain.model.ContentDraftStatus;
@@ -64,8 +64,12 @@ public class ContentDraftController {
   public List<EditorialQueueItem> reviewQueue(
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
     return service.findReviewQueue(limit).stream()
-        .map(draft -> new EditorialQueueItem(
-            ContentDraftResponse.from(draft), quality.evaluate(draft), readiness.evaluate(draft)))
+        .map(
+            draft ->
+                new EditorialQueueItem(
+                    ContentDraftResponse.from(draft),
+                    quality.evaluate(draft),
+                    readiness.evaluate(draft)))
         .toList();
   }
 
@@ -77,15 +81,13 @@ public class ContentDraftController {
   @PostMapping("/{draftId}/approve")
   public ContentDraftResponse approve(
       @PathVariable @Positive Long draftId, @Valid @RequestBody ReviewRequest request) {
-    return ContentDraftResponse.from(
-        service.approve(draftId, request.reviewer(), request.note()));
+    return ContentDraftResponse.from(service.approve(draftId, request.reviewer(), request.note()));
   }
 
   @PostMapping("/{draftId}/reject")
   public ContentDraftResponse reject(
       @PathVariable @Positive Long draftId, @Valid @RequestBody RejectRequest request) {
-    return ContentDraftResponse.from(
-        service.reject(draftId, request.reviewer(), request.reason()));
+    return ContentDraftResponse.from(service.reject(draftId, request.reviewer(), request.reason()));
   }
 
   @GetMapping("/{draftId}/quality")

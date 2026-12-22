@@ -48,7 +48,9 @@ public class EditorialExperimentVariant extends AuditableEntity {
     this.variantKey = required(variantKey, "variantKey", 40);
     this.name = required(name, "name", 120);
     this.description =
-        description == null || description.isBlank() ? null : required(description, "description", 1000);
+        description == null || description.isBlank()
+            ? null
+            : required(description, "description", 1000);
   }
 
   private static String required(String value, String field, int maxLength) {
@@ -58,9 +60,23 @@ public class EditorialExperimentVariant extends AuditableEntity {
     return value.trim();
   }
 
-  public Long getId() { return id; }
-  public EditorialExperiment getExperiment() { return experiment; }
-  public String getVariantKey() { return variantKey; }
-  public String getName() { return name; }
-  public String getDescription() { return description; }
+  public Long getId() {
+    return id;
+  }
+
+  public EditorialExperiment getExperiment() {
+    return experiment;
+  }
+
+  public String getVariantKey() {
+    return variantKey;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public String getDescription() {
+    return description;
+  }
 }

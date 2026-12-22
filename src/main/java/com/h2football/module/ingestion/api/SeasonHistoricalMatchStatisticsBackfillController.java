@@ -43,7 +43,10 @@ public class SeasonHistoricalMatchStatisticsBackfillController {
   private ResponseEntity<Map<String, String>> authorize(String suppliedApiKey) {
     if (configuredApiKey == null || configuredApiKey.isBlank()) {
       return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-          .body(Map.of("message", "Historical statistics backfill is disabled: API key is not configured"));
+          .body(
+              Map.of(
+                  "message",
+                  "Historical statistics backfill is disabled: API key is not configured"));
     }
     if (suppliedApiKey == null
         || !MessageDigest.isEqual(

@@ -18,7 +18,8 @@ import java.time.LocalDate;
     name = "team_seasons",
     uniqueConstraints =
         @UniqueConstraint(
-            name = "uk_team_seasons_team_season", columnNames = {"team_id", "season_id"}))
+            name = "uk_team_seasons_team_season",
+            columnNames = {"team_id", "season_id"}))
 public class TeamSeason extends AuditableEntity {
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -44,7 +45,8 @@ public class TeamSeason extends AuditableEntity {
   protected TeamSeason() {}
 
   public TeamSeason(Team team, Season season, LocalDate joinedAt) {
-    if (team == null || season == null) throw new IllegalArgumentException("team and season are required");
+    if (team == null || season == null)
+      throw new IllegalArgumentException("team and season are required");
     this.team = team;
     this.season = season;
     this.joinedAt = joinedAt;
@@ -65,10 +67,27 @@ public class TeamSeason extends AuditableEntity {
     }
   }
 
-  public Long getId() { return id; }
-  public Team getTeam() { return team; }
-  public Season getSeason() { return season; }
-  public String getParticipationStatus() { return participationStatus; }
-  public LocalDate getJoinedAt() { return joinedAt; }
-  public LocalDate getLeftAt() { return leftAt; }
+  public Long getId() {
+    return id;
+  }
+
+  public Team getTeam() {
+    return team;
+  }
+
+  public Season getSeason() {
+    return season;
+  }
+
+  public String getParticipationStatus() {
+    return participationStatus;
+  }
+
+  public LocalDate getJoinedAt() {
+    return joinedAt;
+  }
+
+  public LocalDate getLeftAt() {
+    return leftAt;
+  }
 }

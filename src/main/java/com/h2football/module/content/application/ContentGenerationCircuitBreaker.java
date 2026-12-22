@@ -23,8 +23,11 @@ public class ContentGenerationCircuitBreaker {
   }
 
   ContentGenerationCircuitBreaker(int failureThreshold, Duration openDuration, Clock clock) {
-    if (failureThreshold < 1 || openDuration == null || openDuration.isNegative()
-        || openDuration.isZero()) throw new IllegalArgumentException("Circuit breaker limits are invalid");
+    if (failureThreshold < 1
+        || openDuration == null
+        || openDuration.isNegative()
+        || openDuration.isZero())
+      throw new IllegalArgumentException("Circuit breaker limits are invalid");
     this.failureThreshold = failureThreshold;
     this.openDuration = openDuration;
     this.clock = clock;

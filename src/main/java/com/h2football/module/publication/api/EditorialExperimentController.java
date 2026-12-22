@@ -2,10 +2,10 @@ package com.h2football.module.publication.api;
 
 import com.h2football.module.publication.application.EditorialExperimentService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.util.List;
@@ -33,12 +33,18 @@ public class EditorialExperimentController {
   @ResponseStatus(HttpStatus.CREATED)
   public EditorialExperimentService.ExperimentResponse create(
       @Valid @RequestBody CreateExperimentRequest request) {
-    return experiments.create(new EditorialExperimentService.CreateExperimentRequest(
-        request.title(), request.hypothesis(), request.channelId(),
-        request.minimumSampleSize(), request.variants().stream()
-            .map(variant -> new EditorialExperimentService.VariantRequest(
-                variant.variantKey(), variant.name(), variant.description()))
-            .toList()));
+    return experiments.create(
+        new EditorialExperimentService.CreateExperimentRequest(
+            request.title(),
+            request.hypothesis(),
+            request.channelId(),
+            request.minimumSampleSize(),
+            request.variants().stream()
+                .map(
+                    variant ->
+                        new EditorialExperimentService.VariantRequest(
+                            variant.variantKey(), variant.name(), variant.description()))
+                .toList()));
   }
 
   @PostMapping("/{experimentId}/start")
@@ -56,8 +62,7 @@ public class EditorialExperimentController {
   }
 
   @PostMapping("/{experimentId}/complete")
-  public EditorialExperimentService.ExperimentResponse complete(
-      @PathVariable Long experimentId) {
+  public EditorialExperimentService.ExperimentResponse complete(@PathVariable Long experimentId) {
     return experiments.complete(experimentId);
   }
 
@@ -84,6 +89,5 @@ public class EditorialExperimentController {
       @Size(max = 1000) String description) {}
 
   public record AssignDraftRequest(
-      @NotNull @Positive Long draftId,
-      @NotBlank @Size(max = 40) String variantKey) {}
+      @NotNull @Positive Long draftId, @NotBlank @Size(max = 40) String variantKey) {}
 }

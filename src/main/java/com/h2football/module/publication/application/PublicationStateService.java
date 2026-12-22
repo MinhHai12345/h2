@@ -52,8 +52,7 @@ public class PublicationStateService {
     if (scheduledAt == null || !scheduledAt.isAfter(Instant.now(clock))) {
       throw new IllegalArgumentException("scheduledAt must be in the future");
     }
-    Publication publication =
-        publications.findForUpdate(draft.getId(), channelId).orElse(null);
+    Publication publication = publications.findForUpdate(draft.getId(), channelId).orElse(null);
     if (publication != null) {
       if (publication.getStatus() == PublicationStatus.SCHEDULED
           && scheduledAt.equals(publication.getScheduledAt())) {
@@ -92,7 +91,8 @@ public class PublicationStateService {
     Publication publication = lockPublication(publicationId);
     if (publication.getAttemptCount() != attemptNumber
         || publication.getStatus() != PublicationStatus.FAILED) {
-      throw new IllegalStateException("Only the latest definitive failure can be scheduled for retry");
+      throw new IllegalStateException(
+          "Only the latest definitive failure can be scheduled for retry");
     }
     publication.scheduleRetry(retryAt);
     Publication saved = publications.save(publication);
@@ -106,7 +106,8 @@ public class PublicationStateService {
     String previousStatus = publication.getStatus().name();
     publication.cancelSchedule();
     Publication saved = publications.save(publication);
-    recordAudit(saved, "SCHEDULE_CANCELLED", previousStatus, "SYSTEM", "Scheduled publication cancelled");
+    recordAudit(
+        saved, "SCHEDULE_CANCELLED", previousStatus, "SYSTEM", "Scheduled publication cancelled");
     return saved;
   }
 
@@ -148,9 +149,9 @@ public class PublicationStateService {
     String previousStatus = publication.getStatus().name();
     int attemptNumber = publication.beginAttempt(platform.name());
     publications.saveAndFlush(publication);
-    attempts.saveAndFlush(
-        new PublicationAttempt(publication, attemptNumber, Instant.now(clock)));
-    recordAudit(publication, "ATTEMPT_STARTED", previousStatus, "SYSTEM", "Provider dispatch started");
+    attempts.saveAndFlush(new PublicationAttempt(publication, attemptNumber, Instant.now(clock)));
+    recordAudit(
+        publication, "ATTEMPT_STARTED", previousStatus, "SYSTEM", "Provider dispatch started");
     return new BeginAttemptResult(publication.getId(), attemptNumber, true);
   }
 

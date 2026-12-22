@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 import com.h2football.module.identity.domain.model.Provider;
-import com.h2football.module.match.domain.model.Match;
 import com.h2football.module.masterdata.domain.repository.TeamRepository;
+import com.h2football.module.match.domain.model.Match;
 import com.h2football.module.match.domain.repository.MatchLineupRepository;
 import com.h2football.module.match.domain.repository.MatchRepository;
 import com.h2football.module.player.domain.repository.PlayerRepository;

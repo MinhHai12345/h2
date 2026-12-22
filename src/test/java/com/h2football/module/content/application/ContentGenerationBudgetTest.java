@@ -16,8 +16,9 @@ class ContentGenerationBudgetTest {
   void rejectsRequestsThatWouldExceedTheDailyTokenBudget() {
     ContentGenerationRunRepository runs = mock(ContentGenerationRunRepository.class);
     when(runs.sumSuccessfulTokensSince(any())).thenReturn(900L);
-    var budget = new ContentGenerationBudget(runs, 1000, 2,
-        Clock.fixed(Instant.parse("2026-12-22T12:00:00Z"), ZoneOffset.UTC));
+    var budget =
+        new ContentGenerationBudget(
+            runs, 1000, 2, Clock.fixed(Instant.parse("2026-12-22T12:00:00Z"), ZoneOffset.UTC));
     assertThat(budget.acquire(101)).isNull();
   }
 

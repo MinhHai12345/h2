@@ -83,8 +83,13 @@ public class MatchApplicationService {
     Long existingId =
         identities.findCanonicalId(ResourceType.MATCH, provider, externalId.trim()).orElse(null);
     if (existingId != null) {
-      Match existing = matches.findById(existingId).orElseThrow(
-          () -> new IllegalStateException("Match identity references missing canonical ID " + existingId));
+      Match existing =
+          matches
+              .findById(existingId)
+              .orElseThrow(
+                  () ->
+                      new IllegalStateException(
+                          "Match identity references missing canonical ID " + existingId));
       if (!Objects.equals(existing.getSeason().getId(), seasonId)
           || !Objects.equals(existing.getHomeTeam().getId(), homeTeamId)
           || !Objects.equals(existing.getAwayTeam().getId(), awayTeamId)) {
@@ -92,26 +97,73 @@ public class MatchApplicationService {
             "Provider match identity conflicts with canonical season or participants");
       }
       existing.updateSnapshot(
-          kickoffAt, status, providerStatusCode, providerStatusDescription, winnerCode,
-          providerCustomId, slug, round, homeScore, awayScore, homeHalfTimeScore,
-          awayHalfTimeScore, homeSecondHalfScore, awaySecondHalfScore,
-          homeNormalTimeScore, awayNormalTimeScore, homeExtraTimeScore, awayExtraTimeScore,
-          homePenaltyScore, awayPenaltyScore, venueName, venueCity, refereeName,
-          attendance, neutralVenue);
+          kickoffAt,
+          status,
+          providerStatusCode,
+          providerStatusDescription,
+          winnerCode,
+          providerCustomId,
+          slug,
+          round,
+          homeScore,
+          awayScore,
+          homeHalfTimeScore,
+          awayHalfTimeScore,
+          homeSecondHalfScore,
+          awaySecondHalfScore,
+          homeNormalTimeScore,
+          awayNormalTimeScore,
+          homeExtraTimeScore,
+          awayExtraTimeScore,
+          homePenaltyScore,
+          awayPenaltyScore,
+          venueName,
+          venueCity,
+          refereeName,
+          attendance,
+          neutralVenue);
       return false;
     }
 
-    Team homeTeam = teams.findById(homeTeamId)
-        .orElseThrow(() -> new MasterDataNotFoundException("Team", homeTeamId));
-    Team awayTeam = teams.findById(awayTeamId)
-        .orElseThrow(() -> new MasterDataNotFoundException("Team", awayTeamId));
-    Match match = matches.save(new Match(
-        season, homeTeam, awayTeam, kickoffAt, status, providerStatusCode,
-        providerStatusDescription, winnerCode, providerCustomId, slug, round,
-        homeScore, awayScore, homeHalfTimeScore, awayHalfTimeScore,
-        homeSecondHalfScore, awaySecondHalfScore, homeNormalTimeScore, awayNormalTimeScore,
-        homeExtraTimeScore, awayExtraTimeScore, homePenaltyScore, awayPenaltyScore,
-        venueName, venueCity, refereeName, attendance, neutralVenue));
+    Team homeTeam =
+        teams
+            .findById(homeTeamId)
+            .orElseThrow(() -> new MasterDataNotFoundException("Team", homeTeamId));
+    Team awayTeam =
+        teams
+            .findById(awayTeamId)
+            .orElseThrow(() -> new MasterDataNotFoundException("Team", awayTeamId));
+    Match match =
+        matches.save(
+            new Match(
+                season,
+                homeTeam,
+                awayTeam,
+                kickoffAt,
+                status,
+                providerStatusCode,
+                providerStatusDescription,
+                winnerCode,
+                providerCustomId,
+                slug,
+                round,
+                homeScore,
+                awayScore,
+                homeHalfTimeScore,
+                awayHalfTimeScore,
+                homeSecondHalfScore,
+                awaySecondHalfScore,
+                homeNormalTimeScore,
+                awayNormalTimeScore,
+                homeExtraTimeScore,
+                awayExtraTimeScore,
+                homePenaltyScore,
+                awayPenaltyScore,
+                venueName,
+                venueCity,
+                refereeName,
+                attendance,
+                neutralVenue));
     identities.registerWithinCurrentTransaction(
         ResourceType.MATCH, provider, externalId.trim(), match.getId());
     return true;

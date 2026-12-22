@@ -77,12 +77,35 @@ public class Coach extends AuditableEntity {
     return value;
   }
 
-  public Long getId() { return id; }
-  public String getName() { return name; }
-  public String getShortName() { return shortName; }
-  public String getSlug() { return slug; }
-  public LocalDate getDateOfBirth() { return dateOfBirth; }
-  public String getPhotoUrl() { return photoUrl; }
-  public String getPreferredFormation() { return preferredFormation; }
-  public boolean isActive() { return active; }
+  public Long getId() {
+    return id;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public String getShortName() {
+    return shortName;
+  }
+
+  public String getSlug() {
+    return slug;
+  }
+
+  public LocalDate getDateOfBirth() {
+    return dateOfBirth;
+  }
+
+  public String getPhotoUrl() {
+    return photoUrl;
+  }
+
+  public String getPreferredFormation() {
+    return preferredFormation;
+  }
+
+  public boolean isActive() {
+    return active;
+  }
 }

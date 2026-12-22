@@ -45,8 +45,8 @@ public class PublicationApplicationService {
       throw new IllegalStateException("Telegram channel is not configured");
     }
 
-    ContentDraft draft = drafts.findById(draftId)
-        .orElseThrow(() -> new ContentDraftNotFoundException(draftId));
+    ContentDraft draft =
+        drafts.findById(draftId).orElseThrow(() -> new ContentDraftNotFoundException(draftId));
     if (draft.getStatus() != ContentDraftStatus.APPROVED) {
       throw new IllegalStateException("Only approved drafts can be published");
     }
@@ -65,17 +65,25 @@ public class PublicationApplicationService {
     try {
       sendResult = telegram.publish(draft.getTitle() + "\n\n" + draft.getBody());
       if (sendResult == null) {
-        sendResult = new TelegramPublishResult(
-            false, false, null, null, "EMPTY_TELEGRAM_RESULT",
-            "Telegram adapter returned no result");
+        sendResult =
+            new TelegramPublishResult(
+                false,
+                false,
+                null,
+                null,
+                "EMPTY_TELEGRAM_RESULT",
+                "Telegram adapter returned no result");
       }
     } catch (RuntimeException exception) {
-      log.warn(
-          "Telegram delivery outcome is unknown for publicationId={}",
-          begin.publicationId());
-      sendResult = new TelegramPublishResult(
-          false, false, null, null, "TRANSPORT_OUTCOME_UNKNOWN",
-          "No definitive response was received; manual reconciliation is required");
+      log.warn("Telegram delivery outcome is unknown for publicationId={}", begin.publicationId());
+      sendResult =
+          new TelegramPublishResult(
+              false,
+              false,
+              null,
+              null,
+              "TRANSPORT_OUTCOME_UNKNOWN",
+              "No definitive response was received; manual reconciliation is required");
     }
 
     state.completeAttempt(begin.publicationId(), begin.attemptNumber(), sendResult);
@@ -89,8 +97,8 @@ public class PublicationApplicationService {
     if (channelId == null || channelId.isBlank()) {
       throw new IllegalStateException("Telegram channel is not configured");
     }
-    ContentDraft draft = drafts.findById(draftId)
-        .orElseThrow(() -> new ContentDraftNotFoundException(draftId));
+    ContentDraft draft =
+        drafts.findById(draftId).orElseThrow(() -> new ContentDraftNotFoundException(draftId));
     if (draft.getStatus() != ContentDraftStatus.APPROVED) {
       throw new IllegalStateException("Only approved drafts can be scheduled");
     }
@@ -113,7 +121,8 @@ public class PublicationApplicationService {
         publish(publication.getDraft().getId());
         completed++;
       } catch (RuntimeException exception) {
-        log.error("Scheduled publication failed for publicationId={}", publication.getId(), exception);
+        log.error(
+            "Scheduled publication failed for publicationId={}", publication.getId(), exception);
       }
     }
     return completed;

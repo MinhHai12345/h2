@@ -32,7 +32,8 @@ public class SeasonHistoricalMatchStatisticsBackfillApplicationService {
       throw new IllegalArgumentException("Positive seasonId is required");
     }
     if (provider != SUPPORTED_PROVIDER) {
-      throw new IllegalArgumentException("Historical statistics backfill currently supports SOFASCORE only");
+      throw new IllegalArgumentException(
+          "Historical statistics backfill currently supports SOFASCORE only");
     }
     if (limit < 1 || limit > MAX_BATCH_SIZE) {
       throw new IllegalArgumentException("limit must be between 1 and " + MAX_BATCH_SIZE);
@@ -50,37 +51,62 @@ public class SeasonHistoricalMatchStatisticsBackfillApplicationService {
     for (var candidate : candidates) {
       Long matchId = candidate.matchId();
       try {
-        String externalId = identities
-            .findExternalId(ResourceType.MATCH, SUPPORTED_PROVIDER, matchId)
-            .orElse(null);
+        String externalId =
+            identities.findExternalId(ResourceType.MATCH, SUPPORTED_PROVIDER, matchId).orElse(null);
         if (externalId == null) {
           missingProviderMappings++;
-          results.add(new BackfillMatchResult(
-              matchId, candidate.homeTeam(), candidate.awayTeam(),
-              "MISSING_PROVIDER_IDENTITY", null, 0, 0,
-              "No active SofaScore event identity is mapped to this match"));
+          results.add(
+              new BackfillMatchResult(
+                  matchId,
+                  candidate.homeTeam(),
+                  candidate.awayTeam(),
+                  "MISSING_PROVIDER_IDENTITY",
+                  null,
+                  0,
+                  0,
+                  "No active SofaScore event identity is mapped to this match"));
           continue;
         }
 
         long eventId = parseEventId(externalId, matchId);
         if (dryRun) {
-          results.add(new BackfillMatchResult(
-              matchId, candidate.homeTeam(), candidate.awayTeam(),
-              "READY_TO_SYNC", eventId, 0, 0, null));
+          results.add(
+              new BackfillMatchResult(
+                  matchId,
+                  candidate.homeTeam(),
+                  candidate.awayTeam(),
+                  "READY_TO_SYNC",
+                  eventId,
+                  0,
+                  0,
+                  null));
           continue;
         }
 
         var sync = statistics.sync(eventId);
         synchronizedMatches++;
-        results.add(new BackfillMatchResult(
-            matchId, candidate.homeTeam(), candidate.awayTeam(),
-            sync.discoveredStatistics() == 0 ? "NO_PROVIDER_STATISTICS" : "SYNCHRONIZED",
-            eventId, sync.discoveredStatistics(), sync.storedStatistics(), null));
+        results.add(
+            new BackfillMatchResult(
+                matchId,
+                candidate.homeTeam(),
+                candidate.awayTeam(),
+                sync.discoveredStatistics() == 0 ? "NO_PROVIDER_STATISTICS" : "SYNCHRONIZED",
+                eventId,
+                sync.discoveredStatistics(),
+                sync.storedStatistics(),
+                null));
       } catch (RuntimeException exception) {
         failedMatches++;
-        results.add(new BackfillMatchResult(
-            matchId, candidate.homeTeam(), candidate.awayTeam(),
-            "FAILED", null, 0, 0, safeMessage(exception)));
+        results.add(
+            new BackfillMatchResult(
+                matchId,
+                candidate.homeTeam(),
+                candidate.awayTeam(),
+                "FAILED",
+                null,
+                0,
+                0,
+                safeMessage(exception)));
       }
     }
 

@@ -35,8 +35,9 @@ class SeasonDataGapRemediationServiceTest {
     statistics = mock(SofaScoreMatchStatisticsIngestionService.class);
     lineups = mock(SofaScoreMatchLineupIngestionService.class);
     playerStatistics = mock(SofaScorePlayerMatchStatisticsIngestionService.class);
-    service = new SeasonDataGapRemediationService(
-        matches, identities, statistics, lineups, playerStatistics);
+    service =
+        new SeasonDataGapRemediationService(
+            matches, identities, statistics, lineups, playerStatistics);
     Season season = mock(Season.class);
     when(season.getId()).thenReturn(42L);
     match = mock(Match.class);
@@ -49,11 +50,13 @@ class SeasonDataGapRemediationServiceTest {
 
   @Test
   void reprocessesOnlyRequestedStreamsAndDeduplicatesMatchIds() {
-    var result = service.remediate(
-        42L,
-        List.of(501L, 501L),
-        List.of(SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS,
-            SeasonDataGapRemediationService.DataStream.CONFIRMED_LINEUP));
+    var result =
+        service.remediate(
+            42L,
+            List.of(501L, 501L),
+            List.of(
+                SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS,
+                SeasonDataGapRemediationService.DataStream.CONFIRMED_LINEUP));
 
     assertThat(result.matchesRequested()).isEqualTo(1);
     assertThat(result.streamTasks()).isEqualTo(2);
@@ -67,12 +70,16 @@ class SeasonDataGapRemediationServiceTest {
   @Test
   void continuesOtherStreamsWhenOneProviderRequestFails() {
     doThrow(new IllegalStateException("provider temporarily unavailable"))
-        .when(statistics).sync(9001L);
+        .when(statistics)
+        .sync(9001L);
 
-    var result = service.remediate(
-        42L, List.of(501L),
-        List.of(SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS,
-            SeasonDataGapRemediationService.DataStream.CONFIRMED_LINEUP));
+    var result =
+        service.remediate(
+            42L,
+            List.of(501L),
+            List.of(
+                SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS,
+                SeasonDataGapRemediationService.DataStream.CONFIRMED_LINEUP));
 
     assertThat(result.succeeded()).isEqualTo(1);
     assertThat(result.failed()).isEqualTo(1);
@@ -83,27 +90,42 @@ class SeasonDataGapRemediationServiceTest {
   @Test
   void rejectsMatchesOutsideSeasonAndNonFinishedMatches() {
     when(matches.findById(501L)).thenReturn(Optional.empty());
-    assertThatThrownBy(() -> service.remediate(
-        42L, List.of(501L),
-        List.of(SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS)))
+    assertThatThrownBy(
+            () ->
+                service.remediate(
+                    42L,
+                    List.of(501L),
+                    List.of(SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS)))
         .isInstanceOf(IllegalArgumentException.class);
 
     when(matches.findById(501L)).thenReturn(Optional.of(match));
     when(match.getStatus()).thenReturn(MatchStatus.NOT_STARTED);
-    assertThatThrownBy(() -> service.remediate(
-        42L, List.of(501L),
-        List.of(SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS)))
+    assertThatThrownBy(
+            () ->
+                service.remediate(
+                    42L,
+                    List.of(501L),
+                    List.of(SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS)))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   void validatesBatchSizeAndDuplicateStreams() {
-    assertThatThrownBy(() -> service.remediate(42L, List.of(), List.of(
-        SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS)))
+    assertThatThrownBy(
+            () ->
+                service.remediate(
+                    42L,
+                    List.of(),
+                    List.of(SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS)))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> service.remediate(42L, List.of(501L), List.of(
-        SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS,
-        SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS)))
+    assertThatThrownBy(
+            () ->
+                service.remediate(
+                    42L,
+                    List.of(501L),
+                    List.of(
+                        SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS,
+                        SeasonDataGapRemediationService.DataStream.EXPECTED_GOALS)))
         .isInstanceOf(IllegalArgumentException.class);
   }
 }

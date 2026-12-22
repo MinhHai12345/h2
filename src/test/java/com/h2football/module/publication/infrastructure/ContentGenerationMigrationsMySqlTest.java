@@ -9,10 +9,10 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.init.ScriptUtils;
-import org.springframework.dao.DataAccessException;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -30,25 +30,30 @@ class ContentGenerationMigrationsMySqlTest {
 
   @BeforeAll
   static void applyMigrations() throws SQLException {
-    DataSource dataSource = new DriverManagerDataSource(
-        MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
+    DataSource dataSource =
+        new DriverManagerDataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
     jdbc = new JdbcTemplate(dataSource);
-    jdbc.execute("""
+    jdbc.execute(
+        """
         CREATE TABLE content_drafts (
           id BIGINT NOT NULL AUTO_INCREMENT,
           PRIMARY KEY (id)
         )
         """);
     try (Connection connection = dataSource.getConnection()) {
-      ScriptUtils.executeSqlScript(connection,
-          new ClassPathResource("db/manual/V20261222_01__content_generation_runs.sql"));
-      ScriptUtils.executeSqlScript(connection,
+      ScriptUtils.executeSqlScript(
+          connection, new ClassPathResource("db/manual/V20261222_01__content_generation_runs.sql"));
+      ScriptUtils.executeSqlScript(
+          connection,
           new ClassPathResource("db/manual/V20261222_02__content_generation_intelligence.sql"));
       // Migration 02 is deliberately safe to repeat after a complete application.
-      ScriptUtils.executeSqlScript(connection,
+      ScriptUtils.executeSqlScript(
+          connection,
           new ClassPathResource("db/manual/V20261222_02__content_generation_intelligence.sql"));
-      ScriptUtils.executeSqlScript(connection,
-          new ClassPathResource("db/manual/V20261222_03__single_active_editorial_strategy_profile.sql"));
+      ScriptUtils.executeSqlScript(
+          connection,
+          new ClassPathResource(
+              "db/manual/V20261222_03__single_active_editorial_strategy_profile.sql"));
     }
   }
 
@@ -66,8 +71,10 @@ class ContentGenerationMigrationsMySqlTest {
         .isEqualTo(1);
     assertThat(indexCount("editorial_strategy_profiles", "idx_editorial_strategy_profile_status"))
         .isEqualTo(1);
-    assertThat(indexCount("editorial_strategy_profiles",
-        "uk_editorial_strategy_profile_single_active")).isEqualTo(1);
+    assertThat(
+            indexCount(
+                "editorial_strategy_profiles", "uk_editorial_strategy_profile_single_active"))
+        .isEqualTo(1);
   }
 
   @Test
@@ -75,8 +82,10 @@ class ContentGenerationMigrationsMySqlTest {
     insertStrategyProfile("DRAFT");
     insertStrategyProfile("DRAFT");
     jdbc.update("UPDATE editorial_strategy_profiles SET status = 'ACTIVE' WHERE id = 1");
-    assertThatThrownBy(() ->
-        jdbc.update("UPDATE editorial_strategy_profiles SET status = 'ACTIVE' WHERE id = 2"))
+    assertThatThrownBy(
+            () ->
+                jdbc.update(
+                    "UPDATE editorial_strategy_profiles SET status = 'ACTIVE' WHERE id = 2"))
         .isInstanceOf(DataAccessException.class);
   }
 
@@ -84,18 +93,23 @@ class ContentGenerationMigrationsMySqlTest {
   void concurrentAlertDetectionsRemainUniqueAndResolvedAlertsReopen() throws Exception {
     insertAlert("CONCURRENT_ALERT");
     java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
-    java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+    java.util.concurrent.ExecutorService executor =
+        java.util.concurrent.Executors.newFixedThreadPool(2);
     try {
-      var first = executor.submit(() -> {
-        start.await();
-        recordAlertDetection("CONCURRENT_ALERT");
-        return null;
-      });
-      var second = executor.submit(() -> {
-        start.await();
-        recordAlertDetection("CONCURRENT_ALERT");
-        return null;
-      });
+      var first =
+          executor.submit(
+              () -> {
+                start.await();
+                recordAlertDetection("CONCURRENT_ALERT");
+                return null;
+              });
+      var second =
+          executor.submit(
+              () -> {
+                start.await();
+                recordAlertDetection("CONCURRENT_ALERT");
+                return null;
+              });
       start.countDown();
       first.get();
       second.get();
@@ -103,14 +117,19 @@ class ContentGenerationMigrationsMySqlTest {
       executor.shutdownNow();
     }
 
-    assertThat(jdbc.queryForObject(
-        "SELECT COUNT(*) FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
-        Integer.class)).isEqualTo(1);
-    assertThat(jdbc.queryForObject(
-        "SELECT occurrence_count FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
-        Long.class)).isEqualTo(3L);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
+                Integer.class))
+        .isEqualTo(1);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT occurrence_count FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
+                Long.class))
+        .isEqualTo(3L);
 
-    jdbc.update("""
+    jdbc.update(
+        """
         UPDATE content_generation_alerts
         SET status = 'RESOLVED', acknowledged_by = 'operator',
             acknowledged_at = CURRENT_TIMESTAMP(6), resolved_by = 'operator',
@@ -119,24 +138,34 @@ class ContentGenerationMigrationsMySqlTest {
         """);
     recordAlertDetection("CONCURRENT_ALERT");
 
-    assertThat(jdbc.queryForObject(
-        "SELECT status FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
-        String.class)).isEqualTo("OPEN");
-    assertThat(jdbc.queryForObject(
-        "SELECT occurrence_count FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
-        Long.class)).isEqualTo(1L);
-    assertThat(jdbc.queryForObject(
-        "SELECT COUNT(*) FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT' AND acknowledged_at IS NULL AND resolved_at IS NULL",
-        Integer.class)).isEqualTo(1);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT status FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
+                String.class))
+        .isEqualTo("OPEN");
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT occurrence_count FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT'",
+                Long.class))
+        .isEqualTo(1L);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM content_generation_alerts WHERE alert_code = 'CONCURRENT_ALERT' AND acknowledged_at IS NULL AND resolved_at IS NULL",
+                Integer.class))
+        .isEqualTo(1);
   }
 
   @Test
   void enforcesDraftForeignKeyAndUniqueAlertIdentity() {
-    assertThatThrownBy(() -> jdbc.update("""
+    assertThatThrownBy(
+            () ->
+                jdbc.update(
+                    """
         INSERT INTO content_generation_runs
           (draft_id, status, latency_millis, created_at, updated_at)
         VALUES (999, 'SKIPPED', 0, CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
-        """)).isInstanceOf(DataAccessException.class);
+        """))
+        .isInstanceOf(DataAccessException.class);
 
     insertAlert("LOW_SUCCESS_RATE");
     assertThatThrownBy(() -> insertAlert("LOW_SUCCESS_RATE"))
@@ -144,39 +173,52 @@ class ContentGenerationMigrationsMySqlTest {
   }
 
   private int constraintCount(String table, String constraint) {
-    Integer count = jdbc.queryForObject("""
+    Integer count =
+        jdbc.queryForObject(
+            """
         SELECT COUNT(*)
         FROM information_schema.table_constraints
         WHERE table_schema = DATABASE()
           AND table_name = ?
           AND constraint_name = ?
-        """, Integer.class, table, constraint);
+        """,
+            Integer.class,
+            table,
+            constraint);
     return count == null ? 0 : count;
   }
 
   private int indexCount(String table, String index) {
-    Integer count = jdbc.queryForObject("""
+    Integer count =
+        jdbc.queryForObject(
+            """
         SELECT COUNT(*)
         FROM information_schema.statistics
         WHERE table_schema = DATABASE()
           AND table_name = ?
           AND index_name = ?
-        """, Integer.class, table, index);
+        """,
+            Integer.class,
+            table,
+            index);
     return count == null ? 0 : count;
   }
 
   private void insertStrategyProfile(String status) {
-    jdbc.update("""
+    jdbc.update(
+        """
         INSERT INTO editorial_strategy_profiles
           (report_from, report_to, minimum_sample_size, status, payload_json,
            created_at, updated_at)
         VALUES (CURRENT_TIMESTAMP(6), DATE_ADD(CURRENT_TIMESTAMP(6), INTERVAL 1 DAY),
                 5, ?, '{}', CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
-        """, status);
+        """,
+        status);
   }
 
   private void recordAlertDetection(String alertCode) {
-    jdbc.update("""
+    jdbc.update(
+        """
         INSERT INTO content_generation_alerts (
             alert_code, severity, message, recommendation, status,
             first_detected_at, last_detected_at, occurrence_count, version,
@@ -200,11 +242,13 @@ class ContentGenerationMigrationsMySqlTest {
             status = IF(status = 'RESOLVED', 'OPEN', status),
             version = version + 1,
             updated_at = VALUES(updated_at)
-        """, alertCode);
+        """,
+        alertCode);
   }
 
   private void insertAlert(String alertCode) {
-    jdbc.update("""
+    jdbc.update(
+        """
         INSERT INTO content_generation_alerts
           (alert_code, severity, message, recommendation, status,
            first_detected_at, last_detected_at, occurrence_count, version,
@@ -212,6 +256,7 @@ class ContentGenerationMigrationsMySqlTest {
         VALUES (?, 'WARNING', 'message', 'recommendation', 'OPEN',
                 CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6), 1, 0,
                 CURRENT_TIMESTAMP(6), CURRENT_TIMESTAMP(6))
-        """, alertCode);
+        """,
+        alertCode);
   }
 }

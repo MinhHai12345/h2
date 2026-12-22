@@ -46,8 +46,7 @@ class ExternalIdentityRegistrationServiceIntegrationTest {
             new ExternalIdentity(ResourceType.MATCH, Provider.SOFASCORE, "match-commit", 700L));
 
     assertThat(inserted.getId()).isNotNull();
-    assertThat(
-            registrations.findBySource(ResourceType.MATCH, Provider.SOFASCORE, "match-commit"))
+    assertThat(registrations.findBySource(ResourceType.MATCH, Provider.SOFASCORE, "match-commit"))
         .get()
         .extracting(ExternalIdentity::getCanonicalId)
         .isEqualTo(700L);
@@ -66,8 +65,7 @@ class ExternalIdentityRegistrationServiceIntegrationTest {
                         ResourceType.MATCH, Provider.SOFASCORE, "match-conflict", 701L)))
         .isInstanceOf(DataIntegrityViolationException.class);
 
-    assertThat(
-            registrations.findBySource(ResourceType.MATCH, Provider.SOFASCORE, "match-conflict"))
+    assertThat(registrations.findBySource(ResourceType.MATCH, Provider.SOFASCORE, "match-conflict"))
         .get()
         .extracting(ExternalIdentity::getCanonicalId)
         .isEqualTo(700L);
@@ -115,7 +113,6 @@ class ExternalIdentityRegistrationServiceIntegrationTest {
     if (!start.await(5, TimeUnit.SECONDS)) {
       throw new IllegalStateException("Concurrent registration did not start");
     }
-    return identityService.register(
-        resourceType, Provider.SOFASCORE, externalId, canonicalId);
+    return identityService.register(resourceType, Provider.SOFASCORE, externalId, canonicalId);
   }
 }

@@ -69,11 +69,7 @@ public class SofaScoreMatchIncidentIngestionService {
     return players.upsertFromProvider(
         PROVIDER,
         player.externalId(),
-        new PlayerInput(
-            player.name(),
-            player.shortName(),
-            player.slug(),
-            player.position()));
+        new PlayerInput(player.name(), player.shortName(), player.slug(), player.position()));
   }
 
   private IncidentSide side(Boolean isHome) {

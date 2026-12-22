@@ -43,11 +43,15 @@ public class SeasonDataQualityTrendController {
   private ResponseEntity<Map<String, String>> authorize(String suppliedApiKey) {
     if (configuredApiKey == null || configuredApiKey.isBlank()) {
       return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-          .body(Map.of("message", "Data quality trend operations are disabled: API key is not configured"));
+          .body(
+              Map.of(
+                  "message",
+                  "Data quality trend operations are disabled: API key is not configured"));
     }
-    if (suppliedApiKey == null || !MessageDigest.isEqual(
-        configuredApiKey.getBytes(StandardCharsets.UTF_8),
-        suppliedApiKey.getBytes(StandardCharsets.UTF_8))) {
+    if (suppliedApiKey == null
+        || !MessageDigest.isEqual(
+            configuredApiKey.getBytes(StandardCharsets.UTF_8),
+            suppliedApiKey.getBytes(StandardCharsets.UTF_8))) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
           .body(Map.of("message", "Invalid ingestion admin key"));
     }

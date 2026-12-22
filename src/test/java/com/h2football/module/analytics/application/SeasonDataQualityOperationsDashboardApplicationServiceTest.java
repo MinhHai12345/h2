@@ -33,20 +33,29 @@ class SeasonDataQualityOperationsDashboardApplicationServiceTest {
     dataQuality = mock(SeasonAnalyticsDataQualityApplicationService.class);
     executions = mock(SeasonDataQualityExecutionRepository.class);
     alerts = mock(ModelMonitoringAlertRepository.class);
-    service = new SeasonDataQualityOperationsDashboardApplicationService(
-        dataQuality, executions, alerts, Clock.fixed(NOW, ZoneOffset.UTC));
+    service =
+        new SeasonDataQualityOperationsDashboardApplicationService(
+            dataQuality, executions, alerts, Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @Test
   void aggregatesQualityExecutionAndAlertSignalsWithoutMutatingData() {
     when(dataQuality.assess(12L, Provider.SOFASCORE)).thenReturn(qualityReport());
     when(executions.findTop100BySeasonIdOrderByCreatedAtDesc(12L))
-        .thenReturn(List.of(
-            execution(SeasonDataQualityExecutionStatus.COMPLETED, NOW.minusSeconds(60), NOW),
-            execution(SeasonDataQualityExecutionStatus.PARTIAL_FAILURE, NOW.minusSeconds(120), NOW.minusSeconds(90)),
-            execution(SeasonDataQualityExecutionStatus.FAILED, NOW.minusSeconds(180), NOW.minusSeconds(170))));
-    List<ModelMonitoringAlert> alertRows = List.of(
-        alert(ModelMonitoringAlertStatus.OPEN), alert(ModelMonitoringAlertStatus.ACKNOWLEDGED));
+        .thenReturn(
+            List.of(
+                execution(SeasonDataQualityExecutionStatus.COMPLETED, NOW.minusSeconds(60), NOW),
+                execution(
+                    SeasonDataQualityExecutionStatus.PARTIAL_FAILURE,
+                    NOW.minusSeconds(120),
+                    NOW.minusSeconds(90)),
+                execution(
+                    SeasonDataQualityExecutionStatus.FAILED,
+                    NOW.minusSeconds(180),
+                    NOW.minusSeconds(170))));
+    List<ModelMonitoringAlert> alertRows =
+        List.of(
+            alert(ModelMonitoringAlertStatus.OPEN), alert(ModelMonitoringAlertStatus.ACKNOWLEDGED));
     when(alerts.findAllBySeasonIdAndProviderOrderByLastDetectedAtDesc(12L, Provider.SOFASCORE))
         .thenReturn(alertRows);
 
@@ -84,25 +93,57 @@ class SeasonDataQualityOperationsDashboardApplicationServiceTest {
 
   private SeasonAnalyticsDataQualityReport qualityReport() {
     return new SeasonAnalyticsDataQualityReport(
-        12L, Provider.SOFASCORE, DataQualityStatus.NEEDS_ATTENTION,
-        10, 5, 0, BigDecimal.valueOf(100), 5, 3, 2, BigDecimal.valueOf(60),
-        8, 6, 2, 2, BigDecimal.valueOf(80), BigDecimal.valueOf(75),
+        12L,
+        Provider.SOFASCORE,
+        DataQualityStatus.NEEDS_ATTENTION,
+        10,
+        5,
+        0,
+        BigDecimal.valueOf(100),
+        5,
+        3,
+        2,
+        BigDecimal.valueOf(60),
+        8,
+        6,
+        2,
+        2,
+        BigDecimal.valueOf(80),
+        BigDecimal.valueOf(75),
         List.of("Expected goals incomplete"),
-        List.of(new DataQualityIssue("EXPECTED_GOALS_INCOMPLETE", "HIGH", 9L,
-            "Home", "Away", "Missing home expected-goals observation")),
-        1, 1, false, NOW);
+        List.of(
+            new DataQualityIssue(
+                "EXPECTED_GOALS_INCOMPLETE",
+                "HIGH",
+                9L,
+                "Home",
+                "Away",
+                "Missing home expected-goals observation")),
+        1,
+        1,
+        false,
+        NOW);
   }
 
   private SeasonDataQualityExecution execution(
       SeasonDataQualityExecutionStatus status, Instant startedAt, Instant completedAt) {
-    SeasonDataQualityExecution item = new SeasonDataQualityExecution(
-        "group", 12L, Provider.SOFASCORE, true, 100, 1, null, startedAt);
+    SeasonDataQualityExecution item =
+        new SeasonDataQualityExecution(
+            "group", 12L, Provider.SOFASCORE, true, 100, 1, null, startedAt);
     if (status == SeasonDataQualityExecutionStatus.FAILED) {
       item.fail("sample failure", completedAt);
     } else {
-      item.complete(status, 2, 1, status == SeasonDataQualityExecutionStatus.PARTIAL_FAILURE ? 1 : 0,
-          2, 1, 1, status == SeasonDataQualityExecutionStatus.PARTIAL_FAILURE ? 1 : 0,
-          "{}", completedAt);
+      item.complete(
+          status,
+          2,
+          1,
+          status == SeasonDataQualityExecutionStatus.PARTIAL_FAILURE ? 1 : 0,
+          2,
+          1,
+          1,
+          status == SeasonDataQualityExecutionStatus.PARTIAL_FAILURE ? 1 : 0,
+          "{}",
+          completedAt);
     }
     return item;
   }

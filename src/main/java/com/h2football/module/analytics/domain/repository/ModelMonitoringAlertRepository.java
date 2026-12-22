@@ -10,7 +10,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ModelMonitoringAlertRepository extends JpaRepository<ModelMonitoringAlert, Long> {
   Optional<ModelMonitoringAlert> findBySeasonIdAndProviderAndModelVersionAndMetricKey(
       Long seasonId, Provider provider, String modelVersion, String metricKey);
+
   List<ModelMonitoringAlert> findAllBySeasonIdAndProviderOrderByLastDetectedAtDesc(
       Long seasonId, Provider provider);
-  List<ModelMonitoringAlert> findAllByStatusOrderByLastDetectedAtDesc(ModelMonitoringAlertStatus status);
+
+  List<ModelMonitoringAlert> findAllByStatusOrderByLastDetectedAtDesc(
+      ModelMonitoringAlertStatus status);
 }

@@ -44,11 +44,12 @@ public class SeasonDataQualityTrendApplicationService {
     Instant to = Instant.now(clock);
     Instant from = to.minus(days, ChronoUnit.DAYS);
     List<SeasonDataQualityExecution> fetched =
-        executions.findTop501BySeasonIdAndStartedAtGreaterThanEqualAndStartedAtLessThanOrderByStartedAtDesc(
-            seasonId, from, to);
+        executions
+            .findTop501BySeasonIdAndStartedAtGreaterThanEqualAndStartedAtLessThanOrderByStartedAtDesc(
+                seasonId, from, to);
     boolean truncated = fetched.size() > MAX_EXECUTIONS;
-    List<SeasonDataQualityExecution> rows = new ArrayList<>(truncated
-        ? fetched.subList(0, MAX_EXECUTIONS) : fetched);
+    List<SeasonDataQualityExecution> rows =
+        new ArrayList<>(truncated ? fetched.subList(0, MAX_EXECUTIONS) : fetched);
     rows.sort(Comparator.comparing(SeasonDataQualityExecution::getStartedAt));
 
     Map<LocalDate, DailyAccumulator> daily = new TreeMap<>();
@@ -61,29 +62,58 @@ public class SeasonDataQualityTrendApplicationService {
     daily.forEach((date, accumulator) -> points.add(accumulator.toPoint(date)));
     DailyTrendPoint first = points.isEmpty() ? null : points.get(0);
     DailyTrendPoint latest = points.isEmpty() ? null : points.get(points.size() - 1);
-    return new TrendReport(seasonId, days, from, to, rows.size(), MAX_EXECUTIONS,
-        truncated, first, latest, points, Instant.now(clock));
+    return new TrendReport(
+        seasonId,
+        days,
+        from,
+        to,
+        rows.size(),
+        MAX_EXECUTIONS,
+        truncated,
+        first,
+        latest,
+        points,
+        Instant.now(clock));
   }
 
   private static BigDecimal percentage(long numerator, long denominator) {
     if (denominator == 0) return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-    return BigDecimal.valueOf(numerator).multiply(BigDecimal.valueOf(100))
+    return BigDecimal.valueOf(numerator)
+        .multiply(BigDecimal.valueOf(100))
         .divide(BigDecimal.valueOf(denominator), 2, RoundingMode.HALF_UP);
   }
 
   public record TrendReport(
-      Long seasonId, int requestedDays, Instant from, Instant to,
-      int sampledExecutions, int sampleLimit, boolean truncated,
-      DailyTrendPoint firstDay, DailyTrendPoint latestDay,
-      List<DailyTrendPoint> daily, Instant generatedAt) {}
+      Long seasonId,
+      int requestedDays,
+      Instant from,
+      Instant to,
+      int sampledExecutions,
+      int sampleLimit,
+      boolean truncated,
+      DailyTrendPoint firstDay,
+      DailyTrendPoint latestDay,
+      List<DailyTrendPoint> daily,
+      Instant generatedAt) {}
 
   public record DailyTrendPoint(
-      LocalDate date, int executions, int completed, int partialFailure, int failed,
-      int dryRunExecutions, int executedRuns,
-      int statisticsCandidates, int statisticsSynchronized, int statisticsFailed,
+      LocalDate date,
+      int executions,
+      int completed,
+      int partialFailure,
+      int failed,
+      int dryRunExecutions,
+      int executedRuns,
+      int statisticsCandidates,
+      int statisticsSynchronized,
+      int statisticsFailed,
       BigDecimal statisticsSyncRatePercent,
-      int analyticsCandidates, int analyticsReady, int analyticsInsufficient, int analyticsFailed,
-      BigDecimal analyticsReadyRatePercent, BigDecimal averageDurationSeconds) {}
+      int analyticsCandidates,
+      int analyticsReady,
+      int analyticsInsufficient,
+      int analyticsFailed,
+      BigDecimal analyticsReadyRatePercent,
+      BigDecimal averageDurationSeconds) {}
 
   private static final class DailyAccumulator {
     private int executions;
@@ -129,15 +159,27 @@ public class SeasonDataQualityTrendApplicationService {
     }
 
     private DailyTrendPoint toPoint(LocalDate date) {
-      return new DailyTrendPoint(date, executions, completed, partialFailure, failed,
-          dryRunExecutions, executedRuns,
-          Math.toIntExact(statisticsCandidates), Math.toIntExact(statisticsSynchronized),
-          Math.toIntExact(statisticsFailed), percentage(statisticsSynchronized, statisticsCandidates),
-          Math.toIntExact(analyticsCandidates), Math.toIntExact(analyticsReady),
-          Math.toIntExact(analyticsInsufficient), Math.toIntExact(analyticsFailed),
+      return new DailyTrendPoint(
+          date,
+          executions,
+          completed,
+          partialFailure,
+          failed,
+          dryRunExecutions,
+          executedRuns,
+          Math.toIntExact(statisticsCandidates),
+          Math.toIntExact(statisticsSynchronized),
+          Math.toIntExact(statisticsFailed),
+          percentage(statisticsSynchronized, statisticsCandidates),
+          Math.toIntExact(analyticsCandidates),
+          Math.toIntExact(analyticsReady),
+          Math.toIntExact(analyticsInsufficient),
+          Math.toIntExact(analyticsFailed),
           percentage(analyticsReady, analyticsCandidates),
-          durationCount == 0 ? null : BigDecimal.valueOf(durationMillis)
-              .divide(BigDecimal.valueOf(durationCount * 1000L), 2, RoundingMode.HALF_UP));
+          durationCount == 0
+              ? null
+              : BigDecimal.valueOf(durationMillis)
+                  .divide(BigDecimal.valueOf(durationCount * 1000L), 2, RoundingMode.HALF_UP));
     }
   }
 }

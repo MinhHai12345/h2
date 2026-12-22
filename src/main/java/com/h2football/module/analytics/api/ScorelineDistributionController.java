@@ -20,8 +20,7 @@ public class ScorelineDistributionController {
 
   @GetMapping("/{matchId}/scoreline-distribution")
   public ScorelineDistribution getScorelineDistribution(
-      @PathVariable Long matchId,
-      @RequestParam(defaultValue = "SOFASCORE") Provider provider) {
+      @PathVariable Long matchId, @RequestParam(defaultValue = "SOFASCORE") Provider provider) {
     return scorelines.calculate(matchId, provider);
   }
 }

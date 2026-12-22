@@ -84,10 +84,7 @@ public class SofaScoreStandingsIngestionService {
 
     List<SofaScoreStandingSnapshot> snapshots =
         provider.fetchStandings(
-            tournamentId,
-            sofaSeasonId,
-            leagueIdentity.getCategorySlug(),
-            leagueIdentity.getSlug());
+            tournamentId, sofaSeasonId, leagueIdentity.getCategorySlug(), leagueIdentity.getSlug());
     if (snapshots == null || snapshots.isEmpty()) {
       throw new IllegalStateException(
           "SofaScore returned no standing rows for tournament "
@@ -101,13 +98,10 @@ public class SofaScoreStandingsIngestionService {
     List<TeamSeasonStanding> records = new ArrayList<>();
     Set<Long> canonicalTeamIds = new LinkedHashSet<>();
     for (String tableType : tableTypes) {
-      standings.deleteAllBySeasonIdAndProviderAndTableType(
-          canonicalSeasonId, PROVIDER, tableType);
+      standings.deleteAllBySeasonIdAndProviderAndTableType(canonicalSeasonId, PROVIDER, tableType);
     }
     for (SofaScoreStandingSnapshot snapshot : snapshots) {
-      Team team =
-          masterData.importTeam(
-              PROVIDER, snapshot.externalTeamId(), snapshot.teamName());
+      Team team = masterData.importTeam(PROVIDER, snapshot.externalTeamId(), snapshot.teamName());
       records.add(
           new TeamSeasonStanding(
               season,
@@ -135,10 +129,7 @@ public class SofaScoreStandingsIngestionService {
         snapshots.size(),
         canonicalTeamIds.size(),
         List.copyOf(tableTypes),
-        snapshots.stream()
-            .map(SofaScoreStandingSnapshot::groupName)
-            .distinct()
-            .toList());
+        snapshots.stream().map(SofaScoreStandingSnapshot::groupName).distinct().toList());
   }
 
   private void requirePositive(long value, String field) {

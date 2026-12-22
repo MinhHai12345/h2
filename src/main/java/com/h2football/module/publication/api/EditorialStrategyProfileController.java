@@ -29,8 +29,7 @@ public class EditorialStrategyProfileController {
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
   public EditorialStrategyProfileService.ProfileResponse create(
-      @RequestParam(required = false) Instant from,
-      @RequestParam(required = false) Instant to) {
+      @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to) {
     return profiles.create(from, to);
   }
 
@@ -50,6 +49,5 @@ public class EditorialStrategyProfileController {
     return profiles.get(profileId);
   }
 
-  public record ActivationRequest(
-      @NotBlank @Size(max = 120) String reviewer) {}
+  public record ActivationRequest(@NotBlank @Size(max = 120) String reviewer) {}
 }

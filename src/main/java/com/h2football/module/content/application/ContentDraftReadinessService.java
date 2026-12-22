@@ -21,7 +21,8 @@ public class ContentDraftReadinessService {
     if (draft == null) throw new IllegalArgumentException("draft is required");
     List<String> blockers = new ArrayList<>();
     if (draft.getStatus() != ContentDraftStatus.APPROVED) blockers.add("DRAFT_NOT_APPROVED");
-    if (draft.getAnalytics().getStatus() != MatchAnalyticsStatus.READY) blockers.add("ANALYTICS_NOT_READY");
+    if (draft.getAnalytics().getStatus() != MatchAnalyticsStatus.READY)
+      blockers.add("ANALYTICS_NOT_READY");
     if (draft.getTitle() == null || draft.getTitle().isBlank()) blockers.add("TITLE_EMPTY");
     if (draft.getBody() == null || draft.getBody().isBlank()) blockers.add("BODY_EMPTY");
     ContentDraftQualityService.QualityReport report = quality.evaluate(draft);

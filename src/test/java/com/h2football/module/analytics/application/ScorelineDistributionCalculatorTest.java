@@ -7,18 +7,17 @@ import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 
 class ScorelineDistributionCalculatorTest {
-  private final ScorelineDistributionCalculator calculator =
-      new ScorelineDistributionCalculator();
+  private final ScorelineDistributionCalculator calculator = new ScorelineDistributionCalculator();
 
   @Test
   void returnsNormalizedScorelineGridAndTopFiveOutcomes() {
-    var result =
-        calculator.calculate(new BigDecimal("1.55"), new BigDecimal("1.10"));
+    var result = calculator.calculate(new BigDecimal("1.55"), new BigDecimal("1.10"));
 
     assertThat(result.scorelines()).hasSize(121);
     assertThat(result.mostLikelyScorelines()).hasSize(5);
     assertThat(
-            result.homeWinProbability()
+            result
+                .homeWinProbability()
                 .add(result.drawProbability())
                 .add(result.awayWinProbability()))
         .isEqualByComparingTo("1.0000000000");

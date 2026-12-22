@@ -38,61 +38,101 @@ public class AnalyticsOperationsDashboardApplicationService {
     validate(seasonId, provider);
 
     List<ModelRegistryEntry> entries = registry.findByProvider(provider);
-    List<ModelRegistryEntry> champions = entries.stream()
-        .filter(entry -> entry.getStatus() == ModelRegistryStatus.CHAMPION)
-        .toList();
+    List<ModelRegistryEntry> champions =
+        entries.stream()
+            .filter(entry -> entry.getStatus() == ModelRegistryStatus.CHAMPION)
+            .toList();
     if (champions.size() > 1) {
       throw new IllegalStateException("Multiple Champion models are registered for provider");
     }
     ModelRegistryEntry champion = champions.isEmpty() ? null : champions.get(0);
 
     List<ModelMonitoringRun> runs =
-        monitoringRuns.findTop100BySeasonIdAndProviderOrderByCheckedAtDescIdDesc(seasonId, provider);
+        monitoringRuns.findTop100BySeasonIdAndProviderOrderByCheckedAtDescIdDesc(
+            seasonId, provider);
     ModelMonitoringRun latestRun = runs.isEmpty() ? null : runs.get(0);
 
     List<ModelMonitoringAlert> alerts =
         monitoringAlerts.findAllBySeasonIdAndProviderOrderByLastDetectedAtDesc(seasonId, provider);
-    AlertSummary alertSummary = new AlertSummary(
-        count(alerts, ModelMonitoringAlertStatus.OPEN),
-        count(alerts, ModelMonitoringAlertStatus.ACKNOWLEDGED),
-        count(alerts, ModelMonitoringAlertStatus.RESOLVED),
-        alerts.size());
+    AlertSummary alertSummary =
+        new AlertSummary(
+            count(alerts, ModelMonitoringAlertStatus.OPEN),
+            count(alerts, ModelMonitoringAlertStatus.ACKNOWLEDGED),
+            count(alerts, ModelMonitoringAlertStatus.RESOLVED),
+            alerts.size());
 
     List<ModelEvaluationApplicationService.ModelEvaluationReport> reports =
         evaluation.findSeasonEvaluation(seasonId, provider);
-    int predictionSnapshots = reports.stream()
-        .mapToInt(ModelEvaluationApplicationService.ModelEvaluationReport::predictionSnapshots).sum();
-    int evaluatedSnapshots = reports.stream()
-        .mapToInt(ModelEvaluationApplicationService.ModelEvaluationReport::evaluatedSnapshots).sum();
-    int pendingSnapshots = reports.stream()
-        .mapToInt(ModelEvaluationApplicationService.ModelEvaluationReport::pendingSnapshots).sum();
-    int goalMetricSnapshots = reports.stream()
-        .mapToInt(ModelEvaluationApplicationService.ModelEvaluationReport::goalMetricSnapshots).sum();
+    int predictionSnapshots =
+        reports.stream()
+            .mapToInt(ModelEvaluationApplicationService.ModelEvaluationReport::predictionSnapshots)
+            .sum();
+    int evaluatedSnapshots =
+        reports.stream()
+            .mapToInt(ModelEvaluationApplicationService.ModelEvaluationReport::evaluatedSnapshots)
+            .sum();
+    int pendingSnapshots =
+        reports.stream()
+            .mapToInt(ModelEvaluationApplicationService.ModelEvaluationReport::pendingSnapshots)
+            .sum();
+    int goalMetricSnapshots =
+        reports.stream()
+            .mapToInt(ModelEvaluationApplicationService.ModelEvaluationReport::goalMetricSnapshots)
+            .sum();
 
-    List<ModelPerformanceSummary> modelPerformance = reports.stream()
-        .map(report -> new ModelPerformanceSummary(
-            report.modelVersion(), report.predictionSnapshots(), report.evaluatedSnapshots(),
-            report.pendingSnapshots(), report.goalMetricSnapshots(), report.averageBrierScore(),
-            report.averageLogLoss(), report.meanAbsoluteGoalError(),
-            report.averagePoissonGoalLogLoss()))
-        .toList();
+    List<ModelPerformanceSummary> modelPerformance =
+        reports.stream()
+            .map(
+                report ->
+                    new ModelPerformanceSummary(
+                        report.modelVersion(),
+                        report.predictionSnapshots(),
+                        report.evaluatedSnapshots(),
+                        report.pendingSnapshots(),
+                        report.goalMetricSnapshots(),
+                        report.averageBrierScore(),
+                        report.averageLogLoss(),
+                        report.meanAbsoluteGoalError(),
+                        report.averagePoissonGoalLogLoss()))
+            .toList();
 
-    ChampionSummary championSummary = champion == null ? null : new ChampionSummary(
-        champion.getModelVersion(), champion.getDescription(), champion.getPromotedAt());
+    ChampionSummary championSummary =
+        champion == null
+            ? null
+            : new ChampionSummary(
+                champion.getModelVersion(), champion.getDescription(), champion.getPromotedAt());
 
-    MonitoringSummary monitoringSummary = latestRun == null ? null : new MonitoringSummary(
-        latestRun.getStatus(), latestRun.getModelVersion(), latestRun.getCheckedAt(),
-        latestRun.getEvaluatedMatchCount(), latestRun.getWindowSize(),
-        latestRun.getThresholdPercent(), latestRun.getBrierBaseline(),
-        latestRun.getBrierRecent(), latestRun.getBrierIncreasePercent(),
-        latestRun.getGoalMaeBaseline(), latestRun.getGoalMaeRecent(),
-        latestRun.getGoalMaeIncreasePercent());
+    MonitoringSummary monitoringSummary =
+        latestRun == null
+            ? null
+            : new MonitoringSummary(
+                latestRun.getStatus(),
+                latestRun.getModelVersion(),
+                latestRun.getCheckedAt(),
+                latestRun.getEvaluatedMatchCount(),
+                latestRun.getWindowSize(),
+                latestRun.getThresholdPercent(),
+                latestRun.getBrierBaseline(),
+                latestRun.getBrierRecent(),
+                latestRun.getBrierIncreasePercent(),
+                latestRun.getGoalMaeBaseline(),
+                latestRun.getGoalMaeRecent(),
+                latestRun.getGoalMaeIncreasePercent());
 
     return new AnalyticsOperationsDashboard(
-        seasonId, provider, championSummary, monitoringSummary, alertSummary,
-        new EvaluationCoverage(predictionSnapshots, evaluatedSnapshots, pendingSnapshots,
-            goalMetricSnapshots, percentage(evaluatedSnapshots, predictionSnapshots)),
-        modelPerformance, Instant.now());
+        seasonId,
+        provider,
+        championSummary,
+        monitoringSummary,
+        alertSummary,
+        new EvaluationCoverage(
+            predictionSnapshots,
+            evaluatedSnapshots,
+            pendingSnapshots,
+            goalMetricSnapshots,
+            percentage(evaluatedSnapshots, predictionSnapshots)),
+        modelPerformance,
+        Instant.now());
   }
 
   private int count(List<ModelMonitoringAlert> alerts, ModelMonitoringAlertStatus status) {

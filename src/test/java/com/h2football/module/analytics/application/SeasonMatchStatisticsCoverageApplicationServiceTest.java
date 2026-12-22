@@ -61,9 +61,7 @@ class SeasonMatchStatisticsCoverageApplicationServiceTest {
     assertThat(result.matchesMissingExpectedGoals()).isEqualTo(2);
     assertThat(result.statisticsCoveragePercentage()).isEqualByComparingTo("66.67");
     assertThat(result.expectedGoalsCoveragePercentage()).isEqualByComparingTo("33.33");
-    assertThat(result.incompleteMatches())
-        .extracting("matchId")
-        .containsExactly(2L, 3L);
+    assertThat(result.incompleteMatches()).extracting("matchId").containsExactly(2L, 3L);
     assertThat(result.incompleteMatches().get(0).hasAnyStatistics()).isTrue();
     assertThat(result.incompleteMatches().get(1).hasAnyStatistics()).isFalse();
   }
@@ -84,8 +82,7 @@ class SeasonMatchStatisticsCoverageApplicationServiceTest {
   void rejectsInvalidOrUnknownSeason() {
     assertThatThrownBy(() -> service.assess(0L, Provider.SOFASCORE))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> service.assess(7L, null))
-        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> service.assess(7L, null)).isInstanceOf(IllegalArgumentException.class);
     when(seasons.existsById(99L)).thenReturn(false);
     assertThatThrownBy(() -> service.assess(99L, Provider.SOFASCORE))
         .isInstanceOf(IllegalArgumentException.class)
@@ -95,8 +92,11 @@ class SeasonMatchStatisticsCoverageApplicationServiceTest {
   private Match match(Long id, Integer homeScore, Integer awayScore, String home, String away) {
     Match match = mock(Match.class);
     when(match.getId()).thenReturn(id);
-    when(match.getStatus()).thenReturn(homeScore == null && awayScore == null
-        ? MatchStatus.NOT_STARTED : MatchStatus.FINISHED);
+    when(match.getStatus())
+        .thenReturn(
+            homeScore == null && awayScore == null
+                ? MatchStatus.NOT_STARTED
+                : MatchStatus.FINISHED);
     when(match.getHomeScore()).thenReturn(homeScore);
     when(match.getAwayScore()).thenReturn(awayScore);
     var homeTeam = mock(com.h2football.module.masterdata.domain.model.Team.class);
@@ -113,10 +113,8 @@ class SeasonMatchStatisticsCoverageApplicationServiceTest {
     MatchExpectedGoalsCoverageProjection projection =
         mock(MatchExpectedGoalsCoverageProjection.class);
     when(projection.getMatchId()).thenReturn(id);
-    when(projection.getHomeExpectedGoals()).thenReturn(
-        home == null ? null : new BigDecimal(home));
-    when(projection.getAwayExpectedGoals()).thenReturn(
-        away == null ? null : new BigDecimal(away));
+    when(projection.getHomeExpectedGoals()).thenReturn(home == null ? null : new BigDecimal(home));
+    when(projection.getAwayExpectedGoals()).thenReturn(away == null ? null : new BigDecimal(away));
     return projection;
   }
 }

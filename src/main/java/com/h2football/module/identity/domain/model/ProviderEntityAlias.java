@@ -46,8 +46,10 @@ public class ProviderEntityAlias extends AuditableEntity {
       boolean primary) {
     if (externalIdentity == null || aliasType == null)
       throw new IllegalArgumentException("externalIdentity and aliasType are required");
-    if (aliasValue == null || aliasValue.isBlank()
-        || normalizedValue == null || normalizedValue.isBlank())
+    if (aliasValue == null
+        || aliasValue.isBlank()
+        || normalizedValue == null
+        || normalizedValue.isBlank())
       throw new IllegalArgumentException("aliasValue and normalizedValue are required");
     this.externalIdentity = externalIdentity;
     this.aliasType = aliasType;
@@ -57,11 +59,31 @@ public class ProviderEntityAlias extends AuditableEntity {
     this.primary = primary;
   }
 
-  public Long getId() { return id; }
-  public ExternalIdentity getExternalIdentity() { return externalIdentity; }
-  public AliasType getAliasType() { return aliasType; }
-  public String getAliasValue() { return aliasValue; }
-  public String getNormalizedValue() { return normalizedValue; }
-  public String getLanguage() { return language; }
-  public boolean isPrimary() { return primary; }
+  public Long getId() {
+    return id;
+  }
+
+  public ExternalIdentity getExternalIdentity() {
+    return externalIdentity;
+  }
+
+  public AliasType getAliasType() {
+    return aliasType;
+  }
+
+  public String getAliasValue() {
+    return aliasValue;
+  }
+
+  public String getNormalizedValue() {
+    return normalizedValue;
+  }
+
+  public String getLanguage() {
+    return language;
+  }
+
+  public boolean isPrimary() {
+    return primary;
+  }
 }

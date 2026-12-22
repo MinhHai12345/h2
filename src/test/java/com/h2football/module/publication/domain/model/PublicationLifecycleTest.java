@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 import com.h2football.module.content.domain.model.ContentDraft;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
 
 class PublicationLifecycleTest {
   private static final Instant NOW = Instant.parse("2026-12-07T10:00:00Z");
@@ -53,7 +52,8 @@ class PublicationLifecycleTest {
     when(draft.getId()).thenReturn(12L);
     Publication publication = new Publication(draft, "@h2_channel");
     publication.beginAttempt();
-    publication.complete(PublicationStatus.DELIVERY_UNKNOWN, null, "TRANSPORT_OUTCOME_UNKNOWN", NOW);
+    publication.complete(
+        PublicationStatus.DELIVERY_UNKNOWN, null, "TRANSPORT_OUTCOME_UNKNOWN", NOW);
 
     assertThat(publication.getStatus()).isEqualTo(PublicationStatus.DELIVERY_UNKNOWN);
     assertThatThrownBy(publication::beginAttempt).isInstanceOf(IllegalStateException.class);
@@ -71,8 +71,7 @@ class PublicationLifecycleTest {
     Publication publication = new Publication(draft, "@h2_channel");
     publication.beginAttempt();
 
-    assertThatThrownBy(() ->
-        publication.complete(PublicationStatus.PUBLISHED, null, null, NOW))
+    assertThatThrownBy(() -> publication.complete(PublicationStatus.PUBLISHED, null, null, NOW))
         .isInstanceOf(IllegalArgumentException.class);
 
     publication.complete(PublicationStatus.PUBLISHED, 987L, null, NOW);

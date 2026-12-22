@@ -49,38 +49,50 @@ public class SeasonDataQualityExecutionApplicationService {
       throw new IllegalArgumentException("limit must be between 1 and 500");
     }
     String groupId = UUID.randomUUID().toString();
-    return seasonIds.stream().distinct()
+    return seasonIds.stream()
+        .distinct()
         .map(seasonId -> executeSeason(groupId, seasonId, limit, dryRun, 1, null))
         .toList();
   }
 
   public ExecutionResponse retry(Long executionId) {
-    SeasonDataQualityExecution previous = executions.findById(executionId)
-        .orElseThrow(() -> new IllegalArgumentException("Execution not found: " + executionId));
+    SeasonDataQualityExecution previous =
+        executions
+            .findById(executionId)
+            .orElseThrow(() -> new IllegalArgumentException("Execution not found: " + executionId));
     if (previous.getStatus() != SeasonDataQualityExecutionStatus.FAILED
         && previous.getStatus() != SeasonDataQualityExecutionStatus.PARTIAL_FAILURE) {
       throw new IllegalStateException("Only failed or partially failed executions can be retried");
     }
-    Long rootExecutionId = previous.getRetryOfExecutionId() == null
-        ? previous.getId() : previous.getRetryOfExecutionId();
+    Long rootExecutionId =
+        previous.getRetryOfExecutionId() == null
+            ? previous.getId()
+            : previous.getRetryOfExecutionId();
     long retries = executions.countByRetryOfExecutionId(rootExecutionId);
     if (retries >= MAX_RETRIES) {
-      throw new IllegalStateException("Maximum retry count reached for execution " + rootExecutionId);
+      throw new IllegalStateException(
+          "Maximum retry count reached for execution " + rootExecutionId);
     }
     return executeSeason(
-        previous.getExecutionGroupId(), previous.getSeasonId(), previous.getBatchLimit(),
-        previous.isDryRun(), Math.toIntExact(retries + 2), rootExecutionId);
+        previous.getExecutionGroupId(),
+        previous.getSeasonId(),
+        previous.getBatchLimit(),
+        previous.isDryRun(),
+        Math.toIntExact(retries + 2),
+        rootExecutionId);
   }
 
   public List<ExecutionResponse> findRecent(Long seasonId) {
-    List<SeasonDataQualityExecution> rows = seasonId == null
-        ? executions.findTop100ByOrderByCreatedAtDesc()
-        : executions.findTop100BySeasonIdOrderByCreatedAtDesc(seasonId);
+    List<SeasonDataQualityExecution> rows =
+        seasonId == null
+            ? executions.findTop100ByOrderByCreatedAtDesc()
+            : executions.findTop100BySeasonIdOrderByCreatedAtDesc(seasonId);
     return rows.stream().map(ExecutionResponse::from).toList();
   }
 
   public ExecutionResponse get(Long executionId) {
-    return executions.findById(executionId)
+    return executions
+        .findById(executionId)
         .map(ExecutionResponse::from)
         .orElseThrow(() -> new IllegalArgumentException("Execution not found: " + executionId));
   }
@@ -88,9 +100,10 @@ public class SeasonDataQualityExecutionApplicationService {
   private ExecutionResponse executeSeason(
       String groupId, Long seasonId, int limit, boolean dryRun, int attempt, Long retryOf) {
     Instant startedAt = Instant.now(clock);
-    SeasonDataQualityExecution execution = executions.saveAndFlush(
-        new SeasonDataQualityExecution(
-            groupId, seasonId, Provider.SOFASCORE, dryRun, limit, attempt, retryOf, startedAt));
+    SeasonDataQualityExecution execution =
+        executions.saveAndFlush(
+            new SeasonDataQualityExecution(
+                groupId, seasonId, Provider.SOFASCORE, dryRun, limit, attempt, retryOf, startedAt));
     try {
       RemediationResult result = remediation.remediate(seasonId, Provider.SOFASCORE, limit, dryRun);
       SeasonDataQualityExecutionStatus status =
@@ -98,9 +111,15 @@ public class SeasonDataQualityExecutionApplicationService {
               ? SeasonDataQualityExecutionStatus.PARTIAL_FAILURE
               : SeasonDataQualityExecutionStatus.COMPLETED;
       execution.complete(
-          status, result.statisticsCandidatesSelected(), result.statisticsMatchesSynchronized(),
-          result.statisticsFailedMatches(), result.analyticsCandidatesFound(), result.analyticsReady(),
-          result.analyticsInsufficientData(), result.analyticsFailed(), serialize(result),
+          status,
+          result.statisticsCandidatesSelected(),
+          result.statisticsMatchesSynchronized(),
+          result.statisticsFailedMatches(),
+          result.analyticsCandidatesFound(),
+          result.analyticsReady(),
+          result.analyticsInsufficientData(),
+          result.analyticsFailed(),
+          serialize(result),
           Instant.now(clock));
     } catch (RuntimeException exception) {
       execution.fail(safeMessage(exception), Instant.now(clock));
@@ -111,7 +130,9 @@ public class SeasonDataQualityExecutionApplicationService {
     } catch (RuntimeException exception) {
       log.error(
           "Unable to capture season data-quality snapshot: executionId={}, seasonId={}",
-          saved.getId(), seasonId, exception);
+          saved.getId(),
+          seasonId,
+          exception);
     }
     return ExecutionResponse.from(saved);
   }
@@ -120,7 +141,8 @@ public class SeasonDataQualityExecutionApplicationService {
     try {
       return objectMapper.writeValueAsString(result);
     } catch (JsonProcessingException exception) {
-      throw new IllegalStateException("Unable to serialize data-quality execution result", exception);
+      throw new IllegalStateException(
+          "Unable to serialize data-quality execution result", exception);
     }
   }
 
@@ -131,19 +153,48 @@ public class SeasonDataQualityExecutionApplicationService {
   }
 
   public record ExecutionResponse(
-      Long id, String executionGroupId, Long seasonId, String provider, String status,
-      boolean dryRun, int batchLimit, int attemptNumber, Long retryOfExecutionId,
-      Instant startedAt, Instant completedAt, int statisticsCandidates, int statisticsSynchronized,
-      int statisticsFailed, int analyticsCandidates, int analyticsReady,
-      int analyticsInsufficient, int analyticsFailed, String resultPayload, String lastError) {
+      Long id,
+      String executionGroupId,
+      Long seasonId,
+      String provider,
+      String status,
+      boolean dryRun,
+      int batchLimit,
+      int attemptNumber,
+      Long retryOfExecutionId,
+      Instant startedAt,
+      Instant completedAt,
+      int statisticsCandidates,
+      int statisticsSynchronized,
+      int statisticsFailed,
+      int analyticsCandidates,
+      int analyticsReady,
+      int analyticsInsufficient,
+      int analyticsFailed,
+      String resultPayload,
+      String lastError) {
     static ExecutionResponse from(SeasonDataQualityExecution row) {
       return new ExecutionResponse(
-          row.getId(), row.getExecutionGroupId(), row.getSeasonId(), row.getProvider().name(),
-          row.getStatus().name(), row.isDryRun(), row.getBatchLimit(), row.getAttemptNumber(),
-          row.getRetryOfExecutionId(), row.getStartedAt(), row.getCompletedAt(),
-          row.getStatisticsCandidates(), row.getStatisticsSynchronized(), row.getStatisticsFailed(),
-          row.getAnalyticsCandidates(), row.getAnalyticsReady(), row.getAnalyticsInsufficient(),
-          row.getAnalyticsFailed(), row.getResultPayload(), row.getLastError());
+          row.getId(),
+          row.getExecutionGroupId(),
+          row.getSeasonId(),
+          row.getProvider().name(),
+          row.getStatus().name(),
+          row.isDryRun(),
+          row.getBatchLimit(),
+          row.getAttemptNumber(),
+          row.getRetryOfExecutionId(),
+          row.getStartedAt(),
+          row.getCompletedAt(),
+          row.getStatisticsCandidates(),
+          row.getStatisticsSynchronized(),
+          row.getStatisticsFailed(),
+          row.getAnalyticsCandidates(),
+          row.getAnalyticsReady(),
+          row.getAnalyticsInsufficient(),
+          row.getAnalyticsFailed(),
+          row.getResultPayload(),
+          row.getLastError());
     }
   }
 }

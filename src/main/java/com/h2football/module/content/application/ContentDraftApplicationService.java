@@ -15,13 +15,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.util.Optional;
-import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -31,8 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class ContentDraftApplicationService {
   private static final Logger log = LoggerFactory.getLogger(ContentDraftApplicationService.class);
-  private static final Pattern NUMERIC_TOKEN =
-      Pattern.compile("(?<![\\p{L}])\\d+(?:[.,]\\d+)?%?");
+  private static final Pattern NUMERIC_TOKEN = Pattern.compile("(?<![\\p{L}])\\d+(?:[.,]\\d+)?%?");
   public static final String TEMPLATE_VERSION = "match-preview-vi-v1";
   private static final DateTimeFormatter KICKOFF_FORMAT =
       DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm 'UTC'").withZone(java.time.ZoneOffset.UTC);
@@ -45,22 +44,28 @@ public class ContentDraftApplicationService {
   private final List<ContentGenerationProvider> generationProviders;
   private final ContentGenerationService contentGenerationService;
 
-  public ContentDraftApplicationService(MatchAnalyticsRepository analytics, ContentDraftRepository drafts) {
+  public ContentDraftApplicationService(
+      MatchAnalyticsRepository analytics, ContentDraftRepository drafts) {
     this(analytics, drafts, Clock.systemUTC(), null, List.of());
   }
 
-  ContentDraftApplicationService(MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock) {
+  ContentDraftApplicationService(
+      MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock) {
     this(analytics, drafts, clock, null, List.of());
   }
 
   public ContentDraftApplicationService(
-      MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock,
+      MatchAnalyticsRepository analytics,
+      ContentDraftRepository drafts,
+      Clock clock,
       EditorialStrategyProfileService strategyProfiles) {
     this(analytics, drafts, clock, strategyProfiles, List.of(), null);
   }
 
   public ContentDraftApplicationService(
-      MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock,
+      MatchAnalyticsRepository analytics,
+      ContentDraftRepository drafts,
+      Clock clock,
       EditorialStrategyProfileService strategyProfiles,
       List<ContentGenerationProvider> generationProviders) {
     this(analytics, drafts, clock, strategyProfiles, generationProviders, null);
@@ -68,7 +73,9 @@ public class ContentDraftApplicationService {
 
   @Autowired
   public ContentDraftApplicationService(
-      MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock,
+      MatchAnalyticsRepository analytics,
+      ContentDraftRepository drafts,
+      Clock clock,
       EditorialStrategyProfileService strategyProfiles,
       List<ContentGenerationProvider> generationProviders,
       ContentGenerationService contentGenerationService) {
@@ -76,7 +83,8 @@ public class ContentDraftApplicationService {
     this.drafts = drafts;
     this.clock = clock;
     this.strategyProfiles = strategyProfiles;
-    this.generationProviders = generationProviders == null ? List.of() : List.copyOf(generationProviders);
+    this.generationProviders =
+        generationProviders == null ? List.of() : List.copyOf(generationProviders);
     this.contentGenerationService = contentGenerationService;
   }
 
@@ -85,7 +93,8 @@ public class ContentDraftApplicationService {
       throw new IllegalArgumentException("Positive matchId and provider are required");
     }
     MatchAnalytics snapshot =
-        analytics.findByMatchIdAndProviderForUpdate(matchId, provider)
+        analytics
+            .findByMatchIdAndProviderForUpdate(matchId, provider)
             .orElseThrow(() -> new MatchAnalyticsNotFoundException(matchId, provider));
 
     Optional<EditorialStrategyProfileService.ProfileResponse> activeProfile =
@@ -95,8 +104,10 @@ public class ContentDraftApplicationService {
             matchId, provider, snapshot.getModelVersion(), TEMPLATE_VERSION);
     if (existing.isPresent()) {
       ContentDraft latest = existing.get();
-      Long activeProfileVersion = activeProfile.map(
-          EditorialStrategyProfileService.ProfileResponse::profileVersion).orElse(null);
+      Long activeProfileVersion =
+          activeProfile
+              .map(EditorialStrategyProfileService.ProfileResponse::profileVersion)
+              .orElse(null);
       if (snapshot.getComputedAt().equals(latest.getAnalyticsComputedAt())
           && Objects.equals(activeProfileVersion, latest.getStrategyProfileVersion())) {
         return latest;
@@ -126,8 +137,10 @@ public class ContentDraftApplicationService {
     if (limit < 1 || limit > 100) {
       throw new IllegalArgumentException("limit must be between 1 and 100");
     }
-    return drafts.findAllByStatusOrderByCreatedAtAsc(
-        ContentDraftStatus.NEEDS_REVIEW, PageRequest.of(0, limit)).getContent();
+    return drafts
+        .findAllByStatusOrderByCreatedAtAsc(
+            ContentDraftStatus.NEEDS_REVIEW, PageRequest.of(0, limit))
+        .getContent();
   }
 
   public ContentDraft submitForReview(Long draftId) {
@@ -140,7 +153,8 @@ public class ContentDraftApplicationService {
     ContentDraft draft = get(draftId);
     ContentDraftQualityService.QualityReport report = quality.evaluate(draft);
     if (!report.passed()) {
-      throw new IllegalStateException("Content quality validation failed: " + String.join(",", report.blockers()));
+      throw new IllegalStateException(
+          "Content quality validation failed: " + String.join(",", report.blockers()));
     }
     draft.approve(reviewer, Instant.now(clock), note);
     return drafts.save(draft);
@@ -153,7 +167,8 @@ public class ContentDraftApplicationService {
   }
 
   private ContentDraft createDraft(
-      MatchAnalytics snapshot, int revision,
+      MatchAnalytics snapshot,
+      int revision,
       Optional<EditorialStrategyProfileService.ProfileResponse> activeProfile) {
     var match = snapshot.getMatch();
     String home = match.getHomeTeam().getName();
@@ -244,8 +259,7 @@ public class ContentDraftApplicationService {
         + "\n\nLưu ý: Các xác suất là kết quả mô hình thống kê, không phải kết quả chắc chắn.";
   }
 
-  private String resolveStrategyGuidance(
-      EditorialStrategyProfileService.ProfileResponse profile) {
+  private String resolveStrategyGuidance(EditorialStrategyProfileService.ProfileResponse profile) {
     if (profile.strategyContext() == null
         || !profile.strategyContext().path("sufficientEvidence").asBoolean(false)) {
       return null;
@@ -261,7 +275,8 @@ public class ContentDraftApplicationService {
         if (added > 0) {
           guidance.append("\n");
         }
-        guidance.append(pillar.path("pillarType").asText("CONTENT"))
+        guidance
+            .append(pillar.path("pillarType").asText("CONTENT"))
             .append(": ")
             .append(pillar.path("suggestedNextAction").asText());
         added++;
@@ -295,14 +310,21 @@ public class ContentDraftApplicationService {
       ContentDraft draft, MatchAnalytics snapshot, String baselineTitle, String baselineBody) {
     List<ContentGenerationProvider.EvidenceItem> evidence =
         draft.getEvidence().stream()
-            .map(item -> new ContentGenerationProvider.EvidenceItem(
-                item.getClaimKey(), item.getClaimLabel(), quality.renderEvidenceValue(item),
-                item.getSourceField()))
+            .map(
+                item ->
+                    new ContentGenerationProvider.EvidenceItem(
+                        item.getClaimKey(),
+                        item.getClaimLabel(),
+                        quality.renderEvidenceValue(item),
+                        item.getSourceField()))
             .toList();
     String matchContext =
-        snapshot.getMatch().getHomeTeam().getName() + " vs "
-            + snapshot.getMatch().getAwayTeam().getName() + " | "
-            + snapshot.getMatch().getSeason().getLeague().getName() + " | "
+        snapshot.getMatch().getHomeTeam().getName()
+            + " vs "
+            + snapshot.getMatch().getAwayTeam().getName()
+            + " | "
+            + snapshot.getMatch().getSeason().getLeague().getName()
+            + " | "
             + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt());
     ContentGenerationProvider.GenerationRequest request =
         new ContentGenerationProvider.GenerationRequest(
@@ -322,8 +344,10 @@ public class ContentDraftApplicationService {
       if (!report.passed()) draft.replaceGeneratedContent(baselineTitle, baselineBody);
     } catch (RuntimeException exception) {
       draft.replaceGeneratedContent(baselineTitle, baselineBody);
-      log.warn("LLM generation failed for matchId={}; deterministic content retained: {}",
-          snapshot.getMatch().getId(), exception.getClass().getSimpleName());
+      log.warn(
+          "LLM generation failed for matchId={}; deterministic content retained: {}",
+          snapshot.getMatch().getId(),
+          exception.getClass().getSimpleName());
     }
   }
 
@@ -352,7 +376,10 @@ public class ContentDraftApplicationService {
                 "homeWinProbability",
                 snapshot.getHomeWinProbability()),
             new EvidenceValue(
-                "draw_probability", "Xác suất hòa", "drawProbability", snapshot.getDrawProbability()),
+                "draw_probability",
+                "Xác suất hòa",
+                "drawProbability",
+                snapshot.getDrawProbability()),
             new EvidenceValue(
                 "away_win_probability",
                 "Xác suất đội khách",
@@ -369,14 +396,24 @@ public class ContentDraftApplicationService {
                 "matchAttractivenessIndex",
                 snapshot.getMatchAttractivenessIndex()),
             new EvidenceValue(
-                "home_form_index", "Phong độ EMA chủ nhà", "homeFormIndex", snapshot.getHomeFormIndex()),
+                "home_form_index",
+                "Phong độ EMA chủ nhà",
+                "homeFormIndex",
+                snapshot.getHomeFormIndex()),
             new EvidenceValue(
-                "away_form_index", "Phong độ EMA đội khách", "awayFormIndex", snapshot.getAwayFormIndex()),
+                "away_form_index",
+                "Phong độ EMA đội khách",
+                "awayFormIndex",
+                snapshot.getAwayFormIndex()),
             new EvidenceValue(
-                "home_history_matches", "Số trận lịch sử chủ nhà", "homeHistoryMatches",
+                "home_history_matches",
+                "Số trận lịch sử chủ nhà",
+                "homeHistoryMatches",
                 BigDecimal.valueOf(snapshot.getHomeHistoryMatches())),
             new EvidenceValue(
-                "away_history_matches", "Số trận lịch sử đội khách", "awayHistoryMatches",
+                "away_history_matches",
+                "Số trận lịch sử đội khách",
+                "awayHistoryMatches",
                 BigDecimal.valueOf(snapshot.getAwayHistoryMatches())));
     for (EvidenceValue value : values) {
       if (value.value() != null) {

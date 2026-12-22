@@ -26,8 +26,7 @@ public class PublicationChannelPerformanceService {
 
   public ChannelPerformanceReport report(Instant from, Instant to) {
     validateRange(from, to);
-    List<ChannelStatusAggregate> aggregates =
-        publications.aggregateChannelPerformance(from, to);
+    List<ChannelStatusAggregate> aggregates = publications.aggregateChannelPerformance(from, to);
     Map<String, ChannelAccumulator> channels = new java.util.TreeMap<>();
     for (ChannelStatusAggregate aggregate : aggregates) {
       ChannelAccumulator accumulator =
@@ -39,10 +38,10 @@ public class PublicationChannelPerformanceService {
     }
 
     List<ChannelPerformance> results = new ArrayList<>();
-    channels.forEach(
-        (channelId, accumulator) -> results.add(accumulator.toPerformance(channelId)));
+    channels.forEach((channelId, accumulator) -> results.add(accumulator.toPerformance(channelId)));
     results.sort(
-        Comparator.comparingLong(ChannelPerformance::published).reversed()
+        Comparator.comparingLong(ChannelPerformance::published)
+            .reversed()
             .thenComparing(ChannelPerformance::channelId));
     return new ChannelPerformanceReport(from, to, results);
   }
@@ -71,8 +70,7 @@ public class PublicationChannelPerformanceService {
       long published = count(PublicationStatus.PUBLISHED);
       long failed = count(PublicationStatus.FAILED);
       long terminal = published + failed;
-      double successRate =
-          terminal == 0 ? 0.0 : roundOneDecimal(published * 100.0 / terminal);
+      double successRate = terminal == 0 ? 0.0 : roundOneDecimal(published * 100.0 / terminal);
       double averageAttempts = total == 0 ? 0.0 : roundTwoDecimals(totalAttempts * 1.0 / total);
       return new ChannelPerformance(
           channelId,

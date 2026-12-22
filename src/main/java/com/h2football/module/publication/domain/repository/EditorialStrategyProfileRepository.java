@@ -20,6 +20,5 @@ public interface EditorialStrategyProfileRepository
   Optional<EditorialStrategyProfile> findByIdForUpdate(@Param("id") Long id);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  List<EditorialStrategyProfile> findAllByStatus(
-      EditorialStrategyProfileStatus status);
+  List<EditorialStrategyProfile> findAllByStatus(EditorialStrategyProfileStatus status);
 }

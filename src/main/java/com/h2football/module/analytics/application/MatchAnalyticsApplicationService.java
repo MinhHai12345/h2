@@ -142,17 +142,18 @@ public class MatchAnalyticsApplicationService {
       BigDecimal combinedCoverage = combinedCoverage(impact);
       TeamImpact homeImpact = impact == null ? null : impact.home();
       TeamImpact awayImpact = impact == null ? null : impact.away();
-      AnalyticsModelOutput output = strategy.calculate(
-          new AnalyticsModelInput(
-              baseHome,
-              baseAway,
-              homeForm,
-              awayForm,
-              homeImpact == null ? null : homeImpact.averageAttackingIndex(),
-              homeImpact == null ? null : homeImpact.averageDefensiveIndex(),
-              awayImpact == null ? null : awayImpact.averageAttackingIndex(),
-              awayImpact == null ? null : awayImpact.averageDefensiveIndex(),
-              combinedCoverage));
+      AnalyticsModelOutput output =
+          strategy.calculate(
+              new AnalyticsModelInput(
+                  baseHome,
+                  baseAway,
+                  homeForm,
+                  awayForm,
+                  homeImpact == null ? null : homeImpact.averageAttackingIndex(),
+                  homeImpact == null ? null : homeImpact.averageDefensiveIndex(),
+                  awayImpact == null ? null : awayImpact.averageAttackingIndex(),
+                  awayImpact == null ? null : awayImpact.averageDefensiveIndex(),
+                  combinedCoverage));
       snapshot =
           new MatchAnalyticsSnapshot(
               MatchAnalyticsStatus.READY,
@@ -188,12 +189,20 @@ public class MatchAnalyticsApplicationService {
       blockers.add(label + " matches " + history.matchesPlayed() + "/" + minimumTeamHistoryMatches);
     }
     if (history.expectedGoalsFor().size() < minimumXgObservations) {
-      blockers.add(label + " expectedGoals for observations "
-          + history.expectedGoalsFor().size() + "/" + minimumXgObservations);
+      blockers.add(
+          label
+              + " expectedGoals for observations "
+              + history.expectedGoalsFor().size()
+              + "/"
+              + minimumXgObservations);
     }
     if (history.expectedGoalsAgainst().size() < minimumXgObservations) {
-      blockers.add(label + " expectedGoals against observations "
-          + history.expectedGoalsAgainst().size() + "/" + minimumXgObservations);
+      blockers.add(
+          label
+              + " expectedGoals against observations "
+              + history.expectedGoalsAgainst().size()
+              + "/"
+              + minimumXgObservations);
     }
   }
 
@@ -264,7 +273,12 @@ public class MatchAnalyticsApplicationService {
   }
 
   private MatchAnalyticsSnapshot insufficient(
-      BigDecimal homeForm, BigDecimal awayForm, int homeMatches, int awayMatches, String reason, String modelVersion) {
+      BigDecimal homeForm,
+      BigDecimal awayForm,
+      int homeMatches,
+      int awayMatches,
+      String reason,
+      String modelVersion) {
     return new MatchAnalyticsSnapshot(
         MatchAnalyticsStatus.INSUFFICIENT_DATA,
         null,

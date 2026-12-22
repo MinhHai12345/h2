@@ -38,10 +38,8 @@ public class ContentFormatApplicationService {
 
     String title = draft.getTitle();
     String source = draft.getBody();
-    List<String> evidence = draft.getEvidence().stream()
-        .map(ContentDraftEvidence::getClaimLabel)
-        .distinct()
-        .toList();
+    List<String> evidence =
+        draft.getEvidence().stream().map(ContentDraftEvidence::getClaimLabel).distinct().toList();
 
     return List.of(
         facebook(title, source, evidence),
@@ -52,10 +50,14 @@ public class ContentFormatApplicationService {
   }
 
   private ContentFormatVariant facebook(String title, String source, List<String> evidence) {
-    String body = title + "\n\n" + source + "\n\n"
-        + "Các chỉ số được trích từ mô hình thống kê và snapshot dữ liệu đã lưu. "
-        + "Đây là phân tích tham khảo, không phải kết quả chắc chắn.\n\n"
-        + "Bạn chú ý nhất đến chỉ số nào trong trận đấu này?";
+    String body =
+        title
+            + "\n\n"
+            + source
+            + "\n\n"
+            + "Các chỉ số được trích từ mô hình thống kê và snapshot dữ liệu đã lưu. "
+            + "Đây là phân tích tham khảo, không phải kết quả chắc chắn.\n\n"
+            + "Bạn chú ý nhất đến chỉ số nào trong trận đấu này?";
     return variant(ContentFormat.FACEBOOK_POST, title, body, List.of(body), evidence);
   }
 
@@ -65,10 +67,11 @@ public class ContentFormatApplicationService {
   }
 
   private ContentFormatVariant shortVideo(String title, String source, List<String> evidence) {
-    List<String> segments = List.of(
-        "HOOK (0–3s)\n" + title,
-        "DỮ LIỆU (3–20s)\n" + source,
-        "KẾT (20–30s)\n" + EDITORIAL_CLOSING);
+    List<String> segments =
+        List.of(
+            "HOOK (0–3s)\n" + title,
+            "DỮ LIỆU (3–20s)\n" + source,
+            "KẾT (20–30s)\n" + EDITORIAL_CLOSING);
     return variant(
         ContentFormat.SHORT_VIDEO_SCRIPT, title, String.join("\n\n", segments), segments, evidence);
   }
@@ -89,19 +92,23 @@ public class ContentFormatApplicationService {
       String title, String source, List<ContentDraftEvidence> evidence) {
     List<String> blocks = new ArrayList<>();
     blocks.add(title);
-    evidence.forEach(item ->
-        blocks.add(item.getClaimLabel() + ": " + item.getSourceValue()));
+    evidence.forEach(item -> blocks.add(item.getClaimLabel() + ": " + item.getSourceValue()));
     blocks.add("Nguồn: Match Analytics | " + EDITORIAL_CLOSING);
     return variant(
-        ContentFormat.INFOGRAPHIC_BRIEF, title, String.join("\n", blocks), blocks,
+        ContentFormat.INFOGRAPHIC_BRIEF,
+        title,
+        String.join("\n", blocks),
+        blocks,
         evidence.stream().map(ContentDraftEvidence::getClaimLabel).distinct().toList());
   }
 
   private ContentFormatVariant variant(
-      ContentFormat format, String title, String body, List<String> segments,
+      ContentFormat format,
+      String title,
+      String body,
+      List<String> segments,
       List<String> evidenceLabels) {
-    return new ContentFormatVariant(
-        format, title, body, segments, body.length(), evidenceLabels);
+    return new ContentFormatVariant(format, title, body, segments, body.length(), evidenceLabels);
   }
 
   public enum ContentFormat {

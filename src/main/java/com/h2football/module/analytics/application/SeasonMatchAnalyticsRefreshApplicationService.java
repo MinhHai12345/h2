@@ -17,8 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Rebuilds pre-match analytics for future fixtures in one canonical season.
  *
  * <p>This use case is deliberately separate from match ingestion: syncing fixtures remains
- * responsible only for canonical match data, while analytics can be refreshed independently
- * after match statistics have been ingested.
+ * responsible only for canonical match data, while analytics can be refreshed independently after
+ * match statistics have been ingested.
  */
 @Service
 @Transactional
@@ -72,8 +72,7 @@ public class SeasonMatchAnalyticsRefreshApplicationService {
             exception.getMessage() == null
                 ? exception.getClass().getSimpleName()
                 : exception.getMessage();
-        results.add(
-            new MatchRefreshResult(match.getId(), "FAILED", null, null, message));
+        results.add(new MatchRefreshResult(match.getId(), "FAILED", null, null, message));
       }
     }
 

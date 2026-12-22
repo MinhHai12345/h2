@@ -62,11 +62,31 @@ public class CoachTeamMembership extends AuditableEntity {
     this.current = endDate == null;
   }
 
-  public Long getId() { return id; }
-  public Coach getCoach() { return coach; }
-  public Team getTeam() { return team; }
-  public String getRole() { return role; }
-  public LocalDate getStartDate() { return startDate; }
-  public LocalDate getEndDate() { return endDate; }
-  public boolean isCurrent() { return current; }
+  public Long getId() {
+    return id;
+  }
+
+  public Coach getCoach() {
+    return coach;
+  }
+
+  public Team getTeam() {
+    return team;
+  }
+
+  public String getRole() {
+    return role;
+  }
+
+  public LocalDate getStartDate() {
+    return startDate;
+  }
+
+  public LocalDate getEndDate() {
+    return endDate;
+  }
+
+  public boolean isCurrent() {
+    return current;
+  }
 }

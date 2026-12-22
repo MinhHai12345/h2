@@ -37,16 +37,22 @@ class ContentPillarApplicationServiceTest {
 
     var result = service.findPillars(77L, Provider.SOFASCORE);
 
-    assertThat(result).extracting(ContentPillarApplicationService.ContentPillar::pillarType)
+    assertThat(result)
+        .extracting(ContentPillarApplicationService.ContentPillar::pillarType)
         .containsExactlyInAnyOrder(
-            "EXPECTED_GOALS", "FORM_COMPARISON", "OUTCOME_DISTRIBUTION",
-            "GOALS_PROFILE", "MATCH_ATTRACTIVENESS");
-    assertThat(result).allSatisfy(pillar -> {
-      assertThat(pillar.priorityScore()).isBetween(1, 100);
-      assertThat(pillar.evidence()).isNotEmpty();
-      assertThat(pillar.modelVersion()).isEqualTo("poisson-ema-v2");
-      assertThat(pillar.matchId()).isEqualTo(77L);
-    });
+            "EXPECTED_GOALS",
+            "FORM_COMPARISON",
+            "OUTCOME_DISTRIBUTION",
+            "GOALS_PROFILE",
+            "MATCH_ATTRACTIVENESS");
+    assertThat(result)
+        .allSatisfy(
+            pillar -> {
+              assertThat(pillar.priorityScore()).isBetween(1, 100);
+              assertThat(pillar.evidence()).isNotEmpty();
+              assertThat(pillar.modelVersion()).isEqualTo("poisson-ema-v2");
+              assertThat(pillar.matchId()).isEqualTo(77L);
+            });
   }
 
   @Test
@@ -93,11 +99,23 @@ class ContentPillarApplicationServiceTest {
     when(match.getSeason()).thenReturn(season);
 
     return new MatchAnalytics(
-        match, Provider.SOFASCORE, MatchAnalyticsStatus.READY,
-        new BigDecimal("1.65"), new BigDecimal("1.10"),
-        new BigDecimal("0.72"), new BigDecimal("0.55"),
-        new BigDecimal("0.48"), new BigDecimal("0.27"), new BigDecimal("0.25"),
-        new BigDecimal("0.62"), new BigDecimal("0.58"), new BigDecimal("76.2"),
-        5, 5, "poisson-ema-v2", null, Instant.parse("2026-12-08T00:00:00Z"));
+        match,
+        Provider.SOFASCORE,
+        MatchAnalyticsStatus.READY,
+        new BigDecimal("1.65"),
+        new BigDecimal("1.10"),
+        new BigDecimal("0.72"),
+        new BigDecimal("0.55"),
+        new BigDecimal("0.48"),
+        new BigDecimal("0.27"),
+        new BigDecimal("0.25"),
+        new BigDecimal("0.62"),
+        new BigDecimal("0.58"),
+        new BigDecimal("76.2"),
+        5,
+        5,
+        "poisson-ema-v2",
+        null,
+        Instant.parse("2026-12-08T00:00:00Z"));
   }
 }

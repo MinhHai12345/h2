@@ -27,8 +27,7 @@ public class SeasonDataGapRemediationController {
 
   @PostMapping("/remediate")
   public RemediationBatchResult remediate(
-      @PathVariable @Positive Long seasonId,
-      @Valid @RequestBody RemediationRequest request) {
+      @PathVariable @Positive Long seasonId, @Valid @RequestBody RemediationRequest request) {
     return remediationService.remediate(seasonId, request.matchIds(), request.streams());
   }
 

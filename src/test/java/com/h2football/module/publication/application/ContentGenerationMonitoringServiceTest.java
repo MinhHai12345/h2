@@ -29,16 +29,35 @@ class ContentGenerationMonitoringServiceTest {
   void setUp() {
     runs = mock(ContentGenerationRunRepository.class);
     publicationSnapshots = mock(PublicationPerformanceSnapshotRepository.class);
-    service = new ContentGenerationMonitoringService(runs, publicationSnapshots,
-        Clock.fixed(NOW, ZoneOffset.UTC));
+    service =
+        new ContentGenerationMonitoringService(
+            runs, publicationSnapshots, Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @Test
   void aggregatesGenerationQualityCostAndPublishedSocialPerformance() {
-    GenerationBreakdown success = row("SUCCEEDED", "provider-a", "model-a", 2, 200L, 100L,
-        400.0, 90.0, new BigDecimal("0.012000"));
-    GenerationBreakdown rejected = row("REJECTED", "provider-a", "model-a", 1, 80L, 0L,
-        200.0, 60.0, new BigDecimal("0.002000"));
+    GenerationBreakdown success =
+        row(
+            "SUCCEEDED",
+            "provider-a",
+            "model-a",
+            2,
+            200L,
+            100L,
+            400.0,
+            90.0,
+            new BigDecimal("0.012000"));
+    GenerationBreakdown rejected =
+        row(
+            "REJECTED",
+            "provider-a",
+            "model-a",
+            1,
+            80L,
+            0L,
+            200.0,
+            60.0,
+            new BigDecimal("0.002000"));
     when(runs.aggregateGenerationBreakdown(NOW.minusSeconds(86400), NOW))
         .thenReturn(List.of(success, rejected));
     GenerationDailyAggregate daily = mock(GenerationDailyAggregate.class);
@@ -72,18 +91,30 @@ class ContentGenerationMonitoringServiceTest {
     assertThat(report.publishedPerformance().engagementRatePercent()).isEqualTo(4.5);
     assertThat(report.daily()).hasSize(1);
     assertThat(report.providerModels()).hasSize(1);
-    assertThat(report.insights()).extracting(ContentGenerationMonitoringService.OperationalInsight::code)
+    assertThat(report.insights())
+        .extracting(ContentGenerationMonitoringService.OperationalInsight::code)
         .contains("LOW_SUCCESS_RATE");
-    assertThat(report.insights()).extracting(ContentGenerationMonitoringService.OperationalInsight::severity)
+    assertThat(report.insights())
+        .extracting(ContentGenerationMonitoringService.OperationalInsight::severity)
         .contains("CRITICAL");
   }
 
   @Test
   void hidesPartialCostTotalsAndReportsCoverage() {
-    GenerationBreakdown partial = row("SUCCEEDED", "provider-a", "model-a", 3, 30L, 15L,
-        100.0, 80.0, new BigDecimal("0.006000"));
+    GenerationBreakdown partial =
+        row(
+            "SUCCEEDED",
+            "provider-a",
+            "model-a",
+            3,
+            30L,
+            15L,
+            100.0,
+            80.0,
+            new BigDecimal("0.006000"));
     when(partial.getCostSampleCount()).thenReturn(2L);
-    when(runs.aggregateGenerationBreakdown(NOW.minusSeconds(3600), NOW)).thenReturn(List.of(partial));
+    when(runs.aggregateGenerationBreakdown(NOW.minusSeconds(3600), NOW))
+        .thenReturn(List.of(partial));
     when(runs.aggregateDailyGeneration(NOW.minusSeconds(3600), NOW)).thenReturn(List.of());
     when(publicationSnapshots.aggregateGeneratedContentPerformance(NOW.minusSeconds(3600), NOW))
         .thenReturn(List.of());
@@ -95,7 +126,8 @@ class ContentGenerationMonitoringServiceTest {
     assertThat(report.summary().costCoveragePercent()).isEqualTo(66.67);
     assertThat(report.providerModels().get(0).estimatedCostUsd()).isNull();
     assertThat(report.providerModels().get(0).costCoveragePercent()).isEqualTo(66.67);
-    assertThat(report.insights()).extracting(ContentGenerationMonitoringService.OperationalInsight::code)
+    assertThat(report.insights())
+        .extracting(ContentGenerationMonitoringService.OperationalInsight::code)
         .contains("INCOMPLETE_COST_TELEMETRY");
   }
 
@@ -105,11 +137,13 @@ class ContentGenerationMonitoringServiceTest {
         .thenReturn(List.of());
     when(runs.aggregateDailyGeneration(NOW.minusSeconds(30L * 86400), NOW)).thenReturn(List.of());
     when(publicationSnapshots.aggregateGeneratedContentPerformance(
-        NOW.minusSeconds(30L * 86400), NOW)).thenReturn(List.of());
+            NOW.minusSeconds(30L * 86400), NOW))
+        .thenReturn(List.of());
 
     var emptyReport = service.report(null, null);
     assertThat(emptyReport.summary().totalRuns()).isZero();
-    assertThat(emptyReport.insights()).singleElement()
+    assertThat(emptyReport.insights())
+        .singleElement()
         .extracting(ContentGenerationMonitoringService.OperationalInsight::code)
         .isEqualTo("NO_GENERATION_DATA");
     assertThatThrownBy(() -> service.report(NOW, NOW)).isInstanceOf(IllegalArgumentException.class);
@@ -120,8 +154,16 @@ class ContentGenerationMonitoringServiceTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  private GenerationBreakdown row(String status, String provider, String model, long count,
-      Long prompt, Long completion, Double latency, Double quality, BigDecimal cost) {
+  private GenerationBreakdown row(
+      String status,
+      String provider,
+      String model,
+      long count,
+      Long prompt,
+      Long completion,
+      Double latency,
+      Double quality,
+      BigDecimal cost) {
     GenerationBreakdown row = mock(GenerationBreakdown.class);
     when(row.getStatus()).thenReturn(status);
     when(row.getProvider()).thenReturn(provider);

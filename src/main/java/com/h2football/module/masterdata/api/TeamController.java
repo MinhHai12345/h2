@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/master-data/teams")
 public class TeamController {
   private final TeamApplicationService service;
-  public TeamController(TeamApplicationService service) { this.service = service; }
+
+  public TeamController(TeamApplicationService service) {
+    this.service = service;
+  }
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
@@ -22,10 +25,14 @@ public class TeamController {
   }
 
   @GetMapping
-  public List<TeamResponse> findAll() { return service.findAll().stream().map(this::map).toList(); }
+  public List<TeamResponse> findAll() {
+    return service.findAll().stream().map(this::map).toList();
+  }
 
   @GetMapping("/{id}")
-  public TeamResponse get(@PathVariable Long id) { return map(service.get(id)); }
+  public TeamResponse get(@PathVariable Long id) {
+    return map(service.get(id));
+  }
 
   private TeamResponse map(Team team) {
     return new TeamResponse(

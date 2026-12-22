@@ -8,8 +8,8 @@ import com.h2football.module.provider.sofascore.mapper.SofaScoreStandingMapper;
 import com.h2football.module.provider.sofascore.model.SofaScoreEventWindow;
 import com.h2football.module.provider.sofascore.model.SofaScoreLeagueSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScorePlayerSnapshot;
-import com.h2football.module.provider.sofascore.model.SofaScoreStandingSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreSeasonSnapshot;
+import com.h2football.module.provider.sofascore.model.SofaScoreStandingSnapshot;
 import com.h2football.module.provider.sofascore.model.SofaScoreTeamSnapshot;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -120,8 +120,7 @@ public class SofaScoreMasterDataProvider {
       boolean exhausted = false;
       for (int page = 0; page < MAX_EVENT_PAGES_PER_WINDOW; page++) {
         List<SofaScoreDtos.Event> events =
-            client.fetchEvents(
-                tournamentId, seasonId, categorySlug, tournamentSlug, window, page);
+            client.fetchEvents(tournamentId, seasonId, categorySlug, tournamentSlug, window, page);
         if (events == null || events.isEmpty()) {
           exhausted = true;
           break;
@@ -143,8 +142,7 @@ public class SofaScoreMasterDataProvider {
     }
   }
 
-  private void addTeam(
-      Map<String, SofaScoreTeamSnapshot> teams, SofaScoreTeamSnapshot team) {
+  private void addTeam(Map<String, SofaScoreTeamSnapshot> teams, SofaScoreTeamSnapshot team) {
     if (team != null && team.externalId() != null && !team.externalId().isBlank()) {
       teams.putIfAbsent(team.externalId(), team);
     }

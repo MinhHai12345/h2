@@ -13,8 +13,14 @@ class CanonicalMasterDataEntityTest {
   void leagueProfilePreservesExistingValuesWhenIncomingOptionalValuesAreMissing() {
     League league = new League("EPL", "Premier League");
     league.updateProfile(
-        "Premier League", "PL", "Premier League", "premier-league",
-        "https://example.test/epl.png", "Top English league", "LEAGUE", true);
+        "Premier League",
+        "PL",
+        "Premier League",
+        "premier-league",
+        "https://example.test/epl.png",
+        "Top English league",
+        "LEAGUE",
+        true);
 
     league.updateProfile(null, null, null, null, null, null, null, null);
 
@@ -39,11 +45,7 @@ class CanonicalMasterDataEntityTest {
 
     Season season =
         new Season(
-            league,
-            "2026/2027",
-            "2026/27",
-            LocalDate.of(2026, 8, 1),
-            LocalDate.of(2027, 5, 31));
+            league, "2026/2027", "2026/27", LocalDate.of(2026, 8, 1), LocalDate.of(2027, 5, 31));
     assertThatThrownBy(() -> season.updateLifecycle("UNKNOWN", true))
         .isInstanceOf(IllegalArgumentException.class);
   }
@@ -52,8 +54,17 @@ class CanonicalMasterDataEntityTest {
   void teamProfileDoesNotEraseExistingLogoWhenProviderOmitsIt() {
     Team team = new Team("Arsenal");
     team.updateProfile(
-        "Arsenal", "ARS", "AFC", "Arsenal FC", "arsenal", "ARS",
-        "https://example.test/ars.png", "CLUB", null, "https://arsenal.com", true);
+        "Arsenal",
+        "ARS",
+        "AFC",
+        "Arsenal FC",
+        "arsenal",
+        "ARS",
+        "https://example.test/ars.png",
+        "CLUB",
+        null,
+        "https://arsenal.com",
+        true);
     team.updateProfile(null, null, null, null, null, null, null, null, null, null, null);
 
     assertThat(team.getLogoUrl()).isEqualTo("https://example.test/ars.png");
@@ -65,8 +76,17 @@ class CanonicalMasterDataEntityTest {
   void playerDetailsValidatePhysicalMeasurementsAndPreserveKnownProfile() {
     Player player = new Player("Bukayo Saka", "B. Saka", "bukayo-saka", "RW");
     player.updateDetails(
-        "Bukayo", "Saka", null, LocalDate.of(2001, 9, 5), 178,
-        BigDecimal.valueOf(72), "LEFT", "RIGHT_WINGER", null, null, true);
+        "Bukayo",
+        "Saka",
+        null,
+        LocalDate.of(2001, 9, 5),
+        178,
+        BigDecimal.valueOf(72),
+        "LEFT",
+        "RIGHT_WINGER",
+        null,
+        null,
+        true);
     player.updateDetails(null, null, null, null, null, null, null, null, null, null, null);
 
     assertThat(player.getPrimaryPosition()).isEqualTo("RIGHT_WINGER");

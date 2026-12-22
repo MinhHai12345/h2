@@ -67,7 +67,8 @@ public class Venue extends AuditableEntity {
       this.latitude = latitude;
     }
     if (longitude != null) {
-      if (longitude < -180 || longitude > 180) throw new IllegalArgumentException("Invalid longitude");
+      if (longitude < -180 || longitude > 180)
+        throw new IllegalArgumentException("Invalid longitude");
       this.longitude = longitude;
     }
     this.imageUrl = merge(imageUrl, this.imageUrl, 500);
@@ -87,14 +88,43 @@ public class Venue extends AuditableEntity {
     return value;
   }
 
-  public Long getId() { return id; }
-  public String getName() { return name; }
-  public String getSlug() { return slug; }
-  public Integer getCapacity() { return capacity; }
-  public String getSurfaceType() { return surfaceType; }
-  public Integer getOpenedYear() { return openedYear; }
-  public Double getLatitude() { return latitude; }
-  public Double getLongitude() { return longitude; }
-  public String getImageUrl() { return imageUrl; }
-  public boolean isActive() { return active; }
+  public Long getId() {
+    return id;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public String getSlug() {
+    return slug;
+  }
+
+  public Integer getCapacity() {
+    return capacity;
+  }
+
+  public String getSurfaceType() {
+    return surfaceType;
+  }
+
+  public Integer getOpenedYear() {
+    return openedYear;
+  }
+
+  public Double getLatitude() {
+    return latitude;
+  }
+
+  public Double getLongitude() {
+    return longitude;
+  }
+
+  public String getImageUrl() {
+    return imageUrl;
+  }
+
+  public boolean isActive() {
+    return active;
+  }
 }

@@ -30,9 +30,7 @@ public class SeasonMatchStatisticsCoverageApplicationService {
   private final MatchStatisticRepository statistics;
 
   public SeasonMatchStatisticsCoverageApplicationService(
-      SeasonRepository seasons,
-      MatchRepository matches,
-      MatchStatisticRepository statistics) {
+      SeasonRepository seasons, MatchRepository matches, MatchStatisticRepository statistics) {
     this.seasons = seasons;
     this.matches = matches;
     this.statistics = statistics;
@@ -46,19 +44,22 @@ public class SeasonMatchStatisticsCoverageApplicationService {
       throw new IllegalArgumentException("Unknown season " + seasonId);
     }
 
-    List<Match> finished = matches.findAllBySeasonIdOrderByKickoffAtAsc(seasonId).stream()
-        .filter(match -> match.getStatus() == MatchStatus.FINISHED)
-        .toList();
-    List<Match> eligible = finished.stream()
-        .filter(match -> match.getHomeScore() != null && match.getAwayScore() != null)
-        .toList();
+    List<Match> finished =
+        matches.findAllBySeasonIdOrderByKickoffAtAsc(seasonId).stream()
+            .filter(match -> match.getStatus() == MatchStatus.FINISHED)
+            .toList();
+    List<Match> eligible =
+        finished.stream()
+            .filter(match -> match.getHomeScore() != null && match.getAwayScore() != null)
+            .toList();
 
     Set<Long> eligibleIds = new HashSet<>();
     eligible.forEach(match -> eligibleIds.add(match.getId()));
 
     Map<Long, MatchExpectedGoalsCoverageProjection> coverageByMatch = new HashMap<>();
     if (!eligibleIds.isEmpty()) {
-      statistics.findExpectedGoalsCoverageByMatchIds(
+      statistics
+          .findExpectedGoalsCoverageByMatchIds(
               new ArrayList<>(eligibleIds), provider, ALL_PERIOD, EXPECTED_GOALS_KEY)
           .forEach(item -> coverageByMatch.put(item.getMatchId(), item));
     }
@@ -81,14 +82,15 @@ public class SeasonMatchStatisticsCoverageApplicationService {
       } else {
         if (missingHome) missingHomeExpectedGoals++;
         if (missingAway) missingAwayExpectedGoals++;
-        incompleteMatches.add(new MatchStatisticsCoverage(
-            match.getId(),
-            match.getHomeTeam().getName(),
-            match.getAwayTeam().getName(),
-            match.getKickoffAt(),
-            row != null,
-            missingHome,
-            missingAway));
+        incompleteMatches.add(
+            new MatchStatisticsCoverage(
+                match.getId(),
+                match.getHomeTeam().getName(),
+                match.getAwayTeam().getName(),
+                match.getKickoffAt(),
+                row != null,
+                missingHome,
+                missingAway));
       }
     }
 

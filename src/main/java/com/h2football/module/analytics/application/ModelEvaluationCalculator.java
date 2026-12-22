@@ -59,7 +59,8 @@ public class ModelEvaluationCalculator {
 
   public GoalMetrics calculateGoalMetrics(BigDecimal expectedGoals, int actualGoals) {
     if (expectedGoals == null || expectedGoals.signum() < 0 || actualGoals < 0) {
-      throw new IllegalArgumentException("Non-negative expected goals and actual goals are required");
+      throw new IllegalArgumentException(
+          "Non-negative expected goals and actual goals are required");
     }
     double lambda = Math.max(expectedGoals.doubleValue(), MIN_PROBABILITY);
     double absoluteError = Math.abs(expectedGoals.doubleValue() - actualGoals);

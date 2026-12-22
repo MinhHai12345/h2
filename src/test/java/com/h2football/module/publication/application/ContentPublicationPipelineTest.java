@@ -48,7 +48,9 @@ class ContentPublicationPipelineTest {
     analyticsRepository = mock(MatchAnalyticsRepository.class);
     draftRepository = mock(ContentDraftRepository.class);
     drafts = new ContentDraftApplicationService(analyticsRepository, draftRepository);
-    readiness = new ContentDraftReadinessService(new com.h2football.module.content.application.ContentDraftQualityService());
+    readiness =
+        new ContentDraftReadinessService(
+            new com.h2football.module.content.application.ContentDraftQualityService());
     publicationState = mock(PublicationStateService.class);
     telegram = mock(TelegramPublisher.class);
     publication = mock(Publication.class);
@@ -94,9 +96,12 @@ class ContentPublicationPipelineTest {
 
     when(analyticsRepository.findByMatchIdAndProviderForUpdate(44L, Provider.SOFASCORE))
         .thenReturn(Optional.of(snapshot));
-    when(draftRepository.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
-            44L, Provider.SOFASCORE, "poisson-ema-player-impact-v2",
-            ContentDraftApplicationService.TEMPLATE_VERSION))
+    when(draftRepository
+            .findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
+                44L,
+                Provider.SOFASCORE,
+                "poisson-ema-player-impact-v2",
+                ContentDraftApplicationService.TEMPLATE_VERSION))
         .thenReturn(Optional.empty());
     when(draftRepository.save(any(ContentDraft.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
@@ -111,8 +116,7 @@ class ContentPublicationPipelineTest {
         .thenReturn(new BeginAttemptResult(700L, 1, true));
     when(publicationState.get(700L)).thenReturn(publication);
     when(telegram.publish(anyString()))
-        .thenReturn(
-            new TelegramPublishResult(true, false, 901L, 200, null, "Telegram accepted"));
+        .thenReturn(new TelegramPublishResult(true, false, 901L, 200, null, "Telegram accepted"));
 
     assertThat(draft.getEvidence()).hasSize(11);
     assertThat(readiness.evaluate(draft).ready()).isFalse();
@@ -132,9 +136,10 @@ class ContentPublicationPipelineTest {
 
     assertThat(result).isSameAs(publication);
     verify(telegram).publish(anyString());
-    verify(publicationState).completeAttempt(
-        org.mockito.ArgumentMatchers.eq(700L),
-        org.mockito.ArgumentMatchers.eq(1),
-        org.mockito.ArgumentMatchers.argThat(TelegramPublishResult::delivered));
+    verify(publicationState)
+        .completeAttempt(
+            org.mockito.ArgumentMatchers.eq(700L),
+            org.mockito.ArgumentMatchers.eq(1),
+            org.mockito.ArgumentMatchers.argThat(TelegramPublishResult::delivered));
   }
 }

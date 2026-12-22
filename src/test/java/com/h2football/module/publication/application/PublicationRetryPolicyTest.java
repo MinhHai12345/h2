@@ -101,7 +101,6 @@ class PublicationRetryPolicyTest {
             "Rate limit");
 
     assertThat(policy.evaluate(3, rateLimit, NOW).retryAllowed()).isFalse();
-    assertThatIllegalArgumentException()
-        .isThrownBy(() -> policy.evaluate(0, rateLimit, NOW));
+    assertThatIllegalArgumentException().isThrownBy(() -> policy.evaluate(0, rateLimit, NOW));
   }
 }

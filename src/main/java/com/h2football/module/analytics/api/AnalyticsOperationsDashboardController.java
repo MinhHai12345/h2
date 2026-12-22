@@ -21,8 +21,7 @@ public class AnalyticsOperationsDashboardController {
 
   @GetMapping
   public AnalyticsOperationsDashboard getDashboard(
-      @PathVariable Long seasonId,
-      @RequestParam(defaultValue = "SOFASCORE") Provider provider) {
+      @PathVariable Long seasonId, @RequestParam(defaultValue = "SOFASCORE") Provider provider) {
     return dashboard.getDashboard(seasonId, provider);
   }
 }

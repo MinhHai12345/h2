@@ -23,9 +23,12 @@ class ContentEditorialQualityIntelligenceServiceTest {
     when(draft.getTitle()).thenReturn("Phân tích dữ liệu trận đấu");
     when(draft.getBody()).thenReturn("Nội dung ngắn.");
     when(draft.getRevision()).thenReturn(3);
-    when(factualQuality.evaluate(draft)).thenReturn(
-        new ContentDraftQualityService.QualityReport(false,
-            List.of("EVIDENCE_MISSING:home_xg"), List.of("UNRECOGNIZED_EVIDENCE_PRESENT")));
+    when(factualQuality.evaluate(draft))
+        .thenReturn(
+            new ContentDraftQualityService.QualityReport(
+                false,
+                List.of("EVIDENCE_MISSING:home_xg"),
+                List.of("UNRECOGNIZED_EVIDENCE_PRESENT")));
 
     var report = service.evaluate(42L);
 

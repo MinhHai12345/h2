@@ -64,8 +64,8 @@ public class ModelEvaluationApplicationService {
             analytics.getHomeWinProbability(),
             analytics.getDrawProbability(),
             analytics.getAwayWinProbability(),
-        analytics.getHomeExpectedGoals(),
-        analytics.getAwayExpectedGoals()));
+            analytics.getHomeExpectedGoals(),
+            analytics.getAwayExpectedGoals()));
   }
 
   public List<ModelEvaluationReport> evaluateSeason(Long seasonId, Provider provider) {
@@ -83,20 +83,33 @@ public class ModelEvaluationApplicationService {
         continue;
       }
       EvaluationMetrics metrics =
-          calculator.calculate(snapshot.getHomeWinProbability(), snapshot.getDrawProbability(),
-              snapshot.getAwayWinProbability(), match.getHomeScore(), match.getAwayScore());
+          calculator.calculate(
+              snapshot.getHomeWinProbability(),
+              snapshot.getDrawProbability(),
+              snapshot.getAwayWinProbability(),
+              match.getHomeScore(),
+              match.getAwayScore());
       ModelEvaluationCalculator.GoalMetrics homeGoalMetrics = null;
       ModelEvaluationCalculator.GoalMetrics awayGoalMetrics = null;
       if (snapshot.getPredictedHomeExpectedGoals() != null
           && snapshot.getPredictedAwayExpectedGoals() != null) {
-        homeGoalMetrics = calculator.calculateGoalMetrics(snapshot.getPredictedHomeExpectedGoals(), match.getHomeScore());
-        awayGoalMetrics = calculator.calculateGoalMetrics(snapshot.getPredictedAwayExpectedGoals(), match.getAwayScore());
+        homeGoalMetrics =
+            calculator.calculateGoalMetrics(
+                snapshot.getPredictedHomeExpectedGoals(), match.getHomeScore());
+        awayGoalMetrics =
+            calculator.calculateGoalMetrics(
+                snapshot.getPredictedAwayExpectedGoals(), match.getAwayScore());
       }
-      snapshot.evaluate(match.getHomeScore(), match.getAwayScore(), metrics.brierScore(), metrics.logLoss(),
+      snapshot.evaluate(
+          match.getHomeScore(),
+          match.getAwayScore(),
+          metrics.brierScore(),
+          metrics.logLoss(),
           homeGoalMetrics == null ? null : homeGoalMetrics.absoluteError(),
           awayGoalMetrics == null ? null : awayGoalMetrics.absoluteError(),
           homeGoalMetrics == null ? null : homeGoalMetrics.poissonLogLoss(),
-          awayGoalMetrics == null ? null : awayGoalMetrics.poissonLogLoss(), evaluatedAt);
+          awayGoalMetrics == null ? null : awayGoalMetrics.poissonLogLoss(),
+          evaluatedAt);
       newlyEvaluatedByVersion.merge(snapshot.getModelVersion(), 1, Integer::sum);
     }
     return summarize(seasonId, provider, source, newlyEvaluatedByVersion);
@@ -144,9 +157,16 @@ public class ModelEvaluationApplicationService {
                   newlyEvaluatedByVersion.getOrDefault(entry.getKey(), 0),
                   average(evaluated.stream().map(MatchPredictionSnapshot::getBrierScore).toList()),
                   average(evaluated.stream().map(MatchPredictionSnapshot::getLogLoss).toList()),
-                  (int) evaluated.stream().filter(item -> item.getHomeGoalAbsoluteError() != null
-                      && item.getAwayGoalAbsoluteError() != null).count(),
-                  averageGoalError(evaluated), averagePoissonGoalLogLoss(evaluated), calibration(evaluated));
+                  (int)
+                      evaluated.stream()
+                          .filter(
+                              item ->
+                                  item.getHomeGoalAbsoluteError() != null
+                                      && item.getAwayGoalAbsoluteError() != null)
+                          .count(),
+                  averageGoalError(evaluated),
+                  averagePoissonGoalLogLoss(evaluated),
+                  calibration(evaluated));
             })
         .sorted(Comparator.comparing(ModelEvaluationReport::modelVersion))
         .toList();
@@ -228,7 +248,8 @@ public class ModelEvaluationApplicationService {
   }
 
   @Transactional(readOnly = true)
-  public ModelComparisonReport compareSeasonModels(Long seasonId, Provider provider, int minimumSampleSize) {
+  public ModelComparisonReport compareSeasonModels(
+      Long seasonId, Provider provider, int minimumSampleSize) {
     validate(seasonId, provider);
     if (minimumSampleSize < 1 || minimumSampleSize > 10000) {
       throw new IllegalArgumentException("minimumSampleSize must be between 1 and 10000");
@@ -239,18 +260,30 @@ public class ModelEvaluationApplicationService {
       if (snapshot.getMatch().getId() == null) {
         continue;
       }
-      latestByModel.computeIfAbsent(snapshot.getModelVersion(), ignored -> new HashMap<>())
-          .merge(snapshot.getMatch().getId(), snapshot,
-              (current, candidate) -> candidate.getComputedAt().isAfter(current.getComputedAt())
-                  ? candidate : current);
+      latestByModel
+          .computeIfAbsent(snapshot.getModelVersion(), ignored -> new HashMap<>())
+          .merge(
+              snapshot.getMatch().getId(),
+              snapshot,
+              (current, candidate) ->
+                  candidate.getComputedAt().isAfter(current.getComputedAt()) ? candidate : current);
     }
-    latestByModel.values().forEach(modelSnapshots ->
-        modelSnapshots.entrySet().removeIf(entry -> !entry.getValue().isEvaluated()));
+    latestByModel
+        .values()
+        .forEach(
+            modelSnapshots ->
+                modelSnapshots.entrySet().removeIf(entry -> !entry.getValue().isEvaluated()));
     latestByModel.entrySet().removeIf(entry -> entry.getValue().isEmpty());
 
     if (latestByModel.size() < 2) {
-      return new ModelComparisonReport(seasonId, provider, minimumSampleSize, 0,
-          false, "At least two evaluated model versions are required", List.of());
+      return new ModelComparisonReport(
+          seasonId,
+          provider,
+          minimumSampleSize,
+          0,
+          false,
+          "At least two evaluated model versions are required",
+          List.of());
     }
 
     java.util.Set<Long> commonMatchIds = new java.util.HashSet<>();
@@ -266,34 +299,49 @@ public class ModelEvaluationApplicationService {
 
     List<ModelComparison> comparisons = new ArrayList<>();
     for (Map.Entry<String, Map<Long, MatchPredictionSnapshot>> entry : latestByModel.entrySet()) {
-      List<MatchPredictionSnapshot> common = commonMatchIds.stream()
-          .map(entry.getValue()::get)
-          .filter(java.util.Objects::nonNull)
-          .toList();
-      List<MatchPredictionSnapshot> goalSnapshots = common.stream()
-          .filter(item -> item.getHomeGoalAbsoluteError() != null
-              && item.getAwayGoalAbsoluteError() != null
-              && item.getHomeGoalLogLoss() != null
-              && item.getAwayGoalLogLoss() != null)
-          .toList();
-      comparisons.add(new ModelComparison(
-          entry.getKey(),
-          common.size(),
-          average(common.stream().map(MatchPredictionSnapshot::getBrierScore).toList()),
-          average(common.stream().map(MatchPredictionSnapshot::getLogLoss).toList()),
-          goalSnapshots.size(),
-          averageGoalError(goalSnapshots),
-          averagePoissonGoalLogLoss(goalSnapshots),
-          common.size() >= minimumSampleSize,
-          null, null, null, null));
+      List<MatchPredictionSnapshot> common =
+          commonMatchIds.stream()
+              .map(entry.getValue()::get)
+              .filter(java.util.Objects::nonNull)
+              .toList();
+      List<MatchPredictionSnapshot> goalSnapshots =
+          common.stream()
+              .filter(
+                  item ->
+                      item.getHomeGoalAbsoluteError() != null
+                          && item.getAwayGoalAbsoluteError() != null
+                          && item.getHomeGoalLogLoss() != null
+                          && item.getAwayGoalLogLoss() != null)
+              .toList();
+      comparisons.add(
+          new ModelComparison(
+              entry.getKey(),
+              common.size(),
+              average(common.stream().map(MatchPredictionSnapshot::getBrierScore).toList()),
+              average(common.stream().map(MatchPredictionSnapshot::getLogLoss).toList()),
+              goalSnapshots.size(),
+              averageGoalError(goalSnapshots),
+              averagePoissonGoalLogLoss(goalSnapshots),
+              common.size() >= minimumSampleSize,
+              null,
+              null,
+              null,
+              null));
     }
 
     comparisons = applyRanks(comparisons, minimumSampleSize);
-    String reason = commonMatchIds.size() < minimumSampleSize
-        ? "Common evaluated match sample is below the configured minimum"
-        : null;
-    return new ModelComparisonReport(seasonId, provider, minimumSampleSize,
-        commonMatchIds.size(), reason == null, reason, List.copyOf(comparisons));
+    String reason =
+        commonMatchIds.size() < minimumSampleSize
+            ? "Common evaluated match sample is below the configured minimum"
+            : null;
+    return new ModelComparisonReport(
+        seasonId,
+        provider,
+        minimumSampleSize,
+        commonMatchIds.size(),
+        reason == null,
+        reason,
+        List.copyOf(comparisons));
   }
 
   private List<ModelComparison> applyRanks(List<ModelComparison> source, int minimumSampleSize) {
@@ -301,30 +349,50 @@ public class ModelEvaluationApplicationService {
     for (ModelComparison item : source) {
       boolean outcomeEligible = item.commonSampleSize() >= minimumSampleSize;
       boolean goalEligible = item.goalMetricSampleSize() >= minimumSampleSize;
-      result.add(new ModelComparison(
-          item.modelVersion(), item.commonSampleSize(), item.averageBrierScore(),
-          item.averageLogLoss(), item.goalMetricSampleSize(), item.meanAbsoluteGoalError(),
-          item.averagePoissonGoalLogLoss(), outcomeEligible,
-          outcomeEligible ? rank(source, item, ModelMetric.BRIER, minimumSampleSize, false) : null,
-          outcomeEligible ? rank(source, item, ModelMetric.LOG_LOSS, minimumSampleSize, false) : null,
-          goalEligible ? rank(source, item, ModelMetric.GOAL_MAE, minimumSampleSize, true) : null,
-          goalEligible ? rank(source, item, ModelMetric.POISSON_LOG_LOSS, minimumSampleSize, true) : null));
+      result.add(
+          new ModelComparison(
+              item.modelVersion(),
+              item.commonSampleSize(),
+              item.averageBrierScore(),
+              item.averageLogLoss(),
+              item.goalMetricSampleSize(),
+              item.meanAbsoluteGoalError(),
+              item.averagePoissonGoalLogLoss(),
+              outcomeEligible,
+              outcomeEligible
+                  ? rank(source, item, ModelMetric.BRIER, minimumSampleSize, false)
+                  : null,
+              outcomeEligible
+                  ? rank(source, item, ModelMetric.LOG_LOSS, minimumSampleSize, false)
+                  : null,
+              goalEligible
+                  ? rank(source, item, ModelMetric.GOAL_MAE, minimumSampleSize, true)
+                  : null,
+              goalEligible
+                  ? rank(source, item, ModelMetric.POISSON_LOG_LOSS, minimumSampleSize, true)
+                  : null));
     }
     return List.copyOf(result);
   }
 
   private Integer rank(
-      List<ModelComparison> models, ModelComparison selected, ModelMetric metric,
-      int minimumSampleSize, boolean goalMetric) {
+      List<ModelComparison> models,
+      ModelComparison selected,
+      ModelMetric metric,
+      int minimumSampleSize,
+      boolean goalMetric) {
     BigDecimal selectedValue = metric.value(selected);
     if (selectedValue == null) return null;
-    long better = models.stream()
-        .filter(candidate -> (goalMetric
-            ? candidate.goalMetricSampleSize() : candidate.commonSampleSize()) >= minimumSampleSize)
-        .map(metric::value)
-        .filter(java.util.Objects::nonNull)
-        .filter(value -> value.compareTo(selectedValue) < 0)
-        .count();
+    long better =
+        models.stream()
+            .filter(
+                candidate ->
+                    (goalMetric ? candidate.goalMetricSampleSize() : candidate.commonSampleSize())
+                        >= minimumSampleSize)
+            .map(metric::value)
+            .filter(java.util.Objects::nonNull)
+            .filter(value -> value.compareTo(selectedValue) < 0)
+            .count();
     return Math.toIntExact(better + 1);
   }
 
@@ -346,14 +414,27 @@ public class ModelEvaluationApplicationService {
   }
 
   public record ModelComparisonReport(
-      Long seasonId, Provider provider, int minimumSampleSize, int commonMatchSampleSize,
-      boolean selectionEligible, String reason, List<ModelComparison> models) {}
+      Long seasonId,
+      Provider provider,
+      int minimumSampleSize,
+      int commonMatchSampleSize,
+      boolean selectionEligible,
+      String reason,
+      List<ModelComparison> models) {}
 
   public record ModelComparison(
-      String modelVersion, int commonSampleSize, BigDecimal averageBrierScore,
-      BigDecimal averageLogLoss, int goalMetricSampleSize, BigDecimal meanAbsoluteGoalError,
-      BigDecimal averagePoissonGoalLogLoss, boolean meetsMinimumSampleSize,
-      Integer brierRank, Integer logLossRank, Integer goalMaeRank, Integer poissonLogLossRank) {}
+      String modelVersion,
+      int commonSampleSize,
+      BigDecimal averageBrierScore,
+      BigDecimal averageLogLoss,
+      int goalMetricSampleSize,
+      BigDecimal meanAbsoluteGoalError,
+      BigDecimal averagePoissonGoalLogLoss,
+      boolean meetsMinimumSampleSize,
+      Integer brierRank,
+      Integer logLossRank,
+      Integer goalMaeRank,
+      Integer poissonLogLossRank) {}
 
   @Transactional(readOnly = true)
   public List<ModelPerformanceMonitoringReport> monitorSeasonPerformance(
@@ -367,14 +448,12 @@ public class ModelEvaluationApplicationService {
       throw new IllegalArgumentException("windowSize must be between 2 and 500");
     }
     if (minimumSampleSize < 2 || minimumSampleSize > windowSize) {
-      throw new IllegalArgumentException(
-          "minimumSampleSize must be between 2 and windowSize");
+      throw new IllegalArgumentException("minimumSampleSize must be between 2 and windowSize");
     }
     if (degradationThreshold == null
         || degradationThreshold.compareTo(BigDecimal.ZERO) < 0
         || degradationThreshold.compareTo(BigDecimal.ONE) > 0) {
-      throw new IllegalArgumentException(
-          "degradationThreshold must be between 0 and 1");
+      throw new IllegalArgumentException("degradationThreshold must be between 0 and 1");
     }
 
     Map<String, Map<Long, MatchPredictionSnapshot>> latestByModel = new java.util.TreeMap<>();
@@ -390,9 +469,7 @@ public class ModelEvaluationApplicationService {
               snapshot.getMatch().getId(),
               snapshot,
               (current, candidate) ->
-                  candidate.getComputedAt().isAfter(current.getComputedAt())
-                      ? candidate
-                      : current);
+                  candidate.getComputedAt().isAfter(current.getComputedAt()) ? candidate : current);
     }
 
     return latestByModel.entrySet().stream()
@@ -402,8 +479,7 @@ public class ModelEvaluationApplicationService {
                   entry.getValue().values().stream()
                       .sorted(
                           Comparator.comparing(
-                                  (MatchPredictionSnapshot item) ->
-                                      item.getMatch().getKickoffAt())
+                                  (MatchPredictionSnapshot item) -> item.getMatch().getKickoffAt())
                               .thenComparing(MatchPredictionSnapshot::getComputedAt))
                       .toList();
               return monitorModelWindow(
@@ -430,10 +506,8 @@ public class ModelEvaluationApplicationService {
     int currentStart = Math.max(0, currentEnd - windowSize);
     int baselineEnd = currentStart;
     int baselineStart = Math.max(0, baselineEnd - windowSize);
-    List<MatchPredictionSnapshot> current =
-        ordered.subList(currentStart, currentEnd);
-    List<MatchPredictionSnapshot> baseline =
-        ordered.subList(baselineStart, baselineEnd);
+    List<MatchPredictionSnapshot> current = ordered.subList(currentStart, currentEnd);
+    List<MatchPredictionSnapshot> baseline = ordered.subList(baselineStart, baselineEnd);
 
     if (current.size() < minimumSampleSize || baseline.size() < minimumSampleSize) {
       return new ModelPerformanceMonitoringReport(
@@ -506,8 +580,7 @@ public class ModelEvaluationApplicationService {
         currentCalibrationError);
   }
 
-  private BigDecimal expectedCalibrationError(
-      List<MatchPredictionSnapshot> evaluated) {
+  private BigDecimal expectedCalibrationError(List<MatchPredictionSnapshot> evaluated) {
     BigDecimal weightedError = BigDecimal.ZERO;
     for (int bucketIndex = 0; bucketIndex < CALIBRATION_BUCKET_COUNT; bucketIndex++) {
       final int selectedBucket = bucketIndex;
@@ -537,8 +610,7 @@ public class ModelEvaluationApplicationService {
         }
       }
       BigDecimal averageConfidence =
-          confidenceTotal.divide(
-              BigDecimal.valueOf(bucket.size()), SCALE, RoundingMode.HALF_UP);
+          confidenceTotal.divide(BigDecimal.valueOf(bucket.size()), SCALE, RoundingMode.HALF_UP);
       BigDecimal observedAccuracy =
           BigDecimal.valueOf(correctPredictions)
               .divide(BigDecimal.valueOf(bucket.size()), SCALE, RoundingMode.HALF_UP);
@@ -554,13 +626,9 @@ public class ModelEvaluationApplicationService {
 
   private BigDecimal relativeChange(BigDecimal baseline, BigDecimal current) {
     if (baseline.signum() == 0) {
-      return current.signum() == 0
-          ? BigDecimal.ZERO.setScale(SCALE, RoundingMode.HALF_UP)
-          : null;
+      return current.signum() == 0 ? BigDecimal.ZERO.setScale(SCALE, RoundingMode.HALF_UP) : null;
     }
-    return current
-        .subtract(baseline)
-        .divide(baseline, SCALE, RoundingMode.HALF_UP);
+    return current.subtract(baseline).divide(baseline, SCALE, RoundingMode.HALF_UP);
   }
 
   private boolean increasedFromZero(BigDecimal baseline, BigDecimal current) {

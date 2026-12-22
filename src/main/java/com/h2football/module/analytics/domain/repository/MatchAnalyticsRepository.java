@@ -19,8 +19,7 @@ public interface MatchAnalyticsRepository extends JpaRepository<MatchAnalytics, 
   Optional<MatchAnalytics> findByMatchIdAndProvider(Long matchId, Provider provider);
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
-  @Query(
-      "select a from MatchAnalytics a where a.match.id = :matchId and a.provider = :provider")
+  @Query("select a from MatchAnalytics a where a.match.id = :matchId and a.provider = :provider")
   Optional<MatchAnalytics> findByMatchIdAndProviderForUpdate(
       @Param("matchId") Long matchId, @Param("provider") Provider provider);
 
@@ -30,12 +29,17 @@ public interface MatchAnalyticsRepository extends JpaRepository<MatchAnalytics, 
 
   @EntityGraph(
       attributePaths = {
-        "match", "match.season", "match.season.league", "match.homeTeam", "match.awayTeam"
+        "match",
+        "match.season",
+        "match.season.league",
+        "match.homeTeam",
+        "match.awayTeam"
       })
-  List<MatchAnalytics> findAllByProviderAndStatusAndMatchKickoffAtBetweenOrderByMatchAttractivenessIndexDescMatchKickoffAtAsc(
-      Provider provider,
-      MatchAnalyticsStatus status,
-      Instant from,
-      Instant to,
-      Pageable pageable);
+  List<MatchAnalytics>
+      findAllByProviderAndStatusAndMatchKickoffAtBetweenOrderByMatchAttractivenessIndexDescMatchKickoffAtAsc(
+          Provider provider,
+          MatchAnalyticsStatus status,
+          Instant from,
+          Instant to,
+          Pageable pageable);
 }

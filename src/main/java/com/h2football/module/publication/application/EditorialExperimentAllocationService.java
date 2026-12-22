@@ -51,16 +51,21 @@ public class EditorialExperimentAllocationService {
       Long experimentId,
       EditorialExperimentService.AllocateDraftRequest request,
       String requestKey) {
-    if (experimentId == null || experimentId <= 0 || request == null
-        || request.draftId() == null || request.draftId() <= 0) {
+    if (experimentId == null
+        || experimentId <= 0
+        || request == null
+        || request.draftId() == null
+        || request.draftId() <= 0) {
       throw new IllegalArgumentException("Positive experimentId and draftId are required");
     }
     if (requestKey != null && (requestKey.isBlank() || requestKey.trim().length() > 100)) {
       throw new IllegalArgumentException("requestKey must contain between 1 and 100 characters");
     }
 
-    EditorialExperiment experiment = experiments.findByIdForUpdate(experimentId)
-        .orElseThrow(() -> new IllegalArgumentException("Editorial experiment does not exist"));
+    EditorialExperiment experiment =
+        experiments
+            .findByIdForUpdate(experimentId)
+            .orElseThrow(() -> new IllegalArgumentException("Editorial experiment does not exist"));
 
     if (requestKey != null) {
       var existing = assignments.findByExperimentIdAndRequestKey(experimentId, requestKey.trim());
@@ -79,38 +84,52 @@ public class EditorialExperimentAllocationService {
     if (assignments.existsByExperimentIdAndDraftId(experimentId, request.draftId())) {
       throw new IllegalStateException("Draft is already assigned in this experiment");
     }
-    ContentDraft draft = drafts.findById(request.draftId())
-        .orElseThrow(() -> new IllegalArgumentException("Content draft does not exist"));
+    ContentDraft draft =
+        drafts
+            .findById(request.draftId())
+            .orElseThrow(() -> new IllegalArgumentException("Content draft does not exist"));
     if (draft.getStatus() != ContentDraftStatus.APPROVED) {
       throw new IllegalStateException("Only approved content drafts can enter an experiment");
     }
 
-    List<EditorialExperimentVariant> available = variants
-        .findAllByExperimentIdOrderByVariantKeyAsc(experimentId);
+    List<EditorialExperimentVariant> available =
+        variants.findAllByExperimentIdOrderByVariantKeyAsc(experimentId);
     if (available.size() < 2) {
       throw new IllegalStateException("At least two experiment variants are required");
     }
-    List<VariantCount> counts = available.stream()
-        .map(variant -> new VariantCount(
-            variant.getVariantKey(),
-            assignments.countByExperimentIdAndVariantKey(experimentId, variant.getVariantKey())))
-        .toList();
+    List<VariantCount> counts =
+        available.stream()
+            .map(
+                variant ->
+                    new VariantCount(
+                        variant.getVariantKey(),
+                        assignments.countByExperimentIdAndVariantKey(
+                            experimentId, variant.getVariantKey())))
+            .toList();
     long minimum = counts.stream().mapToLong(VariantCount::assignedCount).min().orElseThrow();
-    List<VariantCount> leastAssigned = counts.stream()
-        .filter(count -> count.assignedCount() == minimum).toList();
+    List<VariantCount> leastAssigned =
+        counts.stream().filter(count -> count.assignedCount() == minimum).toList();
 
-    int tieBreakIndex = Math.floorMod(
-        Long.hashCode(experimentId * 31L + request.draftId()), leastAssigned.size());
+    int tieBreakIndex =
+        Math.floorMod(Long.hashCode(experimentId * 31L + request.draftId()), leastAssigned.size());
     String selectedKey = leastAssigned.get(tieBreakIndex).variantKey();
     long sequence = assignments.countByExperimentId(experimentId) + 1;
-    String snapshot = counts.stream()
-        .map(count -> count.variantKey() + ":" + count.assignedCount())
-        .collect(Collectors.joining(",", "{", "}"));
+    String snapshot =
+        counts.stream()
+            .map(count -> count.variantKey() + ":" + count.assignedCount())
+            .collect(Collectors.joining(",", "{", "}"));
 
-    EditorialExperimentAssignment assignment = assignments.save(
-        new EditorialExperimentAssignment(
-            experiment, draft, selectedKey, Instant.now(clock),
-            requestKey, sequence, ALGORITHM_VERSION, snapshot));
+    EditorialExperimentAssignment assignment =
+        assignments.save(
+            new EditorialExperimentAssignment(
+                experiment,
+                draft,
+                selectedKey,
+                Instant.now(clock),
+                requestKey,
+                sequence,
+                ALGORITHM_VERSION,
+                snapshot));
 
     return response(assignment, experimentId);
   }
@@ -118,8 +137,11 @@ public class EditorialExperimentAllocationService {
   private EditorialExperimentService.AssignmentResponse response(
       EditorialExperimentAssignment assignment, Long experimentId) {
     return new EditorialExperimentService.AssignmentResponse(
-        assignment.getId(), experimentId, assignment.getDraft().getId(),
-        assignment.getVariantKey(), assignment.getAssignedAt());
+        assignment.getId(),
+        experimentId,
+        assignment.getDraft().getId(),
+        assignment.getVariantKey(),
+        assignment.getAssignedAt());
   }
 
   public record VariantCount(String variantKey, long assignedCount) {}

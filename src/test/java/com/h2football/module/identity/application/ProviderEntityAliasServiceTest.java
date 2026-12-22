@@ -5,9 +5,7 @@ import static org.mockito.Mockito.*;
 
 import com.h2football.module.identity.domain.model.AliasType;
 import com.h2football.module.identity.domain.model.ExternalIdentity;
-import com.h2football.module.identity.domain.model.Provider;
 import com.h2football.module.identity.domain.model.ProviderEntityAlias;
-import com.h2football.module.identity.domain.model.ResourceType;
 import com.h2football.module.identity.domain.repository.ProviderEntityAliasRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -19,11 +17,11 @@ class ProviderEntityAliasServiceTest {
 
   @Test
   void registersProviderSlugUsingNormalizedValue() {
-    ExternalIdentity identity =
-        mock(ExternalIdentity.class);
+    ExternalIdentity identity = mock(ExternalIdentity.class);
     when(identity.getId()).thenReturn(50L);
     when(repository.findByExternalIdentityIdAndAliasTypeAndNormalizedValue(
-        50L, AliasType.SLUG, "premier league")).thenReturn(Optional.empty());
+            50L, AliasType.SLUG, "premier league"))
+        .thenReturn(Optional.empty());
     when(repository.save(any(ProviderEntityAlias.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
 

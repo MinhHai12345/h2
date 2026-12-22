@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/master-data/leagues")
 public class LeagueController {
   private final LeagueApplicationService service;
-  public LeagueController(LeagueApplicationService service) { this.service = service; }
+
+  public LeagueController(LeagueApplicationService service) {
+    this.service = service;
+  }
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
@@ -22,10 +25,14 @@ public class LeagueController {
   }
 
   @GetMapping
-  public List<LeagueResponse> findAll() { return service.findAll().stream().map(this::map).toList(); }
+  public List<LeagueResponse> findAll() {
+    return service.findAll().stream().map(this::map).toList();
+  }
 
   @GetMapping("/{id}")
-  public LeagueResponse get(@PathVariable Long id) { return map(service.get(id)); }
+  public LeagueResponse get(@PathVariable Long id) {
+    return map(service.get(id));
+  }
 
   private LeagueResponse map(League league) {
     return new LeagueResponse(league.getId(), league.getCode(), league.getName());

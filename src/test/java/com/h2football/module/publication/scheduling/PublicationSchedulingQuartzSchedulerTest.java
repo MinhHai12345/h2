@@ -47,7 +47,7 @@ class PublicationSchedulingQuartzSchedulerTest {
     Scheduler scheduler = mock(Scheduler.class);
 
     org.assertj.core.api.Assertions.assertThatThrownBy(
-        () -> new PublicationSchedulingQuartzScheduler(scheduler, true, "invalid").register())
+            () -> new PublicationSchedulingQuartzScheduler(scheduler, true, "invalid").register())
         .isInstanceOf(IllegalStateException.class);
     verifyNoInteractions(scheduler);
   }

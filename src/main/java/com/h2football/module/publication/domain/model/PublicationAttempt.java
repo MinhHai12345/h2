@@ -125,8 +125,7 @@ public class PublicationAttempt extends AuditableEntity {
     this.httpStatus = httpStatus;
     this.providerPlatform = platform;
     this.providerPostId = externalPostId;
-    this.telegramMessageId =
-        "TELEGRAM".equals(platform) ? parseTelegramId(externalPostId) : null;
+    this.telegramMessageId = "TELEGRAM".equals(platform) ? parseTelegramId(externalPostId) : null;
     this.errorCode = trim(errorCode, 80);
     this.responseSummary = trim(responseSummary, 500);
   }
@@ -146,7 +145,8 @@ public class PublicationAttempt extends AuditableEntity {
         || completedAt == null
         || platform == null
         || platform.isBlank()) {
-      throw new IllegalStateException("Only a started attempt with a provider can become uncertain");
+      throw new IllegalStateException(
+          "Only a started attempt with a provider can become uncertain");
     }
     this.status = PublicationAttemptStatus.DELIVERY_UNKNOWN;
     this.completedAt = completedAt;
@@ -174,16 +174,51 @@ public class PublicationAttempt extends AuditableEntity {
     return normalized.length() <= maxLength ? normalized : normalized.substring(0, maxLength);
   }
 
-  public Long getId() { return id; }
-  public Publication getPublication() { return publication; }
-  public int getAttemptNumber() { return attemptNumber; }
-  public PublicationAttemptStatus getStatus() { return status; }
-  public Instant getRequestedAt() { return requestedAt; }
-  public Instant getCompletedAt() { return completedAt; }
-  public Integer getHttpStatus() { return httpStatus; }
-  public Long getTelegramMessageId() { return telegramMessageId; }
-  public String getProviderPostId() { return providerPostId; }
-  public String getProviderPlatform() { return providerPlatform; }
-  public String getErrorCode() { return errorCode; }
-  public String getResponseSummary() { return responseSummary; }
+  public Long getId() {
+    return id;
+  }
+
+  public Publication getPublication() {
+    return publication;
+  }
+
+  public int getAttemptNumber() {
+    return attemptNumber;
+  }
+
+  public PublicationAttemptStatus getStatus() {
+    return status;
+  }
+
+  public Instant getRequestedAt() {
+    return requestedAt;
+  }
+
+  public Instant getCompletedAt() {
+    return completedAt;
+  }
+
+  public Integer getHttpStatus() {
+    return httpStatus;
+  }
+
+  public Long getTelegramMessageId() {
+    return telegramMessageId;
+  }
+
+  public String getProviderPostId() {
+    return providerPostId;
+  }
+
+  public String getProviderPlatform() {
+    return providerPlatform;
+  }
+
+  public String getErrorCode() {
+    return errorCode;
+  }
+
+  public String getResponseSummary() {
+    return responseSummary;
+  }
 }

@@ -19,14 +19,24 @@ public class PoissonEmaPlayerImpactModelStrategy implements AnalyticsModelStrate
   @Override
   public AnalyticsModelOutput calculate(AnalyticsModelInput input) {
     if (input == null) throw new IllegalArgumentException("Model input is required");
-    var home = calculator.adjustExpectedGoals(input.baseHomeExpectedGoals(), input.homeForm(), input.awayForm());
-    var away = calculator.adjustExpectedGoals(input.baseAwayExpectedGoals(), input.awayForm(), input.homeForm());
-    home = calculator.adjustExpectedGoalsByPlayerImpact(
-        home, input.homeAttackingIndex(), input.awayDefensiveIndex(),
-        input.combinedLineupCoveragePercent());
-    away = calculator.adjustExpectedGoalsByPlayerImpact(
-        away, input.awayAttackingIndex(), input.homeDefensiveIndex(),
-        input.combinedLineupCoveragePercent());
+    var home =
+        calculator.adjustExpectedGoals(
+            input.baseHomeExpectedGoals(), input.homeForm(), input.awayForm());
+    var away =
+        calculator.adjustExpectedGoals(
+            input.baseAwayExpectedGoals(), input.awayForm(), input.homeForm());
+    home =
+        calculator.adjustExpectedGoalsByPlayerImpact(
+            home,
+            input.homeAttackingIndex(),
+            input.awayDefensiveIndex(),
+            input.combinedLineupCoveragePercent());
+    away =
+        calculator.adjustExpectedGoalsByPlayerImpact(
+            away,
+            input.awayAttackingIndex(),
+            input.homeDefensiveIndex(),
+            input.combinedLineupCoveragePercent());
     var probabilities = calculator.calculateProbabilities(home, away);
     return new AnalyticsModelOutput(
         home, away, probabilities, calculator.calculateMatchAttractivenessIndex(home, away));

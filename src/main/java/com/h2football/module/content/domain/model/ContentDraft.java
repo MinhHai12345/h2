@@ -30,7 +30,11 @@ import java.util.List;
         @UniqueConstraint(
             name = "uk_content_draft_revision",
             columnNames = {
-              "match_id", "provider", "model_version", "template_version", "revision"
+              "match_id",
+              "provider",
+              "model_version",
+              "template_version",
+              "revision"
             }))
 public class ContentDraft extends AuditableEntity {
   @Id
@@ -165,7 +169,8 @@ public class ContentDraft extends AuditableEntity {
 
   public void replaceGeneratedContent(String title, String body) {
     if (status != ContentDraftStatus.GENERATED) {
-      throw new IllegalStateException("Only generated drafts can be revised by the content generator");
+      throw new IllegalStateException(
+          "Only generated drafts can be revised by the content generator");
     }
     this.title = required(title, "title", 200);
     if (body == null || body.isBlank()) {
@@ -230,22 +235,70 @@ public class ContentDraft extends AuditableEntity {
     return value.trim();
   }
 
-  public Long getId() { return id; }
-  public Match getMatch() { return match; }
-  public MatchAnalytics getAnalytics() { return analytics; }
-  public Provider getProvider() { return provider; }
-  public ContentDraftStatus getStatus() { return status; }
-  public String getTitle() { return title; }
-  public String getBody() { return body; }
-  public String getModelVersion() { return modelVersion; }
-  public String getTemplateVersion() { return templateVersion; }
-  public int getRevision() { return revision; }
-  public Instant getAnalyticsComputedAt() { return analyticsComputedAt; }
-  public Long getStrategyProfileVersion() { return strategyProfileVersion; }
-  public String getStrategyGuidance() { return strategyGuidance; }
-  public String getReviewedBy() { return reviewedBy; }
-  public Instant getReviewedAt() { return reviewedAt; }
-  public String getReviewNote() { return reviewNote; }
+  public Long getId() {
+    return id;
+  }
+
+  public Match getMatch() {
+    return match;
+  }
+
+  public MatchAnalytics getAnalytics() {
+    return analytics;
+  }
+
+  public Provider getProvider() {
+    return provider;
+  }
+
+  public ContentDraftStatus getStatus() {
+    return status;
+  }
+
+  public String getTitle() {
+    return title;
+  }
+
+  public String getBody() {
+    return body;
+  }
+
+  public String getModelVersion() {
+    return modelVersion;
+  }
+
+  public String getTemplateVersion() {
+    return templateVersion;
+  }
+
+  public int getRevision() {
+    return revision;
+  }
+
+  public Instant getAnalyticsComputedAt() {
+    return analyticsComputedAt;
+  }
+
+  public Long getStrategyProfileVersion() {
+    return strategyProfileVersion;
+  }
+
+  public String getStrategyGuidance() {
+    return strategyGuidance;
+  }
+
+  public String getReviewedBy() {
+    return reviewedBy;
+  }
+
+  public Instant getReviewedAt() {
+    return reviewedAt;
+  }
+
+  public String getReviewNote() {
+    return reviewNote;
+  }
+
   public List<ContentDraftEvidence> getEvidence() {
     return Collections.unmodifiableList(evidence);
   }

@@ -27,8 +27,7 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
   private final SofaScoreMasterDataProvider provider = mock(SofaScoreMasterDataProvider.class);
   private final MasterDataImportApplicationService masterData =
       mock(MasterDataImportApplicationService.class);
-  private final TeamSeasonApplicationService teamSeasons =
-      mock(TeamSeasonApplicationService.class);
+  private final TeamSeasonApplicationService teamSeasons = mock(TeamSeasonApplicationService.class);
   private final SofaScorePlayerRosterIngestionService rosters =
       mock(SofaScorePlayerRosterIngestionService.class);
   private final SofaScoreDatabaseMasterDataIngestionService service =
@@ -60,23 +59,41 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
         .thenReturn(
             List.of(
                 new SofaScoreTeamSnapshot(
-                    "42", "Arsenal", "ARS", "arsenal", "https://img.sofascore.com/api/v1/team/42/image"),
+                    "42",
+                    "Arsenal",
+                    "ARS",
+                    "arsenal",
+                    "https://img.sofascore.com/api/v1/team/42/image"),
                 new SofaScoreTeamSnapshot(
-                    "43", "Chelsea", "CHE", "chelsea", "https://img.sofascore.com/api/v1/team/43/image")));
+                    "43",
+                    "Chelsea",
+                    "CHE",
+                    "chelsea",
+                    "https://img.sofascore.com/api/v1/team/43/image")));
     when(masterData.importTeam(
-            Provider.SOFASCORE, "42", "Arsenal", "ARS", "arsenal",
+            Provider.SOFASCORE,
+            "42",
+            "Arsenal",
+            "ARS",
+            "arsenal",
             "https://img.sofascore.com/api/v1/team/42/image"))
         .thenReturn(arsenal);
     when(masterData.importTeam(
-            Provider.SOFASCORE, "43", "Chelsea", "CHE", "chelsea",
+            Provider.SOFASCORE,
+            "43",
+            "Chelsea",
+            "CHE",
+            "chelsea",
             "https://img.sofascore.com/api/v1/team/43/image"))
         .thenReturn(chelsea);
     when(teamSeasons.upsert(arsenal, season)).thenReturn(arsenalSeason);
     when(teamSeasons.upsert(chelsea, season)).thenReturn(chelseaSeason);
     when(rosters.sync(42L, arsenalSeason))
-        .thenReturn(new SofaScorePlayerRosterIngestionService.PlayerRosterSyncResult(42L, 25, 25, 0, 25));
+        .thenReturn(
+            new SofaScorePlayerRosterIngestionService.PlayerRosterSyncResult(42L, 25, 25, 0, 25));
     when(rosters.sync(43L, chelseaSeason))
-        .thenReturn(new SofaScorePlayerRosterIngestionService.PlayerRosterSyncResult(43L, 24, 24, 0, 24));
+        .thenReturn(
+            new SofaScorePlayerRosterIngestionService.PlayerRosterSyncResult(43L, 24, 24, 0, 24));
 
     var result = service.sync();
 
@@ -134,9 +151,11 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     when(teamSeasons.upsert(arsenal, first)).thenReturn(firstTeamSeason);
     when(teamSeasons.upsert(arsenal, second)).thenReturn(secondTeamSeason);
     when(rosters.sync(42L, firstTeamSeason))
-        .thenReturn(new SofaScorePlayerRosterIngestionService.PlayerRosterSyncResult(42L, 2, 2, 0, 2));
+        .thenReturn(
+            new SofaScorePlayerRosterIngestionService.PlayerRosterSyncResult(42L, 2, 2, 0, 2));
     when(rosters.sync(42L, secondTeamSeason))
-        .thenReturn(new SofaScorePlayerRosterIngestionService.PlayerRosterSyncResult(42L, 2, 2, 0, 2));
+        .thenReturn(
+            new SofaScorePlayerRosterIngestionService.PlayerRosterSyncResult(42L, 2, 2, 0, 2));
 
     var result = service.sync();
 
@@ -189,7 +208,8 @@ class SofaScoreDatabaseMasterDataIngestionServiceTest {
     when(season.getLeague().getId()).thenReturn(10L);
     when(seasons.findAll()).thenReturn(List.of(season));
     when(identities.findIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, 10L))
-        .thenReturn(Optional.of(new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L)));
+        .thenReturn(
+            Optional.of(new ExternalIdentity(ResourceType.LEAGUE, Provider.SOFASCORE, "17", 10L)));
     when(identities.findExternalId(ResourceType.SEASON, Provider.SOFASCORE, 501L))
         .thenReturn(Optional.of("52186"));
 

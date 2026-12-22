@@ -32,7 +32,8 @@ public class ContentDraftQualityService {
 
     Map<String, ContentDraftEvidence> evidenceByKey = new LinkedHashMap<>();
     for (ContentDraftEvidence evidence : draft.getEvidence()) {
-      if (evidenceByKey.putIfAbsent(evidence.getClaimKey(), evidence) != null) blockers.add("EVIDENCE_DUPLICATE");
+      if (evidenceByKey.putIfAbsent(evidence.getClaimKey(), evidence) != null)
+        blockers.add("EVIDENCE_DUPLICATE");
     }
     for (Map.Entry<String, Claim> entry : CLAIMS.entrySet()) {
       String key = entry.getKey();
@@ -42,16 +43,20 @@ public class ContentDraftQualityService {
         blockers.add("EVIDENCE_MISSING:" + key);
         continue;
       }
-      if (!"MATCH_ANALYTICS".equals(evidence.getSourceType()) || analytics == null
-          || analytics.getId() == null || !analytics.getId().equals(evidence.getSourceRecordId())
+      if (!"MATCH_ANALYTICS".equals(evidence.getSourceType())
+          || analytics == null
+          || analytics.getId() == null
+          || !analytics.getId().equals(evidence.getSourceRecordId())
           || !claim.field().equals(evidence.getSourceField())
-          || evidence.getSourceValue() == null || evidence.getSourceValue().isBlank()) {
+          || evidence.getSourceValue() == null
+          || evidence.getSourceValue().isBlank()) {
         blockers.add("EVIDENCE_INVALID:" + key);
         continue;
       }
       try {
         String rendered = claim.render(new BigDecimal(evidence.getSourceValue()));
-        if (draft.getBody() == null || !draft.getBody().contains(rendered)) blockers.add("CLAIM_NOT_BACKED:" + key);
+        if (draft.getBody() == null || !draft.getBody().contains(rendered))
+          blockers.add("CLAIM_NOT_BACKED:" + key);
       } catch (NumberFormatException exception) {
         blockers.add("EVIDENCE_NOT_NUMERIC:" + key);
       }

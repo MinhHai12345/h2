@@ -39,15 +39,20 @@ class EditorialExperimentServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new EditorialExperimentService(
-        experiments, variants, assignments, drafts, Clock.fixed(NOW, ZoneOffset.UTC));
+    service =
+        new EditorialExperimentService(
+            experiments, variants, assignments, drafts, Clock.fixed(NOW, ZoneOffset.UTC));
   }
 
   @Test
   void rejectsExperimentWithoutAtLeastTwoVariants() {
-    var request = new EditorialExperimentService.CreateExperimentRequest(
-        "Headline study", "A concise headline improves reading", "telegram-main", 5,
-        List.of(new EditorialExperimentService.VariantRequest("A", "Control", null)));
+    var request =
+        new EditorialExperimentService.CreateExperimentRequest(
+            "Headline study",
+            "A concise headline improves reading",
+            "telegram-main",
+            5,
+            List.of(new EditorialExperimentService.VariantRequest("A", "Control", null)));
 
     assertThatThrownBy(() -> service.create(request))
         .isInstanceOf(IllegalArgumentException.class)
@@ -56,11 +61,15 @@ class EditorialExperimentServiceTest {
 
   @Test
   void rejectsDuplicateVariantKeysIgnoringCase() {
-    var request = new EditorialExperimentService.CreateExperimentRequest(
-        "Headline study", "A concise headline improves reading", "telegram-main", 5,
-        List.of(
-            new EditorialExperimentService.VariantRequest("A", "Control", null),
-            new EditorialExperimentService.VariantRequest("a", "Alternative", null)));
+    var request =
+        new EditorialExperimentService.CreateExperimentRequest(
+            "Headline study",
+            "A concise headline improves reading",
+            "telegram-main",
+            5,
+            List.of(
+                new EditorialExperimentService.VariantRequest("A", "Control", null),
+                new EditorialExperimentService.VariantRequest("a", "Alternative", null)));
 
     assertThatThrownBy(() -> service.create(request))
         .isInstanceOf(IllegalArgumentException.class)
@@ -74,8 +83,9 @@ class EditorialExperimentServiceTest {
     ContentDraft draft = mock(ContentDraft.class);
     EditorialExperimentAssignment assignment = mock(EditorialExperimentAssignment.class);
     when(experiments.findById(21L)).thenReturn(Optional.of(experiment));
-    when(experiment.getStatus()).thenReturn(
-        com.h2football.module.publication.domain.model.EditorialExperimentStatus.RUNNING);
+    when(experiment.getStatus())
+        .thenReturn(
+            com.h2football.module.publication.domain.model.EditorialExperimentStatus.RUNNING);
     when(variants.findByExperimentIdAndVariantKey(21L, "A")).thenReturn(Optional.of(variant));
     when(variant.getVariantKey()).thenReturn("A");
     when(assignments.existsByExperimentIdAndDraftId(21L, 91L)).thenReturn(false);
@@ -86,8 +96,7 @@ class EditorialExperimentServiceTest {
     when(assignment.getId()).thenReturn(101L);
     when(assignment.getAssignedAt()).thenReturn(NOW);
 
-    var response = service.assign(21L,
-        new EditorialExperimentService.AssignDraftRequest(91L, "A"));
+    var response = service.assign(21L, new EditorialExperimentService.AssignDraftRequest(91L, "A"));
 
     assertThat(response.assignmentId()).isEqualTo(101L);
     assertThat(response.experimentId()).isEqualTo(21L);
@@ -100,14 +109,15 @@ class EditorialExperimentServiceTest {
   void refusesToAssignDraftMoreThanOnce() {
     EditorialExperiment experiment = mock(EditorialExperiment.class);
     when(experiments.findById(21L)).thenReturn(Optional.of(experiment));
-    when(experiment.getStatus()).thenReturn(
-        com.h2football.module.publication.domain.model.EditorialExperimentStatus.RUNNING);
+    when(experiment.getStatus())
+        .thenReturn(
+            com.h2football.module.publication.domain.model.EditorialExperimentStatus.RUNNING);
     when(variants.findByExperimentIdAndVariantKey(21L, "A"))
         .thenReturn(Optional.of(mock(EditorialExperimentVariant.class)));
     when(assignments.existsByExperimentIdAndDraftId(21L, 91L)).thenReturn(true);
 
-    assertThatThrownBy(() -> service.assign(
-        21L, new EditorialExperimentService.AssignDraftRequest(91L, "A")))
+    assertThatThrownBy(
+            () -> service.assign(21L, new EditorialExperimentService.AssignDraftRequest(91L, "A")))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("already assigned");
   }

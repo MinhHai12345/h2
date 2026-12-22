@@ -50,7 +50,8 @@ class WorkflowCoordinatorTest {
         .when(leaseHeartbeat)
         .execute(eq(7L), anyString(), any(Duration.class), any(Callable.class));
 
-    WorkflowCoordinator coordinator = new WorkflowCoordinator(definitions, checkpoints, leaseHeartbeat);
+    WorkflowCoordinator coordinator =
+        new WorkflowCoordinator(definitions, checkpoints, leaseHeartbeat);
     coordinator.resume(7L);
 
     verify(checkpoints).startStage(eq(7L), anyString(), eq("DATA_READINESS"), eq(0));

@@ -83,14 +83,43 @@ public class League extends AuditableEntity {
     return normalized;
   }
 
-  public Long getId() { return id; }
-  public String getCode() { return code; }
-  public String getName() { return name; }
-  public String getShortName() { return shortName; }
-  public String getDisplayName() { return displayName; }
-  public String getSlug() { return slug; }
-  public String getLogoUrl() { return logoUrl; }
-  public String getDescription() { return description; }
-  public String getCompetitionType() { return competitionType; }
-  public boolean isActive() { return active; }
+  public Long getId() {
+    return id;
+  }
+
+  public String getCode() {
+    return code;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public String getShortName() {
+    return shortName;
+  }
+
+  public String getDisplayName() {
+    return displayName;
+  }
+
+  public String getSlug() {
+    return slug;
+  }
+
+  public String getLogoUrl() {
+    return logoUrl;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public String getCompetitionType() {
+    return competitionType;
+  }
+
+  public boolean isActive() {
+    return active;
+  }
 }

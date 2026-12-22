@@ -6,29 +6,41 @@ import jakarta.persistence.*;
 @Entity
 @Table(name = "teams")
 public class Team extends AuditableEntity {
-  @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
+
   @Column(nullable = false, length = 160)
   private String name;
+
   @Column(length = 80, unique = true)
   private String code;
+
   @Column(name = "short_name", length = 80)
   private String shortName;
+
   @Column(name = "display_name", length = 160)
   private String displayName;
+
   @Column(length = 180, unique = true)
   private String slug;
+
   @Column(length = 20)
   private String abbreviation;
+
   @Column(name = "logo_url", length = 500)
   private String logoUrl;
+
   @Column(name = "team_type", length = 30)
   private String teamType = "CLUB";
+
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "venue_id")
   private Venue homeVenue;
+
   @Column(length = 300)
   private String website;
+
   @Column(name = "is_active", nullable = false)
   private boolean active = true;
 
@@ -40,9 +52,17 @@ public class Team extends AuditableEntity {
   }
 
   public void updateProfile(
-      String name, String code, String shortName, String displayName, String slug,
-      String abbreviation, String logoUrl, String teamType,
-      Venue homeVenue, String website,  Boolean active) {
+      String name,
+      String code,
+      String shortName,
+      String displayName,
+      String slug,
+      String abbreviation,
+      String logoUrl,
+      String teamType,
+      Venue homeVenue,
+      String website,
+      Boolean active) {
     this.name = optional(name, 160, this.name);
     this.code = optional(code, 80, this.code);
     this.shortName = optional(shortName, 80, this.shortName);
@@ -75,17 +95,55 @@ public class Team extends AuditableEntity {
     return normalized;
   }
 
-  public Long getId() { return id; }
-  public String getName() { return name; }
-  public String getCode() { return code; }
-  public String getShortName() { return shortName; }
-  public String getDisplayName() { return displayName; }
-  public String getSlug() { return slug; }
-  public String getAbbreviation() { return abbreviation; }
-  public String getLogoUrl() { return logoUrl; }
-  public String getTeamType() { return teamType; }
-  public Long getVenueId() { return homeVenue == null ? null : homeVenue.getId(); }
-  public Venue getHomeVenue() { return homeVenue; }
-  public String getWebsite() { return website; }
-  public boolean isActive() { return active; }
+  public Long getId() {
+    return id;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public String getCode() {
+    return code;
+  }
+
+  public String getShortName() {
+    return shortName;
+  }
+
+  public String getDisplayName() {
+    return displayName;
+  }
+
+  public String getSlug() {
+    return slug;
+  }
+
+  public String getAbbreviation() {
+    return abbreviation;
+  }
+
+  public String getLogoUrl() {
+    return logoUrl;
+  }
+
+  public String getTeamType() {
+    return teamType;
+  }
+
+  public Long getVenueId() {
+    return homeVenue == null ? null : homeVenue.getId();
+  }
+
+  public Venue getHomeVenue() {
+    return homeVenue;
+  }
+
+  public String getWebsite() {
+    return website;
+  }
+
+  public boolean isActive() {
+    return active;
+  }
 }

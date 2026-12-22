@@ -19,8 +19,7 @@ public class EditorialStrategyPerformanceAttributionController {
 
   @GetMapping("/strategy-attribution")
   public EditorialStrategyPerformanceAttributionService.AttributionReport report(
-      @RequestParam(required = false) Instant from,
-      @RequestParam(required = false) Instant to) {
+      @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to) {
     return attribution.report(from, to);
   }
 }
