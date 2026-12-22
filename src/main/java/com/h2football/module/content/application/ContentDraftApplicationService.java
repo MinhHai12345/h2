@@ -43,6 +43,7 @@ public class ContentDraftApplicationService {
   private final EditorialStrategyProfileService strategyProfiles;
   private final ContentDraftQualityService quality = new ContentDraftQualityService();
   private final List<ContentGenerationProvider> generationProviders;
+  private final ContentGenerationService contentGenerationService;
 
   public ContentDraftApplicationService(MatchAnalyticsRepository analytics, ContentDraftRepository drafts) {
     this(analytics, drafts, Clock.systemUTC(), null, List.of());
@@ -55,19 +56,28 @@ public class ContentDraftApplicationService {
   public ContentDraftApplicationService(
       MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock,
       EditorialStrategyProfileService strategyProfiles) {
-    this(analytics, drafts, clock, strategyProfiles, List.of());
+    this(analytics, drafts, clock, strategyProfiles, List.of(), null);
+  }
+
+  public ContentDraftApplicationService(
+      MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock,
+      EditorialStrategyProfileService strategyProfiles,
+      List<ContentGenerationProvider> generationProviders) {
+    this(analytics, drafts, clock, strategyProfiles, generationProviders, null);
   }
 
   @Autowired
   public ContentDraftApplicationService(
       MatchAnalyticsRepository analytics, ContentDraftRepository drafts, Clock clock,
       EditorialStrategyProfileService strategyProfiles,
-      List<ContentGenerationProvider> generationProviders) {
+      List<ContentGenerationProvider> generationProviders,
+      ContentGenerationService contentGenerationService) {
     this.analytics = analytics;
     this.drafts = drafts;
     this.clock = clock;
     this.strategyProfiles = strategyProfiles;
     this.generationProviders = generationProviders == null ? List.of() : List.copyOf(generationProviders);
+    this.contentGenerationService = contentGenerationService;
   }
 
   public ContentDraft generate(Long matchId, Provider provider) {
@@ -176,6 +186,7 @@ public class ContentDraftApplicationService {
         profile.profileVersion(), resolveStrategyGuidance(profile)));
     if (status == ContentDraftStatus.GENERATED) {
       addEvidence(draft, snapshot);
+      draft = drafts.save(draft);
       generateEditorialCopy(draft, snapshot, title, body);
     }
     return drafts.save(draft);
@@ -280,10 +291,6 @@ public class ContentDraftApplicationService {
 
   private void generateEditorialCopy(
       ContentDraft draft, MatchAnalytics snapshot, String baselineTitle, String baselineBody) {
-    if (generationProviders.isEmpty()) {
-      return;
-    }
-    ContentGenerationProvider provider = generationProviders.get(0);
     List<ContentGenerationProvider.EvidenceItem> evidence =
         draft.getEvidence().stream()
             .map(item -> new ContentGenerationProvider.EvidenceItem(
@@ -295,36 +302,25 @@ public class ContentDraftApplicationService {
             + snapshot.getMatch().getAwayTeam().getName() + " | "
             + snapshot.getMatch().getSeason().getLeague().getName() + " | "
             + KICKOFF_FORMAT.format(snapshot.getMatch().getKickoffAt());
+    ContentGenerationProvider.GenerationRequest request =
+        new ContentGenerationProvider.GenerationRequest(
+            "vi", "MATCH_PREVIEW", matchContext, baselineTitle, baselineBody, evidence);
+    if (contentGenerationService != null) {
+      contentGenerationService.generate(draft, request, baselineTitle, baselineBody);
+      return;
+    }
+    if (generationProviders.isEmpty()) return;
     try {
       ContentGenerationProvider.GeneratedContent generated =
-          provider.generate(new ContentGenerationProvider.GenerationRequest(
-              "vi", "MATCH_PREVIEW", matchContext, baselineTitle, baselineBody, evidence));
+          generationProviders.get(0).generate(request);
       if (!containsOnlyBaselineNumbers(generated.title(), baselineTitle)
-          || !containsOnlyBaselineNumbers(generated.body(), baselineBody)) {
-        log.warn(
-            "LLM content introduced unsupported numeric tokens for matchId={}; deterministic content retained",
-            snapshot.getMatch().getId());
-        return;
-      }
+          || !containsOnlyBaselineNumbers(generated.body(), baselineBody)) return;
       draft.replaceGeneratedContent(generated.title(), generated.body());
       ContentDraftQualityService.QualityReport report = quality.evaluate(draft);
-      if (!report.passed()) {
-        draft.replaceGeneratedContent(baselineTitle, baselineBody);
-        log.warn(
-            "LLM content rejected by evidence validation for matchId={}, blockers={}",
-            snapshot.getMatch().getId(), report.blockers());
-        return;
-      }
-      log.info(
-          "LLM content generated for matchId={}, provider={}, model={}",
-          snapshot.getMatch().getId(), generated.provider(), generated.model());
-      log.info(
-          "LLM token usage for matchId={}: promptTokens={}, completionTokens={}",
-          snapshot.getMatch().getId(), generated.promptTokens(), generated.completionTokens());
+      if (!report.passed()) draft.replaceGeneratedContent(baselineTitle, baselineBody);
     } catch (RuntimeException exception) {
       draft.replaceGeneratedContent(baselineTitle, baselineBody);
-      log.warn(
-          "LLM content generation failed for matchId={}; deterministic content retained: {}",
+      log.warn("LLM generation failed for matchId={}; deterministic content retained: {}",
           snapshot.getMatch().getId(), exception.getClass().getSimpleName());
     }
   }
@@ -337,9 +333,7 @@ public class ContentDraftApplicationService {
   private Set<String> numericTokens(String value) {
     Set<String> tokens = new java.util.HashSet<>();
     Matcher matcher = NUMERIC_TOKEN.matcher(value);
-    while (matcher.find()) {
-      tokens.add(matcher.group());
-    }
+    while (matcher.find()) tokens.add(matcher.group());
     return tokens;
   }
 

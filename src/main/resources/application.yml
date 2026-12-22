@@ -78,6 +78,13 @@ app:
       provider-name: ${CONTENT_LLM_PROVIDER_NAME:openai-compatible}
       timeout-millis: ${CONTENT_LLM_TIMEOUT_MILLIS:20000}
       max-tokens: ${CONTENT_LLM_MAX_TOKENS:1800}
+      daily-token-budget: ${CONTENT_LLM_DAILY_TOKEN_BUDGET:100000}
+      max-concurrent-requests: ${CONTENT_LLM_MAX_CONCURRENT_REQUESTS:2}
+      input-cost-usd-per-1k: ${CONTENT_LLM_INPUT_COST_USD_PER_1K:0}
+      output-cost-usd-per-1k: ${CONTENT_LLM_OUTPUT_COST_USD_PER_1K:0}
+      circuit-breaker:
+        failure-threshold: ${CONTENT_LLM_CIRCUIT_BREAKER_FAILURE_THRESHOLD:5}
+        open-duration-millis: ${CONTENT_LLM_CIRCUIT_BREAKER_OPEN_DURATION_MILLIS:30000}
   social:
     telegram:
       bot-token: ${TELEGRAM_BOT_TOKEN:}
