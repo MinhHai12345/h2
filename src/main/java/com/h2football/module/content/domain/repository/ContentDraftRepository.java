@@ -30,6 +30,14 @@ public interface ContentDraftRepository extends JpaRepository<ContentDraft, Long
   Page<ContentDraft> findAllByStatusOrderByCreatedAtAsc(
       ContentDraftStatus status, Pageable pageable);
 
+  @EntityGraph(attributePaths = {"match"})
+  List<ContentDraft>
+      findAllByMatchIdInAndProviderAndModelVersionInAndTemplateVersionOrderByRevisionDesc(
+          java.util.Collection<Long> matchIds,
+          Provider provider,
+          java.util.Collection<String> modelVersions,
+          String templateVersion);
+
   @Override
   @EntityGraph(
       attributePaths = {
