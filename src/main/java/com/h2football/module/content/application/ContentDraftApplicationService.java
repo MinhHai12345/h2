@@ -317,6 +317,9 @@ public class ContentDraftApplicationService {
       log.info(
           "LLM content generated for matchId={}, provider={}, model={}",
           snapshot.getMatch().getId(), generated.provider(), generated.model());
+      log.info(
+          "LLM token usage for matchId={}: promptTokens={}, completionTokens={}",
+          snapshot.getMatch().getId(), generated.promptTokens(), generated.completionTokens());
     } catch (RuntimeException exception) {
       draft.replaceGeneratedContent(baselineTitle, baselineBody);
       log.warn(
