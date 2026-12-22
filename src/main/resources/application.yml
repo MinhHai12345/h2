@@ -107,6 +107,8 @@ app:
     publication:
       operations:
         api-key: ${PUBLICATION_ADMIN_API_KEY:}
+      idempotency:
+        reservation-lease-seconds: ${APP_SOCIAL_PUBLICATION_IDEMPOTENCY_LEASE_SECONDS:120}
       retry:
         maximum-attempts: ${APP_SOCIAL_PUBLICATION_RETRY_MAXIMUM_ATTEMPTS:4}
         initial-delay-seconds: ${APP_SOCIAL_PUBLICATION_RETRY_INITIAL_DELAY_SECONDS:30}
