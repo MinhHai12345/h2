@@ -1,6 +1,11 @@
 package com.h2football.module.analytics.application;
 
+import com.h2football.module.analytics.domain.model.ModelActivationHistory;
 import com.h2football.module.analytics.domain.model.ModelMonitoringAlert;
+import com.h2football.module.analytics.domain.model.ModelPromotionApprovalStatus;
+import com.h2football.module.analytics.domain.repository.ModelActivationHistoryRepository;
+import com.h2football.module.analytics.domain.repository.ModelArtifactRepository;
+import com.h2football.module.analytics.domain.repository.ModelPromotionApprovalRepository;
 import com.h2football.module.analytics.domain.model.ModelMonitoringAlertStatus;
 import com.h2football.module.analytics.domain.model.ModelMonitoringRun;
 import com.h2football.module.analytics.domain.model.ModelMonitoringStatus;
@@ -22,16 +27,25 @@ public class AnalyticsOperationsDashboardApplicationService {
   private final ModelMonitoringRunRepository monitoringRuns;
   private final ModelMonitoringAlertRepository monitoringAlerts;
   private final ModelEvaluationApplicationService evaluation;
+  private final ModelArtifactRepository artifacts;
+  private final ModelPromotionApprovalRepository approvals;
+  private final ModelActivationHistoryRepository activationHistory;
 
   public AnalyticsOperationsDashboardApplicationService(
       ModelRegistryApplicationService registry,
       ModelMonitoringRunRepository monitoringRuns,
       ModelMonitoringAlertRepository monitoringAlerts,
-      ModelEvaluationApplicationService evaluation) {
+      ModelEvaluationApplicationService evaluation,
+      ModelArtifactRepository artifacts,
+      ModelPromotionApprovalRepository approvals,
+      ModelActivationHistoryRepository activationHistory) {
     this.registry = registry;
     this.monitoringRuns = monitoringRuns;
     this.monitoringAlerts = monitoringAlerts;
     this.evaluation = evaluation;
+    this.artifacts = artifacts;
+    this.approvals = approvals;
+    this.activationHistory = activationHistory;
   }
 
   public AnalyticsOperationsDashboard getDashboard(Long seasonId, Provider provider) {
@@ -88,11 +102,19 @@ public class AnalyticsOperationsDashboardApplicationService {
         latestRun.getGoalMaeBaseline(), latestRun.getGoalMaeRecent(),
         latestRun.getGoalMaeIncreasePercent());
 
+    GovernanceSummary governance = new GovernanceSummary(
+        artifacts.countByProvider(provider),
+        approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.REQUESTED),
+        approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.APPROVED),
+        approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.REJECTED),
+        approvals.countByProviderAndStatus(provider, ModelPromotionApprovalStatus.COMPLETED),
+        activationHistory.findAllByProviderOrderByActivatedAtDescIdDesc(provider).stream()
+            .findFirst().orElse(null));
     return new AnalyticsOperationsDashboard(
         seasonId, provider, championSummary, monitoringSummary, alertSummary,
         new EvaluationCoverage(predictionSnapshots, evaluatedSnapshots, pendingSnapshots,
             goalMetricSnapshots, percentage(evaluatedSnapshots, predictionSnapshots)),
-        modelPerformance, Instant.now());
+        modelPerformance, governance, Instant.now());
   }
 
   private int count(List<ModelMonitoringAlert> alerts, ModelMonitoringAlertStatus status) {
@@ -120,7 +142,16 @@ public class AnalyticsOperationsDashboardApplicationService {
       AlertSummary alerts,
       EvaluationCoverage evaluationCoverage,
       List<ModelPerformanceSummary> modelPerformance,
+      GovernanceSummary governance,
       Instant generatedAt) {}
+
+  public record GovernanceSummary(
+      long registeredArtifactCount,
+      long promotionRequestsPendingReview,
+      long promotionRequestsApproved,
+      long promotionRequestsRejected,
+      long promotionRequestsCompleted,
+      ModelActivationHistory latestActivation) {}
 
   public record ChampionSummary(String modelVersion, String description, Instant promotedAt) {}
 
