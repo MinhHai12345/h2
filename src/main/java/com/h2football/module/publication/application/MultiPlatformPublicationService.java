@@ -149,12 +149,13 @@ public class MultiPlatformPublicationService {
     if (audit != null) audit.record(completed, "ATTEMPT_COMPLETED", "SENDING", completed.getStatus().name(), "SYSTEM", delivery.errorCode());
 
     if (delivery.outcome() == PublicationDeliveryResult.Outcome.DEFINITIVE_FAILURE) {
+      int retryCycleAttempt = completed.getRetryCycleAttemptCount();
       PublicationRetryPolicy.Decision decision =
-          retryPolicy.evaluate(begin.attemptNumber(), delivery, Instant.now(clock));
+          retryPolicy.evaluate(retryCycleAttempt, delivery, Instant.now(clock));
       if (decision.retryAllowed()) {
         state.scheduleRetry(begin.publicationId(), begin.attemptNumber(), decision.retryAt());
         if (audit != null) audit.record(state.get(begin.publicationId()), "RETRY_SCHEDULED", "FAILED", "RETRY_WAIT", "SYSTEM", decision.reason());
-      } else if (retryPolicy.isRetryLimitReached(begin.attemptNumber(), delivery) && deadLetters != null) {
+      } else if (retryPolicy.isRetryLimitReached(retryCycleAttempt, delivery) && deadLetters != null) {
         deadLetters.moveToDeadLetter(begin.publicationId(), "Automatic retry limit reached: " + delivery.errorCode());
       }
     }
