@@ -51,6 +51,9 @@ class PublicationStateServiceTest {
         .when(publications.saveAndFlush(any(Publication.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
     lenient()
+        .when(publications.save(any(Publication.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    lenient()
         .when(attempts.saveAndFlush(any(PublicationAttempt.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
   }
