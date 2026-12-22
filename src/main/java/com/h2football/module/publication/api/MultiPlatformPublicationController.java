@@ -69,9 +69,14 @@ public class MultiPlatformPublicationController {
       if (reservation.publicationId() == null) throw new IdempotencyConflictException();
       return PublicationResponse.from(publications.get(reservation.publicationId()));
     }
-    Publication publication = publications.publish(draftId, platform, request.destination());
-    idempotency.complete(idempotencyKey, publication.getId());
-    return PublicationResponse.from(publication);
+    try {
+      Publication publication = publications.publish(draftId, platform, request.destination());
+      idempotency.complete(idempotencyKey, publication.getId());
+      return PublicationResponse.from(publication);
+    } catch (RuntimeException exception) {
+      idempotency.release(idempotencyKey);
+      throw exception;
+    }
   }
 
   public record PublishRequest(@NotBlank @Size(max = 160) String destination) {}

@@ -39,6 +39,11 @@ public class PublicationIdempotencyService {
   }
 
   @Transactional
+  public void release(String key) {
+    records.deleteByIdempotencyKey(key);
+  }
+
+  @Transactional
   public void complete(String key, Long publicationId) {
     PublicationIdempotencyRecord record = records.findByIdempotencyKey(key)
         .orElseThrow(() -> new IllegalStateException("Idempotency reservation is missing"));

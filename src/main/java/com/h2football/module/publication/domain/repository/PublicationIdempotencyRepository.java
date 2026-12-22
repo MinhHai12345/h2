@@ -12,6 +12,8 @@ public interface PublicationIdempotencyRepository
     extends JpaRepository<PublicationIdempotencyRecord, Long> {
   Optional<PublicationIdempotencyRecord> findByIdempotencyKey(String idempotencyKey);
 
+  void deleteByIdempotencyKey(String idempotencyKey);
+
   @Modifying
   @Query(value = """
       INSERT IGNORE INTO publication_idempotency
