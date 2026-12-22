@@ -78,7 +78,7 @@ class ModelPredictionDriftApplicationServiceTest {
       when(snapshot.getModelVersion()).thenReturn("v3");
       when(snapshot.getComputedAt()).thenReturn(Instant.parse("2025-12-31T00:00:00Z").plusSeconds(i));
       when(snapshot.getHomeWinProbability()).thenReturn(new BigDecimal(all.get(i)));
-      when(snapshot.getDrawProbability()).thenReturn(new BigDecimal("0.20"));
+      when(snapshot.getDrawProbability()).thenReturn(new BigDecimal("0.10"));
       when(snapshot.getAwayWinProbability()).thenReturn(BigDecimal.ONE.subtract(new BigDecimal(all.get(i))).subtract(new BigDecimal("0.20")));
       when(snapshot.getPredictedHomeExpectedGoals()).thenReturn(new BigDecimal("1.4"));
       when(snapshot.getPredictedAwayExpectedGoals()).thenReturn(new BigDecimal("1.1"));
