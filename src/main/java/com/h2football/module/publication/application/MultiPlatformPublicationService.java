@@ -50,6 +50,21 @@ public class MultiPlatformPublicationService {
     this.audit = audit;
   }
 
+  public Publication get(Long publicationId) {
+    return state.get(publicationId);
+  }
+
+  public MultiPlatformPublicationService(
+      ContentDraftRepository drafts,
+      ContentDraftReadinessService readiness,
+      PublicationStateService state,
+      PublicationChannelAdapterRegistry adapters,
+      ChannelContentFormatter formatter,
+      PublicationRetryPolicy retryPolicy,
+      Clock clock) {
+    this(drafts, readiness, state, adapters, formatter, retryPolicy, clock, null, null);
+  }
+
   public Publication publish(Long draftId, PublicationPlatform platform, String destination) {
     if (draftId == null
         || draftId <= 0

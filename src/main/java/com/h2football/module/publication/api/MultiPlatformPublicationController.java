@@ -35,6 +35,12 @@ public class MultiPlatformPublicationController {
   @Autowired
   public MultiPlatformPublicationController(
       MultiPlatformPublicationService publications,
+      PublicationChannelAdapterRegistry adapters) {
+    this(publications, adapters, null);
+  }
+
+  public MultiPlatformPublicationController(
+      MultiPlatformPublicationService publications,
       PublicationChannelAdapterRegistry adapters,
       PublicationIdempotencyService idempotency) {
     this.publications = publications;
@@ -54,6 +60,9 @@ public class MultiPlatformPublicationController {
       @PathVariable @Positive Long draftId,
       @RequestHeader("Idempotency-Key") String idempotencyKey,
       @Valid @RequestBody PublishRequest request) {
+    if (idempotency == null) {
+      return PublicationResponse.from(publications.publish(draftId, platform, request.destination()));
+    }
     PublicationIdempotencyService.Reservation reservation =
         idempotency.reserve(idempotencyKey, draftId, platform.name(), request.destination().trim());
     if (!reservation.owner()) {
