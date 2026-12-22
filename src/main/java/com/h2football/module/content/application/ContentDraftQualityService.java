@@ -60,6 +60,17 @@ public class ContentDraftQualityService {
     return new QualityReport(blockers.isEmpty(), List.copyOf(blockers), List.copyOf(warnings));
   }
 
+  public String renderEvidenceValue(ContentDraftEvidence evidence) {
+    if (evidence == null || evidence.getSourceValue() == null) {
+      throw new IllegalArgumentException("Evidence with a numeric source value is required");
+    }
+    Claim claim = CLAIMS.get(evidence.getClaimKey());
+    if (claim == null) {
+      return evidence.getSourceValue();
+    }
+    return claim.render(new BigDecimal(evidence.getSourceValue()));
+  }
+
   private static Map<String, Claim> claims() {
     Map<String, Claim> claims = new LinkedHashMap<>();
     claims.put("home_xg", new Claim("homeExpectedGoals", false, 2));

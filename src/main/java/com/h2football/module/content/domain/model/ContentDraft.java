@@ -163,6 +163,17 @@ public class ContentDraft extends AuditableEntity {
             this, claimKey, claimLabel, sourceType, sourceRecordId, sourceField, sourceValue));
   }
 
+  public void replaceGeneratedContent(String title, String body) {
+    if (status != ContentDraftStatus.GENERATED) {
+      throw new IllegalStateException("Only generated drafts can be revised by the content generator");
+    }
+    this.title = required(title, "title", 200);
+    if (body == null || body.isBlank()) {
+      throw new IllegalArgumentException("body is required");
+    }
+    this.body = body.trim();
+  }
+
   public void submitForReview() {
     if (status != ContentDraftStatus.GENERATED) {
       throw new IllegalStateException("Only generated drafts can be submitted for review");

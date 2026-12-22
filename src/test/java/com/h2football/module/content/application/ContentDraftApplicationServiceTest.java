@@ -28,6 +28,7 @@ import java.time.Clock;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.PageImpl;
@@ -256,6 +257,112 @@ class ContentDraftApplicationServiceTest {
 
     assertThat(result.getRevision()).isEqualTo(2);
     assertThat(result.getStrategyProfileVersion()).isEqualTo(17L);
+  }
+
+  @Test
+  void usesLlmEditorialCopyWhenAllPersistedEvidenceIsPreserved() {
+    MatchAnalytics snapshot = readyAnalytics();
+    when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
+        .thenReturn(Optional.of(snapshot));
+    when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
+        100L, Provider.SOFASCORE, snapshot.getModelVersion(),
+        ContentDraftApplicationService.TEMPLATE_VERSION)).thenReturn(Optional.empty());
+    when(drafts.save(any(ContentDraft.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    AtomicReference<ContentGenerationProvider.GenerationRequest> captured =
+        new AtomicReference<>();
+    ContentGenerationProvider provider = request -> {
+      captured.set(request);
+      return new ContentGenerationProvider.GeneratedContent(
+          "Góc nhìn dữ liệu: Home FC vs Away FC",
+          "Biên tập bởi mô hình ngôn ngữ.\\n\\n" + request.baselineBody(),
+          "test-provider", "test-model");
+    };
+    service = new ContentDraftApplicationService(
+        analytics, drafts, Clock.systemUTC(), null, List.of(provider));
+
+    ContentDraft result = service.generate(100L, Provider.SOFASCORE);
+
+    assertThat(result.getTitle()).isEqualTo("Góc nhìn dữ liệu: Home FC vs Away FC");
+    assertThat(result.getBody()).startsWith("Biên tập bởi mô hình ngôn ngữ.")
+        .contains("1.65 - 1.10", "72.0", "76.20");
+    assertThat(new ContentDraftQualityService().evaluate(result).passed()).isTrue();
+    assertThat(captured.get().evidence())
+        .anySatisfy(item -> {
+          assertThat(item.key()).isEqualTo("home_win_probability");
+          assertThat(item.value()).isEqualTo("72.0");
+        });
+  }
+
+  @Test
+  void fallsBackToDeterministicCopyWhenLlmRemovesEvidenceValues() {
+    MatchAnalytics snapshot = readyAnalytics();
+    when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
+        .thenReturn(Optional.of(snapshot));
+    when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
+        100L, Provider.SOFASCORE, snapshot.getModelVersion(),
+        ContentDraftApplicationService.TEMPLATE_VERSION)).thenReturn(Optional.empty());
+    when(drafts.save(any(ContentDraft.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    ContentGenerationProvider provider = request ->
+        new ContentGenerationProvider.GeneratedContent(
+            "Bản biên tập thiếu số liệu", "Một nội dung không có bằng chứng định lượng.",
+            "test-provider", "test-model");
+    service = new ContentDraftApplicationService(
+        analytics, drafts, Clock.systemUTC(), null, List.of(provider));
+
+    ContentDraft result = service.generate(100L, Provider.SOFASCORE);
+
+    assertThat(result.getTitle()).contains("Nhận định trước trận");
+    assertThat(result.getBody()).contains("1.65 - 1.10", "76.20");
+    assertThat(new ContentDraftQualityService().evaluate(result).passed()).isTrue();
+  }
+
+  @Test
+  void fallsBackWhenLlmIntroducesAnUnsupportedNumericClaim() {
+    MatchAnalytics snapshot = readyAnalytics();
+    when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
+        .thenReturn(Optional.of(snapshot));
+    when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
+        100L, Provider.SOFASCORE, snapshot.getModelVersion(),
+        ContentDraftApplicationService.TEMPLATE_VERSION)).thenReturn(Optional.empty());
+    when(drafts.save(any(ContentDraft.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    ContentGenerationProvider provider = request ->
+        new ContentGenerationProvider.GeneratedContent(
+            "Phân tích dữ liệu trận đấu",
+            "Có 3 điểm đáng chú ý.\\n\\n" + request.baselineBody(),
+            "test-provider", "test-model");
+    service = new ContentDraftApplicationService(
+        analytics, drafts, Clock.systemUTC(), null, List.of(provider));
+
+    ContentDraft result = service.generate(100L, Provider.SOFASCORE);
+
+    assertThat(result.getBody()).doesNotContain("Có 3 điểm đáng chú ý")
+        .contains("1.65 - 1.10", "76.20");
+    assertThat(new ContentDraftQualityService().evaluate(result).passed()).isTrue();
+  }
+
+  @Test
+  void fallsBackToDeterministicCopyWhenProviderThrows() {
+    MatchAnalytics snapshot = readyAnalytics();
+    when(analytics.findByMatchIdAndProviderForUpdate(100L, Provider.SOFASCORE))
+        .thenReturn(Optional.of(snapshot));
+    when(drafts.findFirstByMatchIdAndProviderAndModelVersionAndTemplateVersionOrderByRevisionDesc(
+        100L, Provider.SOFASCORE, snapshot.getModelVersion(),
+        ContentDraftApplicationService.TEMPLATE_VERSION)).thenReturn(Optional.empty());
+    when(drafts.save(any(ContentDraft.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    ContentGenerationProvider provider = request -> {
+      throw new IllegalStateException("provider unavailable");
+    };
+    service = new ContentDraftApplicationService(
+        analytics, drafts, Clock.systemUTC(), null, List.of(provider));
+
+    ContentDraft result = service.generate(100L, Provider.SOFASCORE);
+
+    assertThat(result.getBody()).contains("1.65 - 1.10", "76.20");
+    assertThat(new ContentDraftQualityService().evaluate(result).passed()).isTrue();
   }
 
   private MatchAnalytics readyAnalytics() {
